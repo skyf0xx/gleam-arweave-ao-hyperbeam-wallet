@@ -2,7 +2,8 @@
 
 A maintainer reads your report first in a list of many. The title and
 summary tell them in one minute what it is and how bad it is, in plain
-words. The rest is for the agent that triages and fixes it.
+words. The rest is for the agent that triages and fixes it. Write every
+part as [`docs/WRITING.md`](../../docs/WRITING.md) says.
 
 ## Advisory title
 

@@ -298,6 +298,8 @@ extension wiring, it also needs a manual check in Chrome (load
 
 ## Workflow
 
+PR descriptions, commit messages, advisories and comments follow
+`docs/WRITING.md`.
 Make one Conventional Commit per change (`fix(ao): …`,
 `feat(activity): …`), with any `refactor:` commits a change needs ahead
 of it, group related commits on one branch, open one PR

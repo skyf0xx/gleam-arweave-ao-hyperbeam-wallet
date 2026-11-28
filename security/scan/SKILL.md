@@ -806,6 +806,12 @@ If you can't file (no `gh`, or the user would rather do it), give the user
 each draft above the closing message, ready to paste, with the id already
 in it. Never publish an advisory's text anywhere else.
 
+Warn the user when a report could be docked. That includes a user who
+picks a higher severity on the form, a user who asks for one in a reply,
+and a draft whose verdict is weak. Say it plainly, for example: "If we
+report this as High and the maintainer rates it Low, we lose the scan
+points for this round." (`SCANS.md` § Quality rules.)
+
 ## Subagents
 
 If your agent can start a subagent with a fresh context, you coordinate
