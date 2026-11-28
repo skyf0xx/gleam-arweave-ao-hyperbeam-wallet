@@ -3,8 +3,10 @@ package app.gleamwallet.dappview
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
@@ -197,7 +199,23 @@ internal class DappWebView(
     }
 
     fun fileChooserResult(resultCode: Int, data: Intent?) {
-        endFileChooser(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+        val picked = WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+            ?.filter { PickedDocuments.allowed(it.scheme, it.authority, activity.packageName, ownAuthorities) }
+        endFileChooser(picked?.takeIf { it.isNotEmpty() }?.toTypedArray())
+    }
+
+    /** Every content provider authority Gleam's own package declares. */
+    private val ownAuthorities: Set<String> by lazy {
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            activity.packageManager.getPackageInfo(
+                activity.packageName,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_PROVIDERS.toLong()),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            activity.packageManager.getPackageInfo(activity.packageName, PackageManager.GET_PROVIDERS)
+        }
+        info.providers.orEmpty().flatMap { it.authority?.split(';').orEmpty() }.toSet()
     }
 
     private fun create(): WebView {
