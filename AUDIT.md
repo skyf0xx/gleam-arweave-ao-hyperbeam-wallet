@@ -4,7 +4,9 @@ Some useful information.
 
 ## Scoping an audit
 
-Get Gleam's auditable surface with the following command. You can also scope it to a line count.
+Get Gleam's auditable surface with the following command.
+
+You can also scope it to a line count.
 
 ```bash
 # get the whole security surface
@@ -44,7 +46,6 @@ pnpm mobile:build   # apps/mobile/dist
 
 ## Report a finding
 
-Use a private channel or an advisory [SECURITY.md](SECURITY.md#reporting-a-vulnerability)
-says.
+Use a private channel or an advisory [SECURITY.md](SECURITY.md#reporting-a-vulnerability).
 
 If helpful use [security/audits/TEMPLATE.md](security/audits/TEMPLATE.md).
