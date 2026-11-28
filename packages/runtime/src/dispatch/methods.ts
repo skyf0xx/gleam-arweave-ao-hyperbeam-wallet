@@ -314,6 +314,7 @@ export const BACKGROUND_MESSAGES = {
   getCollectibles: EXTENSION,
   getWatchedTokens: EXTENSION,
   previewWatchedToken: EXTENSION,
+  reviewTokenDecimals: EXTENSION,
   addWatchedToken: EXTENSION,
   removeWatchedToken: EXTENSION,
   getActivity: EXTENSION,

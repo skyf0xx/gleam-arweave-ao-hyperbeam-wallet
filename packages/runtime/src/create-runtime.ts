@@ -328,6 +328,7 @@ export function createRuntime(platform: Platform): Runtime {
     getCollectibles: (data) => reads.getCollectibles(data),
     getWatchedTokens: (data) => reads.getWatchedTokens(data),
     previewWatchedToken: (data) => reads.previewWatchedToken(data),
+    reviewTokenDecimals: (data) => reads.reviewTokenDecimals(data),
     addWatchedToken: (data) => reads.addWatchedToken(data),
     removeWatchedToken: (data) => reads.removeWatchedToken(data),
     getActivity: (data) => reads.getActivity(data),

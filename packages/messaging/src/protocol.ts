@@ -173,6 +173,8 @@ export interface ProtocolMap {
   getWatchedTokens(req: { address: string }): string[];
   /** Resolves a process id's ticker/balance without storing it. */
   previewWatchedToken(req: { address: string; processId: string }): TokenBalance;
+  /** The token's decimals for the send review, with a legacy token's read again from its `Info`. */
+  reviewTokenDecimals(req: { processId: string }): number | null;
   addWatchedToken(req: { address: string; processId: string }): TokenBalance;
   removeWatchedToken(req: { address: string; processId: string }): void;
   getActivity(req: { address: string; cursor?: string }): ActivityPage;

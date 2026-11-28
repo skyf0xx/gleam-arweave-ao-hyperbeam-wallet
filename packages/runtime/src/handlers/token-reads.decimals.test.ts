@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { NetworkSettings } from "@gleam/core";
+import { memoryStorage } from "@gleam/core/src/backup/fixtures.testing.ts";
+import { loadTokenMetadata, loadTokenMetadataWithFreshDecimals } from "./token-reads";
+
+const TOKEN = "T".repeat(43);
+const SETTINGS: NetworkSettings = {
+  gatewayUrl: "https://gateway.example",
+  peers: [{ url: "https://peer.example", enabled: true }],
+  activePeerUrl: "https://peer.example",
+};
+
+const originalFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
+
+/** A legacy token: spawn tags with `spawnTags`, and an `Info` reply claiming `info().denomination` decimals. */
+function stubToken(spawnTags: Record<string, string>, info: () => { denomination: string } | "down") {
+  const tags = Object.entries(spawnTags).map(([name, value]) => ({ name, value }));
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("~process@1.0/compute")) return new Response(null);
+    if (url.includes("/dry-run")) {
+      const reply = info();
+      if (reply === "down") return new Response(null, { status: 502 });
+      return Response.json({
+        Messages: [{ Tags: [{ name: "Ticker", value: "TKN" }, { name: "Name", value: "Token" }, { name: "Denomination", value: reply.denomination }] }],
+      });
+    }
+    return Response.json({ data: { transactions: { edges: [{ node: { id: TOKEN, tags } }] } } });
+  }) as unknown as typeof fetch;
+}
+
+describe("loadTokenMetadataWithFreshDecimals", () => {
+  it("reads a legacy token's Info decimals again and replaces the cached ones", async () => {
+    const storage = memoryStorage();
+    let denomination = "6";
+    stubToken({ "Data-Protocol": "ao" }, () => ({ denomination }));
+    expect((await loadTokenMetadata(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+
+    denomination = "12";
+    expect((await loadTokenMetadataWithFreshDecimals(storage, TOKEN, SETTINGS)).denomination).toBe(12);
+    expect((await loadTokenMetadata(storage, TOKEN, SETTINGS)).denomination).toBe(12);
+  });
+
+  it("keeps spawn-tag decimals, which Info can't change", async () => {
+    const storage = memoryStorage();
+    let denomination = "6";
+    stubToken({ "Data-Protocol": "ao", Ticker: "TKN", Denomination: "6" }, () => ({ denomination }));
+    await loadTokenMetadata(storage, TOKEN, SETTINGS);
+
+    denomination = "12";
+    expect((await loadTokenMetadataWithFreshDecimals(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+  });
+
+  it("keeps the cached decimals when Info can't be read", async () => {
+    const storage = memoryStorage();
+    let reply: { denomination: string } | "down" = { denomination: "6" };
+    stubToken({ "Data-Protocol": "ao" }, () => reply);
+    await loadTokenMetadata(storage, TOKEN, SETTINGS);
+
+    reply = "down";
+    expect((await loadTokenMetadataWithFreshDecimals(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+  });
+});

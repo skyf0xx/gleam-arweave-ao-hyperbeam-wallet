@@ -87,6 +87,7 @@ function routedSend(handlers: {
   getActivity?: (payload: { address: string }) => ActivityPage;
   getArFee?: () => string;
   estimateTransfer?: () => TransferFeeQuote;
+  reviewTokenDecimals?: (payload: { processId: string }) => number | null;
   assessRecipient?: () => RecipientAssessment | Promise<RecipientAssessment>;
   submitTransfer?: () => { txId: string };
   listContacts?: () => Contact[];
@@ -110,6 +111,12 @@ function routedSend(handlers: {
             fee: "100000000",
           }
         );
+      case "reviewTokenDecimals": {
+        const payload = message.payload as { processId: string };
+        if (handlers.reviewTokenDecimals) return handlers.reviewTokenDecimals(payload);
+        const rows = handlers.getTokenBalances?.({ address: WALLET.address }) ?? [];
+        return rows.find((row) => row.processId === payload.processId)?.denomination ?? null;
+      }
       case "assessRecipient":
         return handlers.assessRecipient?.() ?? { firstTime: false, lookalikeOf: null };
       case "submitTransfer":
@@ -316,6 +323,35 @@ describe("SendView token picker (AO-SEND-UI-WALLET-CORE)", () => {
     expect(screen.getByText(`2.5 ARDRIVE to ${RECENT_RECIPIENT_A}`)).toBeTruthy();
     expect(screen.getByRole("link", { name: "View in explorer" }).getAttribute("href")).toBe(
       "https://lunar.arweave.net/#/explorer/ao-tx-456",
+    );
+  });
+});
+
+describe("SendView token decimals", () => {
+  it("keeps compose open with the new decimals when the token's decimals changed", async () => {
+    // Enough for 2.5 at either scale.
+    const token: TokenBalance = { ...AO_TOKEN, quantity: "5000000000000" };
+    const send = routedSend({
+      getTokenBalances: () => [token],
+      estimateTransfer: () => ({ fee: null }),
+      reviewTokenDecimals: () => 12,
+    });
+    renderSendView({ runtime: fakeRuntime({ send }), wallet: WALLET, token, onBack: vi.fn(), onDone: vi.fn() });
+
+    fireEvent.change(screen.getByPlaceholderText("Paste an address"), { target: { value: RECENT_RECIPIENT_A } });
+    fireEvent.change(screen.getByPlaceholderText("0"), { target: { value: "2.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+
+    await waitFor(() => expect(screen.getByText("The token's decimals changed. Check the amount.")).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "submitTransfer", payload: expect.objectContaining({ amount: "2500000000000" }) }),
+      ),
     );
   });
 });
