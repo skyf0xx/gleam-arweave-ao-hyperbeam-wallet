@@ -1,6 +1,6 @@
 # Auditing Gleam
 
-A quick overview of Gleam's security.
+Some useful information.
 
 ## Scoping an audit
 
@@ -44,5 +44,7 @@ pnpm mobile:build   # apps/mobile/dist
 
 ## Report a finding
 
-Use a private advisory, as [SECURITY.md](SECURITY.md#reporting-a-vulnerability)
-says. Audit reports follow [security/audits/TEMPLATE.md](security/audits/TEMPLATE.md).
+Use a private channel or an advisory [SECURITY.md](SECURITY.md#reporting-a-vulnerability)
+says.
+
+If helpful use [security/audits/TEMPLATE.md](security/audits/TEMPLATE.md).

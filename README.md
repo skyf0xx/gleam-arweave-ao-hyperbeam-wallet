@@ -102,7 +102,7 @@ button.addEventListener("click", async (event) => {
 
 1. Start at [AUDIT.md](AUDIT.md) which links the threat model and the
    security surface.
-2. Vulnerabilities can be reported in any private channel, including
+2. Vulnerabilities can be reported in any private channel or as an advisory
    [SECURITY.md](SECURITY.md).
 3. We also run automated internal audits which are filed in [security/audits/](security/audits/).
 
