@@ -98,7 +98,7 @@ button.addEventListener("click", async (event) => {
 
 </details>
 
-## Manual security audits
+## For Auditors
 
 1. Start at [AUDIT.md](AUDIT.md) which links the threat model and the
    security surface.

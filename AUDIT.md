@@ -7,9 +7,12 @@ A quick overview of Gleam's security.
 Get Gleam's auditable surface with the following command. You can also scope it to a line count.
 
 ```bash
-pnpm audit:scope                         # get the whole security surface
-pnpm audit:scope --budget 2000           # critical paths that fit 2,000 lines
-pnpm audit:scope --budget 2000 --files   # also list the specific files
+# get the whole security surface
+pnpm audit:scope
+# critical paths that fit 2,000 lines
+pnpm audit:scope --budget 2000
+# also list the specific files
+pnpm audit:scope --budget 2000 --files
 ```
 
 Counts leave out blank lines, comments and tests.
