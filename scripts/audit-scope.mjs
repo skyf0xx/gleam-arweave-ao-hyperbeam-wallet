@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // @ts-check
 // Lists the security surface in audit order with code line counts, so an
-// auditor's line budget maps to an exact set of files.
+// auditor's line budget maps to an exact set of files. The output is
+// coloured.
 //
 //   pnpm audit:scope                  every row
 //   pnpm audit:scope --budget 2000    the rows that fit, and the next one
@@ -9,6 +10,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join, relative, resolve } from "node:path";
 import process from "node:process";
+import { styleText } from "node:util";
 import { fileURLToPath } from "node:url";
 import { parseSurface, surfacePaths } from "../security/surface.mjs";
 import { isMain } from "./is-main.mjs";
@@ -139,6 +141,33 @@ export function formatRows(rows, { budget = Infinity, files = false } = {}) {
   return out.join("\n");
 }
 
+/**
+ * `formatRows` output with ANSI colour, line by line. The colour is always
+ * on, so piping the output keeps the escape codes.
+ * @param {string} text
+ */
+export function colorize(text) {
+  const paint = (/** @type {Parameters<typeof styleText>[0]} */ format, /** @type {string} */ value) =>
+    styleText(format, value, { validateStream: false });
+  return text
+    .split("\n")
+    .map((line) => {
+      if (line.startsWith("| #")) return paint("bold", line);
+      if (line.startsWith("| ---")) return paint("dim", line);
+      const row = /^\| (\d+) \| `([^`]+)` \| (.*) \| (\d+) \| (\d+) \|$/.exec(line);
+      if (row) {
+        const [, index, path, risk, lines, total] = row;
+        return `| ${paint("dim", /** @type {string} */ (index))} | ${paint("cyan", `\`${path}\``)} | ${risk} | ${lines} | ${paint("bold", /** @type {string} */ (total))} |`;
+      }
+      const total = /^(Total: \d+ lines\.)(.*)$/.exec(line);
+      if (total) return `${paint(["bold", "green"], /** @type {string} */ (total[1]))}${paint("yellow", /** @type {string} */ (total[2]))}`;
+      if (line === "Files:") return paint("bold", line);
+      if (line.startsWith("- `")) return paint("cyan", line);
+      return line;
+    })
+    .join("\n");
+}
+
 if (isMain(import.meta.url)) {
   const at = process.argv.indexOf("--budget");
   const budget = at === -1 ? Infinity : Number(process.argv[at + 1]);
@@ -146,5 +175,5 @@ if (isMain(import.meta.url)) {
     process.stderr.write("usage: pnpm audit:scope [--budget <lines>] [--files]\n");
     process.exit(1);
   }
-  process.stdout.write(`${formatRows(auditRows(), { budget, files: process.argv.includes("--files") })}\n`);
+  process.stdout.write(`${colorize(formatRows(auditRows(), { budget, files: process.argv.includes("--files") }))}\n`);
 }

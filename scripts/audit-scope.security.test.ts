@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { surfacePaths } from "../security/surface.mjs";
-import { auditRows, codeLines, filesUnder, formatRows, parseAuditScope } from "./audit-scope.mjs";
+import { auditRows, codeLines, colorize, filesUnder, formatRows, parseAuditScope } from "./audit-scope.mjs";
 
 const ROOT = resolve(__dirname, "..");
 const read = (file: string) => readFileSync(resolve(ROOT, file), "utf8");
@@ -66,5 +66,15 @@ describe("formatRows", () => {
 
   it("lists the files that fit", () => {
     expect(formatRows(rows, { budget: 700, files: true })).toMatch(/Files:\n\n- `a.ts`$/);
+  });
+});
+
+describe("colorize", () => {
+  it("adds colour and leaves the text as formatRows wrote it", () => {
+    const plain = formatRows([{ path: "a.ts", risk: "A", files: ["a.ts"], lines: 600 }], { files: true });
+    const coloured = colorize(plain);
+    expect(coloured).toContain("\u001b[");
+    // eslint-disable-next-line no-control-regex
+    expect(coloured.replace(/\u001b\[\d+m/g, "")).toBe(plain);
   });
 });
