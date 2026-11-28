@@ -63,6 +63,7 @@ export const USER_ERRORS = {
   backupUnreachable: "Couldn't reach your backup. Check your connection and try again.",
   backupFileMissing: "No backup found in this account.",
   backupFileCorrupt: "This backup can't be read.",
+  backupTooLarge: "This backup is too large to save.",
   backupWrongPassword: "That password didn't open this backup.",
   backupOtherPassword: "This account's backup uses a different wallet password.",
   passkeyBadResponse: "The passkey didn't return what Gleam needs.",

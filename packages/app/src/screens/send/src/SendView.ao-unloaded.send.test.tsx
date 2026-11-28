@@ -59,6 +59,8 @@ function hangingBalancesSend(): RuntimePort["send"] {
         return [];
       case "estimateTransfer":
         return { fee: null };
+      case "reviewTokenDecimals":
+        return 12;
       case "assessRecipient":
         return { firstTime: false, lookalikeOf: null };
       case "submitTransfer":

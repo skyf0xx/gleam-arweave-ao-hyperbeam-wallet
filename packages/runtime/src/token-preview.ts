@@ -20,7 +20,7 @@ const TOKEN_METADATA_LOOKUP_TIMEOUT_MS = 3_000;
  */
 const TOKEN_FEE_QUOTE_TIMEOUT_MS = 10_000;
 
-type TokenReads = Pick<ReadsHandler, "previewWatchedToken" | "tokenTransport" | "getNetworkSettings">;
+type TokenReads = Pick<ReadsHandler, "previewWatchedToken" | "reviewTokenDecimals" | "tokenTransport" | "getNetworkSettings">;
 
 /** What an approval's preview shows about a token, read with a bounded wait. */
 export function createTokenPreview(reads: TokenReads) {
@@ -42,13 +42,12 @@ export function createTokenPreview(reads: TokenReads) {
     processId: string,
   ): Promise<TokenPreview> {
     const UNRESOLVED: TokenPreview = { tokenDenomination: null, tokenTicker: null, collectible: false, impersonating: false };
-    const lookup = reads
-      .previewWatchedToken({ address, processId })
-      .then((balance) =>
+    const lookup = Promise.all([reads.previewWatchedToken({ address, processId }), reads.reviewTokenDecimals({ processId })])
+      .then(([balance, tokenDenomination]) =>
         balance.available === false
           ? UNRESOLVED
           : {
-              tokenDenomination: balance.denomination,
+              tokenDenomination,
               tokenTicker: balance.ticker,
               collectible: false,
               // As `addWatchedToken` refuses: a process may name itself anything.

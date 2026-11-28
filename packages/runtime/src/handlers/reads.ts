@@ -42,6 +42,7 @@ import {
   isDiscoveredTokensCache,
   loadHiddenProcessIds,
   loadTokenMetadata,
+  loadTokenMetadataWithFreshDecimals,
   loadWatchedProcessIds,
   readBalance,
   tokenRow,
@@ -377,6 +378,12 @@ export class ReadsHandler {
       transport: metadata.transport,
       label: metadata.ticker ?? "token",
     });
+  }
+
+  /** Read for a review: the token's decimals, with a legacy token's read again from its `Info`. */
+  async reviewTokenDecimals(req: { processId: string }): Promise<number | null> {
+    const settings = await this.loadNetworkSettings();
+    return (await loadTokenMetadataWithFreshDecimals(this.storage, req.processId, settings)).denomination;
   }
 
   /** Read for a send: whether `processId` takes transfers as L1 transactions. */

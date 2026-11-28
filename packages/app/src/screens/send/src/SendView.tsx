@@ -13,7 +13,7 @@ import { useActivity } from "../../activity";
 import { useArFee } from "../../activity";
 import { useBalances } from "../../activity";
 import { useSubmitTransfer } from "../../activity";
-import { validateSendAmount } from "../../activity";
+import { validateSendAmount, walletQueryKeys } from "../../activity";
 import { amountSchema, firstIssueMessage, recipientSchema } from "./sendFormSchema";
 import { useLookalikeOf } from "./useLookalikeOf";
 import { fetchSendFeeQuote, useRecipientAssessment, useSendFeeQuote } from "./useSendQuotes";
@@ -189,7 +189,23 @@ export function SendView({ runtime, wallet, token, recipient, onBack, onDone }: 
 
       setStep({ ...step, submitting: true, recipientError: undefined, amountError: undefined });
       try {
-        const estimate = await fetchSendFeeQuote(queryClient, runtime, wallet.id, recipient, tokenId);
+        const [estimate, decimals] = await Promise.all([
+          fetchSendFeeQuote(queryClient, runtime, wallet.id, recipient, tokenId),
+          selectedToken === null
+            ? null
+            : runtime.send<{ processId: string }, number | null>({
+                type: "reviewTokenDecimals",
+                payload: { processId: selectedToken.processId },
+              }),
+        ]);
+        // A token's owner can change its decimals. The typed amount was read
+        // with the old ones, so the user checks it again. A row shows unknown decimals as 0.
+        if (selectedToken !== null && (decimals ?? 0) !== selectedToken.denomination) {
+          setSelectedToken({ ...selectedToken, denomination: decimals ?? 0 });
+          void queryClient.invalidateQueries({ queryKey: walletQueryKeys.balances(wallet.address) });
+          setStep({ ...step, submitting: false, recipientError: undefined, amountError: t("send.decimalsChanged") });
+          return;
+        }
 
         // getArFee's recipient-less quote underestimates for a first-seen
         // recipient (see its doc comment) — recheck the balance now that

@@ -6,7 +6,13 @@ import {
 } from "@gleam/core/src/ao/index.ts";
 import { z } from "zod";
 import { peerFailoverOrder, withPeerFailover } from "@gleam/core/src/ao/peer-failover.ts";
-import { crossCheckGatewayUrls, queryCheckedTokenMetadata, tokenLogoUrl, type TokenMetadataCheck } from "@gleam/core/src/arweave/token-metadata.ts";
+import {
+  crossCheckGatewayUrls,
+  queryCheckedTokenMetadata,
+  queryTokenMetadata,
+  tokenLogoUrl,
+  type TokenMetadataCheck,
+} from "@gleam/core/src/arweave/token-metadata.ts";
 import { AO_TOKEN } from "@gleam/core/src/pricing/index.ts";
 import { errorMessage } from "@gleam/core";
 import type { NetworkSettings, StoragePort, TokenBalance, TokenMetadata } from "@gleam/core";
@@ -14,6 +20,7 @@ import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { readL1NodeUrls } from "../peers";
 import { WATCHED_PROCESS_IDS_KEY_PREFIX } from "../storage-keys";
 import { stringList } from "../guards";
+import { updateStored } from "../storage-update";
 import { schemaGuard } from "../schema-guard";
 
 export const TOKEN_METADATA_KEY_PREFIX = "local:tokenMetadata:";
@@ -124,8 +131,9 @@ export async function loadHiddenProcessIds(storage: StoragePort, address: string
 /**
  * A token's identity and transport. AO is fixed. Any other token comes
  * from its spawn tags, plus, for a legacy token whose Lua sets its
- * ticker and denomination, its `Info` reply. Cached by process id with
- * no expiry once complete; spawn tags and a token's Info don't change.
+ * ticker and denomination, its `Info` reply. Cached by process id once
+ * complete; reviews read `Info` decimals again
+ * (`loadTokenMetadataWithFreshDecimals`).
  * Throws with a message the add-token preview can show as-is.
  */
 export async function loadTokenMetadata(storage: StoragePort, processId: string, settings: NetworkSettings): Promise<TokenMetadata> {
@@ -183,6 +191,35 @@ export async function loadTokenMetadata(storage: StoragePort, processId: string,
   // eslint-disable-next-line gleam/no-storage-read-modify-write
   await storage.set(cacheKey, metadata);
   return metadata;
+}
+
+/**
+ * `loadTokenMetadata`, with a legacy token's decimals read again from its
+ * `Info`. The token's owner can change them by upgrading its Lua, so a
+ * review reads them fresh. Spawn-tag decimals are fixed at spawn, and a
+ * failed read keeps the cached value.
+ */
+export async function loadTokenMetadataWithFreshDecimals(
+  storage: StoragePort,
+  processId: string,
+  settings: NetworkSettings,
+): Promise<TokenMetadata> {
+  const cached = await loadTokenMetadata(storage, processId, settings);
+  if (processId === DEFAULT_AO_PROCESS_ID || cached.transport !== "mu" || cached.denomination === null) return cached;
+  let denomination: number | null;
+  try {
+    const [spawn, info] = await Promise.all([queryTokenMetadata(processId, settings.gatewayUrl), readLegacyTokenInfo(processId)]);
+    if (spawn.denomination !== null) return cached;
+    denomination = info.denomination;
+  } catch {
+    return cached;
+  }
+  if (denomination === cached.denomination) return cached;
+  const fresh = { ...cached, denomination };
+  await updateStored(storage, `${TOKEN_METADATA_KEY_PREFIX}${processId}`, (stored) =>
+    isValidTokenMetadata(stored) ? { ...stored, denomination } : undefined,
+  );
+  return fresh;
 }
 
 export async function tryTokenMetadata(storage: StoragePort, processId: string, settings: NetworkSettings): Promise<TokenMetadata | null> {
