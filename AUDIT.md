@@ -6,7 +6,7 @@ Some useful information.
 
 Get Gleam's auditable surface with the following command.
 
-You can also scope it to a line count.
+You can also scope it to a prioritized line count.
 
 ```bash
 # get the whole security surface
