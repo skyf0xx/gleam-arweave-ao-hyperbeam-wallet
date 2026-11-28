@@ -8,6 +8,7 @@ import { isExactHttpOrigin } from "../models/site-origin";
 import { isValidWallet, type VaultEnvelopeV2, type Wallet } from "../models/wallet";
 import { base64ToBytes, bytesToBase64 } from "../vault/base64";
 import { isPlainRecord, isRecord } from "../models/guards";
+import { userErrorMessage } from "../models/user-errors";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -298,11 +299,14 @@ export function newBackupId(): string {
   return crypto.randomUUID();
 }
 
+/** Throws for a file `decodeBackupFile` would refuse, so a write never replaces a readable backup with one. */
 export function encodeBackupFile({ header, sealed }: BackupFile): Bytes {
   const { v, backupId, updatedAt, writer, wrapped, passkeys } = header;
-  return new TextEncoder().encode(
+  const bytes = new TextEncoder().encode(
     JSON.stringify({ v, backupId, updatedAt, writer, wrapped, ...(passkeys?.length ? { passkeys } : {}), body: bytesToBase64(sealed) }),
   );
+  if (bytes.length > MAX_BACKUP_FILE_BYTES) throw new Error(userErrorMessage("backupTooLarge"));
+  return bytes;
 }
 
 /** The file's header and sealed body, or null for bytes that are not a backup this release can read. */
