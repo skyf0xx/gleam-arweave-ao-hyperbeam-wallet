@@ -1,0 +1,18 @@
+# Run `pnpm audit:scope --budget <lines>` to get a prioritised
+# list of files to review within your line budget.
+#
+# Each entry lists what an attacker could do if that code is exploitable.
+#
+# Every path in this list is part of the security surface.
+
+packages/core/src/signer/ Private key exposure or signing with the wrong key
+packages/core/src/vault/ Unauthorised vault access
+packages/runtime/src/handlers/prepared-check.ts Unapproved transaction signing
+packages/runtime/src/dispatch/ Unauthorised dApp method calls
+packages/core/src/ao/transfer.ts Malformed transaction construction
+apps/extension/src/keyring/ Unlocked key exposure in memory
+apps/extension/src/adapters/offscreen-keyring.ts Keyring access from other pages
+packages/runtime/src/handlers/key-session.ts Wrong wallet's signer used for a request
+packages/core/src/keys/ Incorrect key import or export
+packages/runtime/src/handlers/provider-params.ts Misread dApp request parameters
+packages/runtime/src/handlers/approval-prepared.ts Approval preview differing from the signed data

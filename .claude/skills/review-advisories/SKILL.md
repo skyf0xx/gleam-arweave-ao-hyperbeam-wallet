@@ -37,16 +37,15 @@ from a bot call means the same. Never print, log or paste the token, and
 never fall back to Will's account for a closing comment without asking.
 
 Closing comments are firm: no thanks, no softening. A dock comment
-names the points from the `scan-dock` preview (0 if none were left),
-mentions the reporter, and gives the reason as one sentence at about
-grade 7:
+names the points from the `scan-dock` preview, mentions the reporter,
+and gives the reason as one sentence at about grade 7:
 
 ```text
 Docked <N> points for mislabelling the severity of this report @<login>. <One-sentence reason.>
 ```
 
-A report with no attestation id has nothing to dock, so leave out the
-"Docked <N> points" part and keep the rest:
+When there is nothing to dock (no attestation id, or the preview finds
+no points left), name the rating instead:
 
 ```text
 This report mislabels its severity @<login>. <One-sentence reason.>
@@ -58,6 +57,10 @@ change its clock, so this is Low." The bot can't edit or delete an
 advisory comment, so get it right before posting. If the advisory API
 has no comment endpoint for an app, say so and leave the comment for
 Will.
+
+## Writing
+
+Every comment, advisory text, commit and PR follows `docs/WRITING.md`.
 
 ## 1. Triage each report
 
