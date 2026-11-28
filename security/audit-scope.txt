@@ -1,0 +1,18 @@
+# The order to audit the security surface in, for an auditor with a
+# line budget. `pnpm audit:scope --budget <lines>` walks these paths
+# first, then the rest of security/surface.txt by tier.
+#
+# Format: <path> <risk>. The risk names what a bug in the path can let
+# happen. Every file a path covers must be on the security surface.
+
+packages/core/src/signer/ A key leaks, or a signature goes wrong
+packages/core/src/vault/ Someone opens the vault without the password
+packages/runtime/src/handlers/prepared-check.ts Gleam signs more than the user approved
+packages/runtime/src/dispatch/ A dApp calls methods it has no right to
+packages/core/src/ao/transfer.ts Gleam builds a malformed transaction
+apps/extension/src/keyring/ Unlocked keys leak from memory
+apps/extension/src/adapters/offscreen-keyring.ts A page other than the keyring reaches the keys
+packages/runtime/src/handlers/key-session.ts A request gets the wrong wallet's signer
+packages/core/src/keys/ A key is imported or exported wrong
+packages/runtime/src/handlers/provider-params.ts A dApp's request is read wrong
+packages/runtime/src/handlers/approval-prepared.ts The approval shows something other than what gets signed

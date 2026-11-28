@@ -98,6 +98,14 @@ button.addEventListener("click", async (event) => {
 
 </details>
 
+## Security audits
+
+Each release gets its own audit, filed in [security/audits/](security/audits/).
+Auditors start at [AUDIT.md](AUDIT.md), which links the threat model and the
+security surface. `pnpm audit:scope --budget <lines>` lists the most important
+files that fit a line budget. Vulnerabilities go through
+[SECURITY.md](SECURITY.md).
+
 ## Development
 
 ### Repository layout
