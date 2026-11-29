@@ -16,3 +16,6 @@ packages/runtime/src/handlers/key-session.ts Wrong wallet's signer used for a re
 packages/core/src/keys/ Incorrect key import or export
 packages/runtime/src/handlers/provider-params.ts Misread dApp request parameters
 packages/runtime/src/handlers/approval-prepared.ts Approval preview differing from the signed data
+packages/runtime/src/handlers/approval.ts Approval granted or signed for the wrong request
+packages/runtime/src/handlers/provider.ts A page reaching a method it was not granted
+packages/runtime/src/handlers/backup.ts Backup written or restored with another install's data
