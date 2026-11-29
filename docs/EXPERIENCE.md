@@ -177,10 +177,21 @@ button, which ends all access the Grant covered.
 
 ## Reference material
 
-The sibling repo's `screens/` folder holds one mockup per flow:
-`onboarding.html`, `unlock-screen.html`, `send-flow.html`,
-`receive-screen.html`, `tokens-activity.html`, `upload-flow.html`,
-`connection-request.html`, `signing-approval.html`, `connected-apps.html`,
-`wallet-switcher.html`, `settings-home.html`, `network-peers.html`,
-`wallet-detail.html`, `lock-settings.html` and
-`cross-cutting-states.html`, plus the shared tokens in `shared.css`.
+The sibling repo's `screens/` folder holds one mockup per flow, and the
+shared tokens in `shared.css`:
+
+- `onboarding.html`
+- `unlock-screen.html`
+- `send-flow.html`
+- `receive-screen.html`
+- `tokens-activity.html`
+- `upload-flow.html`
+- `connection-request.html`
+- `signing-approval.html`
+- `connected-apps.html`
+- `wallet-switcher.html`
+- `settings-home.html`
+- `network-peers.html`
+- `wallet-detail.html`
+- `lock-settings.html`
+- `cross-cutting-states.html`

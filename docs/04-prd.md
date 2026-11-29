@@ -66,11 +66,19 @@ Session 0—N Wallet (which are currently unlocked).
 ## §4 Features
 
 Each Feature below is Phase 1 scope only (per `CLAUDE.md`'s explicit
-phasing) — the build this project executes now. Phase 2+ items
-(Ledger, ArNS, uniques, auto-sign/gatekeeper,
-import/export settings, fullscreen surface, passkeys, full simulation,
-budgeted grants) are named in the sibling repo's docs as later scope and
-are **not** mined into intents here.
+phasing) — the build this project executes now. The sibling repo's docs
+name these Phase 2+ items as later scope. They are **not** mined into
+intents here:
+
+- Ledger
+- ArNS
+- uniques
+- auto-sign/gatekeeper
+- import/export settings
+- fullscreen surface
+- passkeys
+- full simulation
+- budgeted grants
 
 ### Feature: Wallet creation & import
 Create a new RSA-JWK Wallet (generate keyfile, prompt backup) or import an

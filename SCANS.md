@@ -105,14 +105,20 @@ each release's challenges go to new and changed functions first.
 ### The CLI
 
 A session keeps each round in its own folder,
-`.gleam-scan/rounds/<area>/`: `challenge.json`, `attestation.json`,
-`area-files.txt`, `started-at`, the round's leads, candidate notes and
-`advisory-*.md` drafts, `finished.json` once `finish` passes,
-`signed.json` once the server has the signature, and `filed.txt`, the
-reports the agent filed. `.gleam-scan/current` names the round in
-progress, and `.gleam-scan/declines` counts the sign requests the user
-has left unanswered, so a new session keeps the count. A round is **open** until `finish` passes, **waiting** until
-`next` sees its signature, then **signed**.
+`.gleam-scan/rounds/<area>/`. The folder holds:
+
+- `challenge.json`, `attestation.json`, `area-files.txt` and `started-at`.
+- The round's leads, candidate notes and `advisory-*.md` drafts.
+- `finished.json`, once `finish` passes.
+- `signed.json`, once the server has the signature.
+- `filed.txt`, the reports the agent filed.
+
+`.gleam-scan/current` names the round in progress. `.gleam-scan/declines`
+counts the sign requests the user has left unanswered, so a new session
+keeps the count.
+
+A round is **open** until `finish` passes, **waiting** until `next` sees
+its signature, then **signed**.
 
 | Command | Does | Ends with |
 | --- | --- | --- |
@@ -457,10 +463,11 @@ introduction for someone new to reviews:
    reviews, functions examined and models used (the release listing
    and `GET /attestations/count`). Every figure can be checked on
    `review-results.html`. The row is hidden until all of them arrive.
-3. **Review a release:** the line to paste, the four steps, what you
-   need, the areas with how much of each is examined (`GET /scan/areas`),
-   and the review rewards with paid places left, what the next review
-   earns and the 10% step per round (`GET /scan/rewards`).
+3. **Review a release:**
+   - The line to paste, the four steps and what you need.
+   - The areas, with how much of each is examined (`GET /scan/areas`).
+   - The review rewards (`GET /scan/rewards`): paid places left, what
+     the next review earns and the 10% step per round.
 4. **Reporting vulnerabilities:** private reporting on GitHub, the
    bounty pool's balance, and the bounty rules, with severity set by
    the criteria in `SECURITY.md`.

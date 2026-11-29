@@ -80,8 +80,9 @@ like an engineer explaining a boundary to another engineer in a review.
 
 - **Start with the feature.** Open with what users see and why it
   matters. Skip dramatic openers and "The highest-stakes screen".
-- **List sequences and categories.** Put request types, fields and steps in
-  a list, one per line. Don't bury four items in a sentence.
+- **List sequences and categories.** Put request types, fields, steps,
+  files, commands and examples in a list, one per line. Four or more
+  items in a sentence is a list.
 - **Write specifications, not prose.** Use a list where a spec is clearer
   than a paragraph. Keep requirements apart from implementation details.
 - **Describe behaviour plainly.** Write "the window shows the SHA-256 hash",
