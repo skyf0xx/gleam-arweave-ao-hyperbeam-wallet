@@ -30,6 +30,9 @@ simplest words that keep the facts right.
   examples"), where it came from, and anything else the diff shows:
   file lists, job and step names, flags. A small change gets one or two
   short bullets.
+- **Stop at the comma.** A clause after a comma that elaborates is
+  padding. Cut it, or give a needed fact its own sentence. "Adds the
+  rules, with two examples" becomes "Adds the rules".
 - **Skip release-note phrases.** "Now covers", "introduces support for"
   and "provides coverage for" say little. Say what was added.
 - **Skip what the reader doesn't need.** Leave out the purpose of a
