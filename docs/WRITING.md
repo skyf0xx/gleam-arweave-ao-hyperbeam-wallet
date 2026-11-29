@@ -25,9 +25,14 @@ simplest words that keep the facts right.
   works or a list of what it does and doesn't do. Write "reports issues
   but won't block builds until the existing issues are fixed" in place
   of "reports issues and never fails the run".
-- **Match the length to the change.** A small change gets one or two
-  short bullets. Leave out what the diff shows: file lists, job and step
-  names, flags.
+- **Name the change once.** Say what was added or fixed, and stop.
+  Leave out counts ("eight rules"), what it contains ("with two
+  examples"), where it came from, and anything else the diff shows:
+  file lists, job and step names, flags. A small change gets one or two
+  short bullets.
+- **Stop at the comma.** A clause after a comma that elaborates is
+  padding. Cut it, or give a needed fact its own sentence. "Adds the
+  rules, with two examples" becomes "Adds the rules".
 - **Skip release-note phrases.** "Now covers", "introduces support for"
   and "provides coverage for" say little. Say what was added.
 - **Skip what the reader doesn't need.** Leave out the purpose of a
