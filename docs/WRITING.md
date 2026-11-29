@@ -84,6 +84,7 @@ like an engineer explaining a boundary to another engineer in a review.
 - **Use active verbs and name the actor.** Write "Gleam encrypts the
   vault", "Chrome provides the sender". Skip "is kept", "is refused" and
   "the platform learns".
+- **Write "without", not "with no".** Write "addresses without keys", not "addresses with no keys".
 - **Don't give objects human actions.** Signatures don't "tell", sheets
   don't "warn", nodes don't "answer".
 - **Use direct verbs.** Write "blocks", "pins Actions", "checks
