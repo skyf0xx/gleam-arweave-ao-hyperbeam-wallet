@@ -223,7 +223,7 @@ Beam red is identity only, never a warning. In dark mode, warning uses its own s
 
 ### The Gleam Beam — Identity
 
-The five-stop beam is Gleam's signature visual element. It appears as a gradient divider, in loading states, and occasionally as accent highlights. Each segment has its own meaning within the context, but together they form a cohesive identity.
+The five-stop beam is Gleam's signature visual element. It appears as a gradient divider, in loading states, and occasionally as accent highlights.
 
 The beam has two sets. Dark mode uses its own: the same hues with less glare, so the beam sits on the dark ground instead of burning through it. Every beam, divider and beam-coloured accent reads the `--color-beam-*` tokens, so each theme gets its own set automatically.
 
@@ -247,7 +247,7 @@ The beam has two sets. Dark mode uses its own: the same hues with less glare, so
 
 ### Type Scale
 
-Optimized for the 400px popup frame and designed to feel crisp and modern.
+Optimized for the 400px popup frame.
 
 | Level | Size | Actual | Line Height | Use Case |
 |-------|------|--------|-------------|----------|
@@ -265,12 +265,10 @@ Each level is a token in `packages/ui/src/tokens/theme.css` (`text-caption` … 
 
 ### Font Families
 
-- **Sans-serif**: `Inter`, -apple-system, BlinkMacSystemFont, `Segoe UI`, sans-serif
-  - Inter is Gleam's voice: geometric, friendly, highly legible at small sizes
-  - System fallbacks ensure excellent rendering on every OS
-- **Monospace**: `JetBrains Mono`, ui-monospace, monospace
-  - Used for hashes, addresses, transaction IDs, and code snippets
-  - Provides clarity and a technical feel where needed
+- **Sans-serif**: `Inter`, -apple-system, BlinkMacSystemFont, `Segoe UI`,
+  sans-serif. Legible at small sizes, with system fallbacks.
+- **Monospace**: `JetBrains Mono`, ui-monospace, monospace. Hashes,
+  addresses, transaction IDs and code snippets.
 
 ---
 
@@ -327,10 +325,9 @@ and loops that ask for attention are not reasons.
 
 ### Key Animations
 
-**Shimmer Sweep** (1.6s, linear)
-- A subtle moving gradient highlight across content being loaded
-- Uses beam colors at low opacity (7–9%) mixed with white/black
-- Creates a sense of activity without distraction
+**Shimmer Sweep** (1.6s, linear): a moving gradient highlight across
+content being loaded, in beam colors at low opacity (7–9%) mixed with
+white or black.
 
 ---
 
