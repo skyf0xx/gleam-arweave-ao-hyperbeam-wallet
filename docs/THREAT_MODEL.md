@@ -135,7 +135,7 @@ can't be overwritten.
 
 **Locking:** See `packages/runtime/src/handlers/key-session.ts`.
 
-- Lock, auto-lock, wallet removal and reset clear the keys. So does
+- Lock, auto-lock, wallet removal and reset clear the keys, as does
   browser startup in the extension.
 - Locking overwrites session entries before removing them.
 - Locks and unlocks run one at a time.
@@ -151,12 +151,15 @@ can't be overwritten.
 vault password. Unlocking recovers the password, then unlocks as typing
 it would. The relying party is the extension id.
 
-**Biometric unlock (app):** The OS stores vault passwords behind its
-biometric check: Keychain access control on iOS, a Keystore key bound to a
-`BiometricPrompt` `CryptoObject` on Android. Only strong (Class 3)
-biometrics can release it. The OS discards stored passwords when the
-enrolled biometrics change. Unlocking with biometrics works like
-typing the password (`apps/mobile/src/adapters/biometric-unlock.ts`).
+**Biometric unlock (app):** Users can unlock their vault with strong
+(Class 3) biometrics.
+
+- iOS protects the stored password with Keychain access control.
+- Android uses a Keystore key tied to `BiometricPrompt` and a
+  `CryptoObject`.
+- Changing the enrolled biometrics invalidates the stored password.
+- Biometric unlock uses the same password-based flow as typing the
+  password (`apps/mobile/src/adapters/biometric-unlock.ts`).
 
 **Hardware wallets:** Keystone (both shells) and Ledger (the extension)
 keep keys on the device. Gleam stores only public keys and addresses.

@@ -84,6 +84,14 @@ like an engineer explaining a boundary to another engineer in a review.
 - **Use active verbs and name the actor.** Write "Gleam encrypts the
   vault", "Chrome provides the sender". Skip "is kept", "is refused" and
   "the platform learns".
+- **Explain the feature first, then each platform.** Start with what users
+  can do. Give iOS and Android details in separate sentences or bullets,
+  and put file references last.
+- **Say what "equivalent" means.** Write "uses the same password-based
+  flow", not "works like typing the password".
+- **Use ordinary verbs for access.** Write "gives the app access to the
+  password", not "releases the password".
+- **Join related items with "as does".** Write "Lock and reset clear the keys, as does browser startup", not "…clear the keys. So does browser startup".
 - **Write "without", not "with no".** Write "addresses without keys", not "addresses with no keys".
 - **Don't give objects human actions.** Signatures don't "tell", sheets
   don't "warn", nodes don't "answer".
@@ -97,6 +105,8 @@ like an engineer explaining a boundary to another engineer in a review.
 
 **Content**
 
+- **Cut what readers can infer.** If a word, clause or sentence can go
+  without losing a fact, cut it. Spare no text, in any file.
 - **Say it once.** Cut a sentence that restates the one before it or
   repeats a rule from another section.
 - **Cut inferable detail.** Drop explanations of obvious limits, lifecycle
