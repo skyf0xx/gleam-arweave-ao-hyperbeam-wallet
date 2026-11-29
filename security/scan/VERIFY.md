@@ -49,13 +49,13 @@ Read the cited code yourself, from the attacker's entry to the harm.
 At each step, ask what would stop the attack, and check every layer, not
 only the one the note cites. Gleam's real controls include:
 
-- the origin taken from Chrome's `sender`, never from the message body;
-- the top-frame and secure-origin checks in `apps/extension/src/sender.ts` and `packages/core/src/policy/signing-origin.ts`;
-- each method's caller tier and zod schema in `packages/runtime/src/dispatch/methods.ts`;
+- the origin taken from Chrome's `sender`, never from the message body.
+- the top-frame and secure-origin checks in `apps/extension/src/sender.ts` and `packages/core/src/policy/signing-origin.ts`.
+- each method's caller tier and zod schema in `packages/runtime/src/dispatch/methods.ts`.
 - the approval window, a separate extension window that a page is meant
-  to be unable to draw, frame or answer;
+  to be unable to draw, frame or answer.
 - non-extractable unlocked keys, and `chrome.storage.session` limited to
-  trusted contexts;
+  trusted contexts.
 - the extension CSP, MV3 isolation between page and extension, and
   Chrome's same-origin policy.
 

@@ -97,9 +97,9 @@ Fixes ship in the latest release.
 Good-faith research under this policy is authorized. Gleam won't take or
 support legal action against you for it. Good faith means you:
 
-- test only with wallets, devices and accounts you own;
-- leave other people's funds and data alone;
-- keep gleamwallet.app and the Points server working for others;
+- test only with wallets, devices and accounts you own.
+- leave other people's funds and data alone.
+- keep gleamwallet.app and the Points server working for others.
 - keep the report private until its advisory is published.
 
 If someone else takes legal action against you for such research, we
