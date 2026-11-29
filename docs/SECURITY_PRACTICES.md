@@ -114,7 +114,7 @@ Third-party code in the shipped wallet:
 
 Gleam uses WebCrypto for every key operation it can, and writes no
 cipher or signature scheme of its own. The details and parameters are in
-[THREAT_MODEL.md § How the key is kept](THREAT_MODEL.md#how-the-key-is-kept).
+[THREAT_MODEL.md § How Gleam stores keys](THREAT_MODEL.md#how-gleam-stores-keys).
 
 | Use                         | Algorithm                                           | Implementation                  |
 | --------------------------- | --------------------------------------------------- | ------------------------------- |
