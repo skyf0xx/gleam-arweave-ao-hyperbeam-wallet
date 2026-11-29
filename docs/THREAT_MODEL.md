@@ -135,7 +135,7 @@ can't be overwritten.
 
 **Locking:** See `packages/runtime/src/handlers/key-session.ts`.
 
-- Lock, auto-lock, wallet removal and reset clear the keys. So does
+- Lock, auto-lock, wallet removal and reset clear the keys, as does
   browser startup in the extension.
 - Locking overwrites session entries before removing them.
 - Locks and unlocks run one at a time.

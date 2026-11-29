@@ -14,7 +14,7 @@ Follow `docs/WRITING.md`. It holds every rule, including the
    unless…".
 2. Name the actor and use active verbs. Cut passives and objects that act
    ("signatures tell", "the sheet warns").
-3. Write "without", not "with no". Use plurals for general behaviour. Cut "each", "every", "any", "one" and
+3. Write "without", not "with no", and "as does", not "so does". Use plurals for general behaviour. Cut "each", "every", "any", "one" and
    "own" unless they set a scope.
 4. Split long paragraphs by subject. Use bullets for comparisons and
    audit conditions. Put code references in parentheses.
