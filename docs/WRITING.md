@@ -54,3 +54,52 @@ simplest words that keep the facts right.
 | A severity set above the draft's answers loses the attestation's points. | A report rated higher than it should be loses its scan points. |
 | Adds an `android-lint` CI job that runs `lintRelease` only when `apps/mobile/` changes, as a report (`continue-on-error`) until findings are cleared. | Runs Android Lint in CI when `apps/mobile/` changes. It reports issues but won't block builds until the existing issues are fixed. |
 | Ranks three handlers after the existing rows, which now cover approval, provider and backup. | Adds `approval.ts`, `provider.ts` and `backup.ts` to `security/audit-scope.txt`. |
+
+## Technical documentation
+
+These rules apply to docs, security writing, advisories and PR text. Write
+like an engineer explaining a boundary to another engineer in a review.
+
+**Structure**
+
+- **Lead with the rule or the condition.** Write "Flag this if…", "Users
+  can…", "The wallet rejects…". Skip "X isn't a problem in itself. It
+  becomes one if…".
+- **One paragraph, one subject.** Split paragraphs longer than three
+  sentences. Use bullets for platform differences and UI states. Group
+  details by subject (Ledger, Keystone, mobile app).
+- **Keep audit criteria in their own list.** Put each condition in its own
+  bullet.
+- **Keep code references apart.** Put paths and function names in
+  parentheses or a closing line, and build no sentences around them.
+- **Use a colon after short labels.** Write "**Callers:** …".
+- **Don't narrate the document.** Cut "Each entry gives…", "This section
+  covers…" and "The following…". Name the subject.
+
+**Words**
+
+- **Use plurals for general behaviour.** Write "blocks releases", "when
+  users connect", "if files change". Use singular for one specific thing.
+  Cut "each", "every", "any", "one" and "own" unless they set a scope.
+- **Use active verbs and name the actor.** Write "Gleam encrypts the
+  vault", "Chrome provides the sender". Skip "is kept", "is refused" and
+  "the platform learns".
+- **Don't give objects human actions.** Signatures don't "tell", sheets
+  don't "warn", nodes don't "answer".
+- **Use direct verbs.** Write "blocks", "pins Actions", "checks
+  dependencies". Skip "performs a check" and "refuses to tag".
+- **Skip dramatic contrasts and emphasis.** Cut "never from", "only named
+  methods", "anything else is rejected", "dedicated", "fixed", "exact",
+  "disjoint", "attested". State the rule plainly.
+- **Name the technical object.** Write "public key", not "which wallet".
+  Use one term per thing.
+
+**Content**
+
+- **Say it once.** Cut a sentence that restates the one before it or
+  repeats a rule from another section.
+- **Cut inferable detail.** Drop explanations of obvious limits, lifecycle
+  mechanics and examples that add no fact.
+- **Avoid forced lists of three** and matching clauses. Let each sentence
+  take its own shape.
+- **Don't overstate guarantees.** Say what the code enforces.
