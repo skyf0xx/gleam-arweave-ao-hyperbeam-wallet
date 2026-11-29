@@ -60,7 +60,13 @@ Will.
 
 ## Writing
 
-Every comment, advisory text, commit and PR follows `docs/WRITING.md`.
+Every comment, advisory text, commit and PR follows `docs/WRITING.md`,
+including when a subagent writes it. Read it before drafting. For the
+Summary:
+
+- State only what the reporter showed. Leave out worst cases and
+  "could allow" wording.
+- Keep function, file and tag names in Details.
 
 ## 1. Triage each report
 

@@ -1,7 +1,7 @@
 # Writing
 
 These rules cover pull requests, commit messages, security advisories
-and comments. Readers are smart but may not know the code. Use the
+and comments, whether a person or an agent writes them. Readers are smart but may not know the code. Use the
 simplest words that keep the facts right.
 
 - **Say what happens.** Write affirmative sentences: "gateways omit the
@@ -21,8 +21,31 @@ simplest words that keep the facts right.
   reader needs them, and explain the words around them simply. Leave
   code names out of comments to reporters.
 - **Hedge once.** One "could" covers an uncertain outcome.
+- **State what changed.** Say what happens, in place of how the system
+  works or a list of what it does and doesn't do. Write "reports issues
+  but won't block builds until the existing issues are fixed" in place
+  of "reports issues and never fails the run".
+- **Match the length to the change.** A small change gets one or two
+  short bullets. Leave out what the diff shows: file lists, job and step
+  names, flags.
+- **Skip release-note phrases.** "Now covers", "introduces support for"
+  and "provides coverage for" say little. Say what was added.
+- **Skip what the reader doesn't need.** Leave out the purpose of a
+  component unless the change depends on it. Leave out "X needs no
+  change".
+- **Use everyday words.** Write "reports issues" in place of "reports findings".
+- **List only what exists.** Don't pad a sentence to three items so it
+  sounds complete.
+- **Cut the second sentence** that only explains the first.
+- **Name the subject.** Write "the existing issues" in place of
+  "these" or "those" when the subject is clear.
+- **Shorter is fine.** Don't make every sentence complete, polished and
+  explanatory. Engineers write short, slightly rough sentences, and
+  readers trust them.
 
 | Hard to read | Plain |
 | --- | --- |
 | The check reports agreed when no gateway confirmed any value. | Gateways omit the decimals. The check still reports "agreed". |
 | A severity set above the draft's answers loses the attestation's points. | A report rated higher than it should be loses its scan points. |
+| Adds an `android-lint` CI job that runs `lintRelease` only when `apps/mobile/` changes, as a report (`continue-on-error`) until findings are cleared. | Runs Android Lint in CI when `apps/mobile/` changes. It reports issues but won't block builds until the existing issues are fixed. |
+| Ranks three handlers after the existing rows, which now cover approval, provider and backup. | Adds `approval.ts`, `provider.ts` and `backup.ts` to `security/audit-scope.txt`. |
