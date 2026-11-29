@@ -72,6 +72,9 @@ like an engineer explaining a boundary to another engineer in a review.
   bullet.
 - **Keep code references apart.** Put paths and function names in
   parentheses or a closing line, and build no sentences around them.
+- **End list items with a period.** Don't end them with a semicolon.
+  Write "test only with wallets you own." in place of "test only with
+  wallets you own;".
 - **Use a colon after short labels.** Write "**Callers:** …".
 - **Don't narrate the document.** Cut "Each entry gives…", "This section
   covers…" and "The following…". Name the subject.

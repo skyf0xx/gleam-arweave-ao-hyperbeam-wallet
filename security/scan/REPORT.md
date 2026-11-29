@@ -13,10 +13,10 @@ risk, not the mechanism. A title has up to three parts, in this order:
 1. **Who** can do it. The actor carries the preconditions: "any site",
    "a connected site", "anyone on the network".
 2. **The harm.** Ask "leading to?" until the answer is one of these:
-   - funds stolen, or sent where the user didn't intend;
-   - a signature or account control the user didn't knowingly give;
-   - addresses, balances or activity exposed;
-   - the user locked out, or a revoked site keeping access;
+   - funds stolen, or sent where the user didn't intend.
+   - a signature or account control the user didn't knowingly give.
+   - addresses, balances or activity exposed.
+   - the user locked out, or a revoked site keeping access.
    - unaudited code that can ship.
 3. **The cover** (optional): what the user thinks is happening.
 
@@ -27,9 +27,9 @@ a level. Put the specifics in the Summary.
 Keep it to one sentence of about 100 characters. Don't put in:
 
 - scan check ids (`T-A1`, `C-1`), function, component or tag names, or
-  CWE names;
-- the severity, a hedge such as "(weak)", or a parenthetical;
-- a second issue. File it as its own advisory;
+  CWE names.
+- the severity, a hedge such as "(weak)", or a parenthetical.
+- a second issue. File it as its own advisory.
 - how to trigger it.
 
 | Mechanism title | Risk title |
@@ -73,13 +73,13 @@ it:
   fails at the release tag and shows the loss.
 - `### Details`, written for an agent:
   - **Impact**: who is affected, what they lose, and why the answers
-    above hold;
-  - **Steps**: numbered, from the attacker's access to the harm;
+    above hold.
+  - **Steps**: numbered, from the attacker's access to the harm.
   - **Fix** (optional): one line, or the fix and its test as a `diff`
-    block against `origin/master`;
+    block against `origin/master`.
   - the six-field table from `VERIFY.md` (Attacker, Entry, Control,
-    Boundary, Harm, Evidence);
-  - the `file:line` trace;
+    Boundary, Harm, Evidence).
+  - the `file:line` trace.
   - at most one line on why it isn't a duplicate of a named earlier
     advisory.
 
