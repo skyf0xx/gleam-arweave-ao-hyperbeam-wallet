@@ -237,40 +237,45 @@ The file:
 | Compromised CI or GitHub Action | <ul><li>Swap the release zip or manifest</li><li>Mint a provenance attestation for another file</li><li>Exfiltrate a token</li></ul> | <ul><li>Gleam pins Actions to commit SHAs</li><li>Dependabot doesn't auto-merge Action bumps or production dependencies</li><li>Release jobs block egress (harden-runner)</li><li>Release jobs hold no signing keys or store credentials</li><li>Gleam signs the CRX only for a zip a local rebuild of the tag reproduced</li></ul> | Malicious Actions merged after review run with the release job's write and OIDC tokens. |
 | Lying gateway, AO unit, HyperBEAM peer or price API | Show wrong balances, history or prices | <ul><li>Gleam builds signed transactions locally from users' input</li><li>Gleam keeps tokens' spawn-tag decimals only when all other gateways that answer give the same ones. Otherwise they stay unknown and amounts show unscaled (`queryCheckedTokenMetadata`)</li><li>Legacy tokens without decimals in their spawn tags use the value from their `Info` response. The wallet checks it again whenever the user reviews or approves a send (`loadTokenMetadataWithFreshDecimals`)</li><li>Peers discovered from on-chain Location records serve only reads and get no host permission</li></ul> | <ul><li>Wrong balances or history on screen</li><li>Dishonest gateways can drop transactions</li><li>Discovered peers are anyone who published a Location record</li></ul> |
 
-## Network
+## Network connections and data sharing
 
+Gleam uses these external services:
 
-Gleam connects to:
+- **Arweave gateways:** `arweave.net` is the default. Gleam also uses
+  fallback gateways and gateways users set. Gateways provide balances and
+  history (GraphQL) and accept posted transactions.
+- **Arweave bundler:** `up.arweave.net` receives transactions that sites
+  send through `dispatch`.
+- **AO services and peers:**
+  - `mu.ao-testnet.xyz` receives AO messages.
+  - `cu.ao-testnet.xyz` returns results.
+  - `state.forward.computer` provides AO state.
+  - HyperBEAM peers, `alpha.neo.zephyrdev.xyz` and
+    `charlie.neo2.zephyrdev.xyz` provide token balances and accept signed
+    transactions that gateways can't take.
+  - Balance and collectible reads fall back to other enabled peers: a
+    shipped community list and nodes discovered daily from on-chain
+    location records (`core/ao/peer-discovery.ts`).
+- **Gleam services:**
+  - `api.gleamwallet.app` receives token ids for prices and relays them
+    to CoinGecko and CoinPaprika.
+  - `api.gleamwallet.app` receives the wallet address, a signed proof of
+    ownership and a device id for Gleam Points.
+  - `gleamwallet.app` serves announcements, the newest release per
+    platform, and the extension's welcome and uninstall pages.
+- **Vault backups (optional):** Google Drive (`www.googleapis.com`) on
+  the extension and Android, CloudKit on iOS. Both store the encrypted
+  file in the user's account.
 
-
-- **Arweave gateways:** `arweave.net` by default, a few fallbacks, or ones users set. Used for balances, history (GraphQL) and posting
-  transactions.
-- **`up.arweave.net`:** the bundler that sites' `dispatch` calls post to.
-- **AO:** `mu.ao-testnet.xyz` (sending messages), `cu.ao-testnet.xyz`
-  (reading results), `state.forward.computer`, HyperBEAM peers,
-  `alpha.neo.zephyrdev.xyz` and `charlie.neo2.zephyrdev.xyz` (token
-  balances, and posting signed transactions gateways can't take).
-  Balance and collectible reads fail over to the other enabled peers:
-  a shipped community list and nodes discovered daily from on-chain
-  location records (`core/ao/peer-discovery.ts`).
-- **Gleam:** `api.gleamwallet.app` (prices: the token id only, relayed to
-  CoinGecko and CoinPaprika; Gleam Points: the wallet address, a signed
-  proof of ownership, and a device id) and `gleamwallet.app`
-  (announcements, the newest release per platform, and the extension's
-  welcome and uninstall pages).
-- **Vault backup, when on:** `www.googleapis.com` (Google Drive, in the
-  extension and on Android) and CloudKit (iOS). They see the encrypted
-  file and the account it belongs to.
-
-Pages in the app's dApp view make connections, as in a
-browser tab.
+Pages in the app's dApp view make connections, as in a browser tab.
 
 The extension's content security policy (`apps/extension/src/csp.ts`)
-and the app's (`apps/mobile/index.html`) require `https:` for `fetch` and other
-connections, and allow any https host (see [By design](#by-design)).
+and the app's (`apps/mobile/index.html`) require `https:` for `fetch` and
+other connections, and allow any https host (see
+[By design](#by-design)).
 
-Keys, passwords and seeds leave the device only in encrypted form. Addresses
-do: gateways see the addresses they are asked about.
+Keys, passwords and seeds leave the device only in encrypted form.
+Gateways see the addresses they are asked about.
 
 ## By design
 
