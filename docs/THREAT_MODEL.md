@@ -18,8 +18,8 @@ To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
 ## Architecture and trust boundaries
 
-Both shells have the same four layers. Only the runtime holds unlocked
-keys and signs.
+The extension and app use four layers. The runtime holds unlocked keys
+and signs.
 
 ```text
  dApp page (untrusted)      provider script; window.arweaveWallet
@@ -56,7 +56,7 @@ keys and signs.
     Android). `attestedOrigin` (`apps/mobile/src/adapters/dapp-bridge.ts`)
     drops subframe messages and origins that aren't valid http(s)
     origins.
-  - Both shells reject sandboxed documents with opaque origins.
+  - The extension and app reject sandboxed documents with opaque origins.
 - **Page methods:** Pages can call the methods in
   `PROVIDER_SURFACE_METHODS` (`packages/messaging/src/page-protocol.ts`),
   which are separate from the key and approval methods. The dispatcher
@@ -161,7 +161,7 @@ it would. The relying party is the extension id.
 - Biometric unlock uses the same password-based flow as typing the
   password (`apps/mobile/src/adapters/biometric-unlock.ts`).
 
-**Hardware wallets:** Keystone (both shells) and Ledger (the extension)
+**Hardware wallets:** Keystone (extension and app) and Ledger (extension)
 keep keys on the device. Gleam stores only public keys and addresses.
 
 **Watch wallets:** Addresses without keys. Sites can't
@@ -256,7 +256,7 @@ Gleam connects to:
 - **Gleam:** `api.gleamwallet.app` (prices: the token id only, relayed to
   CoinGecko and CoinPaprika; Gleam Points: the wallet address, a signed
   proof of ownership, and a device id) and `gleamwallet.app`
-  (announcements, the newest release per shell, and the extension's
+  (announcements, the newest release per platform, and the extension's
   welcome and uninstall pages).
 - **Vault backup, when on:** `www.googleapis.com` (Google Drive, in the
   extension and on Android) and CloudKit (iOS). They see the encrypted
@@ -593,7 +593,7 @@ then list what to flag under *Still a finding if*.
 ## The security surface
 
 [`security/surface.txt`](../security/surface.txt) lists the files
-auditors review, ranked by risk, for both shells.
+auditors review in the extension and app, ranked by risk.
 
 `scripts/release-gate.mjs` blocks releases when listed files have
 changed since the last audit (`security/audits/README.md`).
