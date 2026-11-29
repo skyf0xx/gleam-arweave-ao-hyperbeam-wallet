@@ -161,7 +161,7 @@ typing the password (`apps/mobile/src/adapters/biometric-unlock.ts`).
 **Hardware wallets:** Keystone (both shells) and Ledger (the extension)
 keep keys on the device. Gleam stores only public keys and addresses.
 
-**Watch wallets:** Addresses with no keys. Sites can't
+**Watch wallets:** Addresses without keys. Sites can't
 connect while one is active, and Gleam rejects signing calls for it before approvals open.
 
 **Vault backup:** Backups are off until users turn them on. They keep one file in users' cloud accounts:
@@ -297,7 +297,7 @@ then list what to flag under *Still a finding if*.
     the current timeout.
   - Only Gleam's screens can change the setting. `setLockSettings`
     is extension-tier in `packages/runtime/src/dispatch/methods.ts`.
-  - Vaults with no stored timeout read as 1 hour. Updates don't write a
+  - Vaults without a stored timeout read as 1 hour. Updates don't write a
     timeout.
   - Vaults holding only hardware wallets have no password and never
     lock.
@@ -365,7 +365,7 @@ then list what to flag under *Still a finding if*.
 - **Gleam rejects `privateHash`.** Wander's `privateHash` digests the
   private key itself.
   - Gleam's unlocked keys are non-extractable, so it can't compute one.
-  - A value derived from the key is a risk with no matching need.
+  - A value derived from the key is a risk without a matching need.
     `encrypt`, `decrypt` and `signMessage` cover its uses.
   - All sites get the same error before grant checks, and no
     approval opens (`REFUSED_PROVIDER_METHODS` in
@@ -499,7 +499,7 @@ then list what to flag under *Still a finding if*.
   - **iOS:** covers only the app switcher. Blocking screenshots needs an
     unofficial window-layer change.
 - **Pending figures depend on the nodes Gleam ships with.**
-  - Token nodes' 2xx responses count as accepted with no gateway
+  - Token nodes' 2xx responses count as accepted without gateway
     confirmation.
   - The first node to respond sets `swap-height`, so lying nodes can
     clear pending deductions early.
@@ -555,7 +555,7 @@ then list what to flag under *Still a finding if*.
   - The approval sheet doesn't wait for the native dApp view to hide.
     The view sits above the sheet, so it receives taps meant for the
     sheet.
-  - Invite links redeem their codes with no tap. They sign nothing; the
+  - Invite links redeem their codes without a tap. They sign nothing; the
     extension's site message works the same way.
 - **The Swift CodeQL job runs without `harden-runner`.** It doesn't
   support macOS runners on the community tier.
