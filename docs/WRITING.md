@@ -105,6 +105,8 @@ like an engineer explaining a boundary to another engineer in a review.
 
 **Content**
 
+- **Cut what readers can infer.** If a word, clause or sentence can go
+  without losing a fact, cut it. Spare no text, in any file.
 - **Say it once.** Cut a sentence that restates the one before it or
   repeats a rule from another section.
 - **Cut inferable detail.** Drop explanations of obvious limits, lifecycle
