@@ -45,9 +45,8 @@ and the conventions in [CLAUDE.md](CLAUDE.md).
 
 ## Conventions
 
-Read [CLAUDE.md](CLAUDE.md) first — it covers the architecture (hexagonal
-core, message-passing between UI and background, key-session handling for
-signing) and the patterns a change is expected to follow.
+Read [CLAUDE.md](CLAUDE.md) first for the architecture and the patterns a
+change is expected to follow.
 
 - Write PR descriptions, commit messages and comments as
   [docs/WRITING.md](docs/WRITING.md) says.

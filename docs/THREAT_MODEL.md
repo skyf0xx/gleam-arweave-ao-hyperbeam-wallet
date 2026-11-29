@@ -103,7 +103,7 @@ memory. Gleam writes nothing key-related to disk.
 
 Gleam drops its reference to the decrypted JWK after import. JavaScript
 may keep parsed copies in memory until garbage collection, and strings
-can't be overwritten. 
+can't be overwritten.
 
 - **Extension:**
   - The background sends the JWK once to the keyring, an offscreen
@@ -189,10 +189,11 @@ The file:
 ## Signing and approvals
 
 - **Signing, decryption and transfer requests from a site open
-  Gleam's approval UI** with a preview decoded from the request.  In
-  the extension, it is a separate Gleam window. In the app, it is the approval sheet, drawn by
-  the wallet WebView with the dApp view hidden; requests that arrive
-  meanwhile wait their turn (`apps/mobile/src/adapters/approval-sheet.ts`).
+  Gleam's approval UI** with a preview decoded from the request.
+  - In the extension, it's a separate Gleam window.
+  - In the app, it's the approval sheet, drawn by the wallet WebView
+    with the dApp view hidden. Requests that arrive meanwhile wait
+    their turn (`apps/mobile/src/adapters/approval-sheet.ts`).
 - **Approvals return a request id and approve or reject.** The runtime signs its stored copy of the request. The preview and the signed bytes come from the same object.
 - **A security phrase marks Gleam's screens.** Users who pick one
   see it, with an icon drawn from it, on the unlock screen and on
@@ -204,9 +205,10 @@ The file:
   and drops taps that start under other apps' windows. The sheet
   then shows an overlay warning
   (`apps/mobile/android/app/src/main/java/app/gleamwallet/OverlayGuardPlugin.java`).
-  
-- **Gleam rejects Gleam Points payloads from sites.** It rejects `signMessage` calls whose data starts with `gleam-points:`, and `sign` or `dispatch` calls with a `Gleam-Points` tag, before approvals open
-  (`packages/runtime/src/dispatch/methods.ts`). Hardware proofs are built so site
+- **Gleam rejects Gleam Points payloads from sites**, before approvals
+  open (`packages/runtime/src/dispatch/methods.ts`): `signMessage` calls
+  whose data starts with `gleam-points:`, and `sign` or `dispatch` calls
+  with a `Gleam-Points` tag. Hardware proofs are built so site
   transactions can't match them (`core/points/ownership.ts`).
 - **There is no auto-approval setting.**
 - **Requests expire.** Gleam rejects unanswered requests after 5 minutes
@@ -214,7 +216,7 @@ The file:
   requests can wait on the device up to 15 minutes (30 for scan
   attestations) while the approval reports device activity.
 - **AO messages are built and signed with plain WebCrypto**
-  (`packages/core/src/ao/transfer.ts`). 
+  (`packages/core/src/ao/transfer.ts`).
 
 ## Attackers
 
