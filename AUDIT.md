@@ -1,12 +1,10 @@
 # Auditing Gleam
 
-Some useful information.
+
 
 ## Scoping an audit
 
-Get Gleam's auditable surface with the following command.
-
-You can also scope it to a prioritized line count.
+Scope an audit to the whole security surface or a prioritized line count:
 
 ```bash
 # get the whole security surface
@@ -19,7 +17,7 @@ pnpm audit:scope --budget 2000 --files
 
 **Note:** Counts leave out blank lines, comments and tests.
 
-## Useful info
+## References
 
 | What                                        | Where                                                                                                        |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -46,6 +44,5 @@ pnpm mobile:build   # apps/mobile/dist
 
 ## Report a finding
 
-Use a private channel or an advisory [SECURITY.md](SECURITY.md#reporting-a-vulnerability).
-
-If helpful use [security/audits/TEMPLATE.md](security/audits/TEMPLATE.md).
+Report findings through [SECURITY.md](SECURITY.md#reporting-a-vulnerability).
+[security/audits/TEMPLATE.md](security/audits/TEMPLATE.md) has a template.

@@ -6,7 +6,7 @@ privately.
 
 - How Gleam protects keys, and its trade-offs and limits:
   [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)
-- Files in scope for a security review:
+- Files auditors review:
   [security/surface.txt](security/surface.txt)
 - How Gleam is built and released:
   [docs/SECURITY_PRACTICES.md](docs/SECURITY_PRACTICES.md)
@@ -27,22 +27,22 @@ If you signed a [community scan](SCANS.md), add its attestation id.
 
 ## Severity
 
-Severity follows what the report shows under realistic conditions. Each
-report answers three questions:
+Severity follows what reports show under realistic conditions. Reports
+answer three questions:
 
 1. **Attacker:** one row of
    [THREAT_MODEL.md § Attackers](docs/THREAT_MODEL.md#attackers).
 2. **Loss:** pick one.
-   - `key`: the private key or the vault password leaves the wallet.
-   - `unapproved`: a signature or transfer the user never approved.
+   - `key`: private keys or vault passwords leave the wallet.
+   - `unapproved`: signatures or transfers users never approved.
    - `mismatch`: the preview shows a different recipient, amount, asset
      or authority from the one signed, or leaves one out. A correct value
      that is easy to misread, such as a lookalike name, is `none`.
-   - `control`: a control the user set stops holding, such as a revoked
+   - `control`: a control users set stops holding, such as a revoked
      site, the auto-lock or a passkey removal.
-   - `disclosure`: a site learns an address or other data without the
-     user's consent.
-   - `lockout`: the wallet can't sign or unlock until the user acts.
+   - `disclosure`: sites learn addresses or other data without
+     users' consent.
+   - `lockout`: the wallet can't sign or unlock until users act.
    - `none`: none of these.
 3. **Requires:** what has to happen beyond ordinary use.
    - `none`: nothing.
@@ -73,10 +73,10 @@ In scope:
   (`apps/mobile`) and every package they ship (`packages/`).
 - The release pipeline (`.github/workflows/release.yml` and the release
   scripts in `scripts/`).
-- Gleam's handling of a hostile gateway or AO node response.
+- Gleam's handling of hostile gateway or AO node responses.
 - The vault backup's encryption, key wrapping, passkey wrapping and
   password policy.
-- A dependency vulnerability the Security tab hasn't flagged.
+- Dependency vulnerabilities the Security tab hasn't flagged.
 
 Out of scope:
 
@@ -107,9 +107,9 @@ will say publicly that it was authorized.
 
 ## Disclosure
 
-- A Low finding is published once its fix merges.
-- A Medium or higher finding is published once the release with its fix
-  is live.
+- Low findings are published once their fixes merge.
+- Medium and higher findings are published once the release with their
+  fixes is live.
 - If neither has happened 90 days after your report, you may publish.
   Please give us a week's notice.
 
