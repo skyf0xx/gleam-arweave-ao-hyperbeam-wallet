@@ -107,6 +107,12 @@ like an engineer explaining a boundary to another engineer in a review.
 
 - **Cut what readers can infer.** If a word, clause or sentence can go
   without losing a fact, cut it. Spare no text, in any file.
+- **Name concrete subjects.** Write "the extension and app", not "both
+shells".
+- **Don't manufacture contrast.** Avoid "Both do X. Only Y does Z." State
+  each responsibility directly. Cut "only", "never", "always" and
+  "entirely" unless the fact needs them.
+- **Don't emphasize with structure.** Let the facts carry the point.
 - **Say it once.** Cut a sentence that restates the one before it or
   repeats a rule from another section.
 - **Cut inferable detail.** Drop explanations of obvious limits, lifecycle
