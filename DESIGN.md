@@ -193,7 +193,13 @@ Contrast holds on the darkest part of every sky: amounts, names and addresses 7:
 
 Before styling something new, ask in order:
 
-1. **Is it a full address or a wallet the person must recognise?** A send's recipient, the wallet's own address on Receive and wallet detail, the addresses in an approval or on a hardware-signing screen, a name's new target, the wallet a site connects to, the active wallet in the switcher. It goes under a lens.
+1. **Is it a full address or a wallet the person must recognise?** It goes under a lens. Examples:
+   - A send's recipient.
+   - The wallet's own address on Receive and wallet detail.
+   - The addresses in an approval or on a hardware-signing screen.
+   - A name's new target.
+   - The wallet a site connects to.
+   - The active wallet in the switcher.
 2. **Is it a selected setting or view?** It is raised frost, an underline for tabs, or a flat light fill for a chart period.
 3. **Is it an action on the home screen?** It is frost.
 

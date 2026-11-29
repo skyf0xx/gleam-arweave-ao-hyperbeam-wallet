@@ -287,14 +287,21 @@ pnpm health                                # before a release: knip (unused file
 
 The pre-commit hook (lefthook) runs eslint and gitleaks on staged files,
 `pnpm deps:check`, and tsc on all twelve projects; install gitleaks first
-(`brew install gitleaks`). A change is done when tests, tsc, eslint,
-`pnpm deps:check`, `pnpm wxt:build`, `pnpm check:bundles`,
-`pnpm mobile:build` and `pnpm test:smoke` pass. CI also runs zizmor,
-osv-scanner, web-ext lint and Semgrep, and a weekly mutation run
-(`stryker.config.mjs`) over `core/signer`, `core/vault` and
-`runtime/dispatch`. If a change touches signing, network or
-extension wiring, it also needs a manual check in Chrome (load
-`.output/chrome-mv3` unpacked).
+(`brew install gitleaks`).
+
+A change is done when these pass:
+
+- Tests, tsc and eslint.
+- `pnpm deps:check`.
+- `pnpm wxt:build` and `pnpm check:bundles`.
+- `pnpm mobile:build`.
+- `pnpm test:smoke`.
+
+CI also runs zizmor, osv-scanner, web-ext lint and Semgrep. A weekly
+mutation run (`stryker.config.mjs`) covers `core/signer`, `core/vault` and
+`runtime/dispatch`. If a change touches signing, network or extension
+wiring, it also needs a manual check in Chrome (load `.output/chrome-mv3`
+unpacked).
 
 ## Workflow
 
