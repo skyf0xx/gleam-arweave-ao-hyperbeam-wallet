@@ -17,7 +17,7 @@ pnpm audit:scope --budget 2000
 pnpm audit:scope --budget 2000 --files
 ```
 
-Counts leave out blank lines, comments and tests.
+**Note:** Counts leave out blank lines, comments and tests.
 
 ## Useful info
 
