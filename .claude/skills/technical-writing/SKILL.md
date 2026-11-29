@@ -20,7 +20,12 @@ Follow `docs/WRITING.md`. It holds every rule, including the
    audit conditions. Put code references in parentheses.
 5. Cut anything readers can infer. Cut text after a comma that only elaborates, restated sentences,
    inferable detail and document narration.
-6. Keep every fact. Don't change what a security statement claims.
+6. For specs and UX docs, start with what users see. Turn sequences and
+   categories into lists, one item per line. Move metadata out of
+   headings and semicolon chains into their own sentences. Cut slogans,
+   design-speak ("one primary action"), instructions to the reader
+   ("Open with…") and framing sentences ("This is a Routine screen").
+7. Keep every fact. Don't change what a security statement claims.
 
 ## Check before finishing
 

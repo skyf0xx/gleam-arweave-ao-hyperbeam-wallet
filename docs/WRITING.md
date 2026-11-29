@@ -76,6 +76,25 @@ like an engineer explaining a boundary to another engineer in a review.
 - **Don't narrate the document.** Cut "Each entry gives…", "This section
   covers…" and "The following…". Name the subject.
 
+**Specs and UX docs**
+
+- **Start with the feature.** Open with what users see and why it
+  matters. Skip dramatic openers and "The highest-stakes screen".
+- **List sequences and categories.** Put request types, fields and steps in
+  a list, one per line. Don't bury four items in a sentence.
+- **Write specifications, not prose.** Use a list where a spec is clearer
+  than a paragraph. Keep requirements apart from implementation details.
+- **Describe behaviour plainly.** Write "the window shows the SHA-256 hash",
+  not "maximum clarity, no cleverness". Skip slogans and made-up phrases.
+- **Name headings for the thing.** Skip metadata in headings and steps
+  ("(Consequential; Irreversible for…)"). Give each qualifier its own
+  sentence instead of stacking them with semicolons.
+- **Skip design-speak and instructions to the reader.** Write "The primary
+  button is 'Sign and send'", not "One primary action". Write "It opens
+  with the consequence", not "Open with the consequence".
+- **Cut the framing sentence.** Drop "This is a Routine screen. It shows…",
+  "Three tiers set…" and "Surfaces differ…". The list says it.
+
 **Words**
 
 - **Use plurals for general behaviour.** Write "blocks releases", "when
