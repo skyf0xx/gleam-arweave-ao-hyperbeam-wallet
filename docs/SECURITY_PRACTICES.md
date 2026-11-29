@@ -1,29 +1,25 @@
 # Security practices
 
-How Gleam is built, checked and released.
-
-What it depends on, and who
-can change it.
-
-What Gleam defends against is in
-[THREAT_MODEL.md](THREAT_MODEL.md), how to report a vulnerability is in
-[SECURITY.md](../SECURITY.md), and what happens when something goes wrong
-is in [INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md).
+How Gleam is built, checked and released, what it depends on, and who
+can change it. Threats are in [THREAT_MODEL.md](THREAT_MODEL.md),
+reporting in [SECURITY.md](../SECURITY.md) and incidents in
+[INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md).
 
 ## Goals
 
 1. A private key never leaves the wallet.
-2. Nothing is signed, decrypted or sent unless the user approved that
-   exact request.
-3. Every release is built from a signed tag on `master`, reviewed
-   against the security surface, and reproducible by anyone.
+2. Users approve requests before Gleam signs, decrypts or sends them.
+3. Releases are built from a signed tag on `master`, reviewed against
+   the security surface and reproducible by anyone.
 
 ## Code changes
 
-`master` takes changes only through a pull request with passing checks with signed commits. Force pushes and branch deletion are blocked for everyone including admins. Gleam has one maintainer and code-owner review
-is documented in [CODEOWNERS](../.github/CODEOWNERS). Reviews are optional until another maintainer joins.
+`master` accepts changes only through pull requests with passing checks
+and signed commits. Force pushes and branch deletion are blocked for
+everyone, admins included. [CODEOWNERS](../.github/CODEOWNERS) documents
+code-owner review. Reviews are optional until another maintainer joins.
 
-Every PR runs:
+PR checks:
 
 | Check                                            | What it catches                                                                                        |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -44,31 +40,30 @@ Every PR runs:
 | Gradle wrapper validation                        | A tampered `gradle-wrapper.jar` in the Android project                                                 |
 
 A weekly Stryker mutation run over `core/signer`, `core/vault` and
-`runtime/dispatch` fails when the tests stop catching injected bugs.
+`runtime/dispatch` fails when tests stop catching injected bugs.
 
 ## Dependencies
 
-- The lockfile is installed frozen. pnpm refuses a version less than
-  three days old (`minimumReleaseAge`) and a version published with
-  weaker provenance than an earlier one (`trustPolicy: no-downgrade`).
+- pnpm installs the lockfile frozen. It refuses versions under three
+  days old (`minimumReleaseAge`) and versions published with weaker
+  provenance than an earlier one (`trustPolicy: no-downgrade`).
 - Dependabot proposes updates weekly and holds new releases back seven
-  days. Only patch and minor updates to development dependencies merge
-  on their own. Production dependencies, the bundler group and GitHub
-  Actions always get a review.
-- Every GitHub Action is pinned to a commit SHA. Release jobs run
-  harden-runner with outbound traffic blocked except to named hosts.
-- Each GitHub Release carries a CycloneDX SBOM for the extension and one
-  for the app (`gleam-<shell>-<version>.cdx.json`), listing every package
-  each one bundles.
+  days. Patch and minor updates to development dependencies merge on their own.
+  Production dependencies, the bundler group and GitHub Actions get a
+  review.
+- Actions pin to commit SHAs. Release jobs run harden-runner and block
+  outbound traffic except to named hosts.
+- Each GitHub Release carries CycloneDX SBOMs for the extension and the
+  app (`gleam-<shell>-<version>.cdx.json`) listing the bundled packages.
 
 ## Staying current
 
 Dependabot alerts and the Web Store's policy emails reach the
 maintainer directly. The maintainer also gets security notices from:
 
-- Node.js, through the `nodejs-sec` list;
-- the GitHub repositories of Capacitor, pnpm, arweave-js, AO, HyperBEAM,
-  node-forge and hash-wasm, through their published advisories.
+- Node.js (`nodejs-sec` list)
+- Capacitor, pnpm, arweave-js, AO, HyperBEAM, node-forge and hash-wasm
+  (published GitHub advisories)
 
 ## Third-party code
 
@@ -91,29 +86,28 @@ Third-party code in the shipped wallet:
 
 ## Releases
 
-1. A release is one signed, annotated tag `v<version>` on `master`.
-2. The release gate refuses the tag without an audit at
-   `security/audits/v<version>.md`, when a security-surface file changed
-   after the commit that audit reviewed, or when the audit has an open
-   critical or high finding.
-3. CI builds the extension zip and the app's web bundle without a
-   signing key or a store credential, attests the zip's build
-   provenance, and publishes the zip, the attestation bundle, a manifest
-   of hashes and the SBOMs.
-4. The maintainer rebuilds the tag locally (`scripts/verify-release.sh`)
-   and signs a zip whose hash matches the CI build, then uploads it
-   by hand. The app is signed only when its web bundle's hash matches the
-   manifest. The native iOS and Android shells are not reproducible,
-   because the stores re-sign them.
-5. Before the app is signed, MobSF scans an unsigned build of it. The
-   release stops on a high or warning finding that isn't in
-   `apps/mobile/mobsf-baseline.json`, which gives each accepted one its
+1. Releases are signed, annotated tags `v<version>` on `master`.
+2. The release gate blocks the tag without an audit at
+   `security/audits/v<version>.md`, after security-surface changes since
+   the audited commit, or with an open critical or high finding.
+3. CI builds the extension zip and the app's web bundle without signing
+   keys or store credentials. It attests the zip's build provenance and
+   publishes the zip, the attestation bundle, a hash manifest and the
+   SBOMs.
+4. The maintainer rebuilds the tag locally (`scripts/verify-release.sh`),
+   signs a zip whose hash matches the CI build and uploads it by hand.
+   The app is signed only when its web bundle's hash matches the
+   manifest. The stores re-sign the native iOS and Android shells, so
+   those aren't reproducible.
+5. MobSF scans an unsigned build of the app before signing. The release
+   stops on high or warning findings missing from
+   `apps/mobile/mobsf-baseline.json`, which gives each accepted finding a
    reason.
 
 ## Cryptography
 
-Gleam uses WebCrypto for every key operation it can, and writes no
-cipher or signature scheme of its own. The details and parameters are in
+Gleam uses WebCrypto for key operations where it can and implements no
+cipher or signature scheme itself. Parameters are in
 [THREAT_MODEL.md § How Gleam stores keys](THREAT_MODEL.md#how-gleam-stores-keys).
 
 | Use                         | Algorithm                                           | Implementation                  |
@@ -128,11 +122,11 @@ cipher or signature scheme of its own. The details and parameters are in
 
 ## Access
 
-Gleam has a single maintainer who holds all accounts below. CI doesn't hold secrets: its only token is the per-run `GITHUB_TOKEN`. Signing keys and
-API keys live in one KeePassXC database on the maintainer's machine and
-are unlocked only at the steps that use them. Every account below signs
-in with a passkey, directly or through a GitHub or Google sign-in that
-uses one.
+One maintainer holds all accounts below. CI holds no secrets beyond the
+per-run `GITHUB_TOKEN`. Signing keys and API keys live in one KeePassXC
+database on the maintainer's machine, unlocked only for the steps that
+use them. All accounts sign in with a passkey, directly or through a
+GitHub or Google sign-in that uses one.
 
 | System                             | What it controls                                            | Credential                                                               |
 | ---------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
