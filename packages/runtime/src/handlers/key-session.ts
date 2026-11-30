@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 import { signerFromKeyStore, unwrapBackupKey, zeroize, type VaultKeys } from "@gleam/core/signer";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
+import { dappError } from "../dapp-error";
 import { updateStored } from "../storage-update";
 import { loadWallets } from "../stored-data";
 import { WALLETS_KEY } from "../storage-keys";
@@ -54,17 +55,8 @@ const CACHED_WALLET_IDS_KEY = "session:cachedWalletIds";
 /** Written by `wallet-lifecycle.ts`; read here so every key read can enforce auto-lock. */
 export const SESSION_KEY = "session:unlockedSession";
 
-/**
- * Thrown instead of reporting "locked" when a caller asks for the key of
- * a hardware wallet: there is no key to unlock, and telling the user to
- * unlock would send them in a circle.
- */
-export class HardwareWalletSigningError extends Error {
-  constructor() {
-    super(userErrorMessage("hardwareSigning"));
-    this.name = "HardwareWalletSigningError";
-  }
-}
+/** A device wallet signs in the approval window; no person sees this. */
+export const HARDWARE_KEY_LOOKUP = "A device wallet has no key here. It signs in the approval window.";
 
 /** Thrown for a watch wallet, which has no key anywhere, so nothing can sign for it. */
 export class WatchWalletSigningError extends Error {
@@ -393,13 +385,15 @@ export function createKeySession({ sessionKeys, storage }: KeySessionDeps): KeyS
    * Handlers read keys without going through `getState`, so the auto-lock
    * timeout is enforced here too: an expired session wipes every key and
    * the session record before anything can sign. Throws
-   * `HardwareWalletSigningError` for a hardware wallet and
-   * `WatchWalletSigningError` for a watch wallet, which never have a key
-   * here.
+   * for a hardware wallet and `WatchWalletSigningError` for a watch
+   * wallet, which never have a key here. Every hardware signing path goes
+   * to the approval window first, so the hardware throw is an invariant:
+   * a keyless wallet counts as unlocked, and without it a slipped call
+   * would report the wallet locked.
    */
   async function getUnlockedKey(walletId: string): Promise<SessionKeyEntry | null> {
     const method = await getWalletMethod(walletId);
-    if (method !== null && isHardwareWalletMethod(method)) throw new HardwareWalletSigningError();
+    if (method !== null && isHardwareWalletMethod(method)) throw new Error(dappError(HARDWARE_KEY_LOOKUP));
     if (method !== null && isWatchWalletMethod(method)) throw new WatchWalletSigningError();
     const session = await storage.get<unknown>(SESSION_KEY);
     if (!isValidSession(session)) return null;

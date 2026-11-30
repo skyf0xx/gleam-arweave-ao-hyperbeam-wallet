@@ -77,7 +77,6 @@ export const USER_ERRORS = {
   watchOnlyAction: "This wallet is watch-only, so it can't {action}.",
   watchOnlySign: "This wallet is watch-only, so it can't sign.",
   unsupportedAction: "This wallet can't {action}. Switch to a keyfile wallet.",
-  hardwareSigning: "This wallet signs on its device. Signing with a hardware wallet isn't supported yet.",
 
   noApprovedFee: "This send has no approved network fee. Try again.",
   networkFeeNeeded: "You need at least {fee} AR for the network fee.",

@@ -4,7 +4,7 @@ import { verifyMessage, signMessage, type JWKInterface, type StoragePort } from 
 import { Keyring, KeyringLockedError, generateJWK } from "@gleam/core/signer";
 import {
   createKeySession,
-  HardwareWalletSigningError,
+  HARDWARE_KEY_LOOKUP,
   isSessionExpired,
   SessionKeyStorageError,
 } from "./key-session";
@@ -233,10 +233,10 @@ describe("key-session", () => {
     setSpy.mockRestore();
   });
 
-  it("getSigner throws HardwareWalletSigningError for a hardware wallet instead of reporting it locked", async () => {
+  it("getSigner refuses a hardware wallet instead of reporting it locked", async () => {
     store.set("local:wallets", [{ id: "wallet-a", address: "address-a", name: "Keystone", method: "keystone", publicKey: "wallet-a-n", createdAt: 0, updatedAt: 0, encryptedKeyfile: null, backupConfirmedAt: null, device: { kind: "keystone", xfp: "1a2b3c4d" } }]);
 
-    await expect(getSigner("wallet-a")).rejects.toBeInstanceOf(HardwareWalletSigningError);
+    await expect(getSigner("wallet-a")).rejects.toThrow(HARDWARE_KEY_LOOKUP);
   });
 
   it("isKeyStored reports a stored key even when no session lists the wallet", async () => {
