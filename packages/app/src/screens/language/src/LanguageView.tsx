@@ -53,7 +53,7 @@ export function LanguageView({ onBack }: LanguageViewProps) {
   return (
     <div className="flex min-h-full flex-col">
       <ScreenHeader title={t("language.title")} onBack={onBack} />
-      <div className="flex flex-1 flex-col gap-6 px-6 phone:px-5 pb-6 pt-5">
+      <div className="flex flex-1 flex-col gap-6 px-6 phone:px-5 pb-6 pt-4">
         <div role="radiogroup" aria-label={t("language.title")}>
           {renderOption("system", t("language.system"), <GlobeIcon />, t("language.systemHint"))}
           {LANGUAGES.map((language) =>

@@ -83,7 +83,7 @@ export function DisplayCurrencyView({ runtime, onBack }: DisplayCurrencyViewProp
     <div className="flex min-h-full flex-col">
       <ScreenHeader title={t("displayCurrency.title")} onBack={onBack} />
 
-      <div className="flex flex-1 flex-col gap-6 px-6 phone:px-5 pb-6 pt-5">
+      <div className="flex flex-1 flex-col gap-6 px-6 phone:px-5 pb-6 pt-4">
         <SearchField
           aria-label={t("displayCurrency.searchLabel")}
           placeholder={t("displayCurrency.searchPlaceholder")}

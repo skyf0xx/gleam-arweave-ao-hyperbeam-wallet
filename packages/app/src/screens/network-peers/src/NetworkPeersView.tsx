@@ -285,7 +285,7 @@ export function NetworkPeersView({ runtime, onBack }: NetworkPeersViewProps) {
         />
       ) : null}
 
-      <div className="flex flex-1 flex-col px-6 phone:px-5 pb-6 pt-9 phone:pt-4">
+      <div className="flex flex-1 flex-col px-6 phone:px-5 pb-6 pt-4">
         <div className="pb-10">
           <SettingsSectionTitle>
             {t("networkPeers.gateway")}
