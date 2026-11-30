@@ -9,7 +9,7 @@ export function releaseUrl(version: string): string {
   return `${REPO_URL}/releases/tag/v${version}`;
 }
 
-export type SitePage = "welcome" | "feedback" | "goodbye" | "gleam" | "points" | "scan" | "review-results";
+export type SitePage = "airgap" | "welcome" | "feedback" | "goodbye" | "gleam" | "points" | "scan" | "review-results";
 
 /**
  * A page on the Gleam website. The extension version is the only thing

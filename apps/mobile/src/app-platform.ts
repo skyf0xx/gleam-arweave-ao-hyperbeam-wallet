@@ -115,6 +115,7 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
       hostPermissions: false,
       lockOnSystemLock: false,
       cloudBackup,
+      airgapMode: true,
     },
     hostPermissions: { contains: async () => true, request: async () => true },
     ephemeralState: {

@@ -20,9 +20,13 @@ import { HomeScreenView } from "./screens/home-screen/index.tsx";
 import { LanguageView } from "./screens/language/index.tsx";
 import { PointsView } from "./screens/points/index.tsx";
 import { UseGleamOnSiteView } from "./screens/site-wallet/index.tsx";
+import { AirgapHomeView, useAirgapMode } from "./screens/airgap/index.tsx";
 import { useT } from "./i18n";
 import { usePlatform } from "./app-platform/context";
 import type { MainSubView } from "./app-views";
+
+/** What stays reachable in Airgap mode: settings that work without the network. Anything else shows the airgap home. */
+const AIRGAP_VIEWS = new Set<MainSubView["kind"]>(["settings-home", "appearance", "lock-settings", "display-currency", "home-screen", "language"]);
 
 /** Looks the gateway up only for a name, whose detail links to the name's own site. */
 function CollectibleDetailScreen({ runtime, ...props }: Omit<ComponentProps<typeof CollectibleDetailView>, "gatewayUrl"> & { runtime: RuntimePort }) {
@@ -59,6 +63,7 @@ export function SubViewContent({
   const platform = usePlatform();
   const t = useT();
   const switchWallet = useSwitchWallet(runtime);
+  const airgapped = useAirgapMode(runtime, platform.capabilities.airgapMode);
   // Points is per wallet, so another wallet's invites are shared from that wallet.
   const openInvites = async (walletId: string) => {
     if (walletId !== wallet.id) {
@@ -67,6 +72,11 @@ export function SubViewContent({
     }
     setSubView({ kind: "points" });
   };
+  // Until the setting is known, nothing that fetches mounts.
+  if (airgapped === undefined) return null;
+  if (airgapped && !AIRGAP_VIEWS.has(subView.kind)) {
+    return <AirgapHomeView wallet={wallet} onOpenSettings={() => setSubView({ kind: "settings-home" })} />;
+  }
   if (subView.kind === "send") {
     return (
       <SendView
@@ -175,6 +185,7 @@ export function SubViewContent({
         onOpenFeedback={() =>
           window.open(sitePageUrl("feedback", platform.buildInfo.version), "_blank", "noopener,noreferrer")
         }
+        airgapped={airgapped}
       />
     );
   } else if (subView.kind === "appearance") {
@@ -203,6 +214,7 @@ export function SubViewContent({
             ? { provider: platform.capabilities.cloudBackup, open: () => setSubView({ kind: "backup" }) }
             : undefined
         }
+        airgap={platform.capabilities.airgapMode ? { sheetContainer: layoutRoot } : undefined}
       />
     );
   } else if (subView.kind === "network-peers") {

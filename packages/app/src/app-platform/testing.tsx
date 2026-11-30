@@ -51,6 +51,7 @@ export function fakeAppPlatform(overrides: FakeAppPlatformOverrides = {}): AppPl
       qrScanner: false,
       lockOnSystemLock: true,
       cloudBackup: null,
+      airgapMode: false,
       hostPermissions: true,
       ...overrides.capabilities,
       hardwareWallets: { ledger: true, keystone: true, ...overrides.capabilities?.hardwareWallets },
@@ -95,6 +96,7 @@ export function fakeAppPlatform(overrides: FakeAppPlatformOverrides = {}): AppPl
     ...(overrides.notices ? { notices: overrides.notices } : {}),
     ...(overrides.sidePanel ? { sidePanel: overrides.sidePanel } : {}),
     ...(overrides.secureScreen ? { secureScreen: overrides.secureScreen } : {}),
+    ...(overrides.connectivity ? { connectivity: overrides.connectivity } : {}),
   };
 }
 

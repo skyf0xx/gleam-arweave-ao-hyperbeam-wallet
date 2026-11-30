@@ -35,4 +35,12 @@ describe("BackupSection", () => {
     fireEvent.click(await screen.findByText("Google Drive"));
     expect(onOpen).toHaveBeenCalledOnce();
   });
+
+  it("holds the row while Airgap mode is on", async () => {
+    const onOpen = vi.fn();
+    render(<BackupSection runtime={runtimeWith({ ...OFF, enabled: true, problem: "signIn" })} provider="google" onOpen={onOpen} disabled />);
+    expect(await screen.findByText("Disabled in Airgap mode")).toBeTruthy();
+    fireEvent.click(screen.getByText("Google Drive"));
+    expect(onOpen).not.toHaveBeenCalled();
+  });
 });
