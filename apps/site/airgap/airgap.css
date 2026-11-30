@@ -57,11 +57,11 @@
   align-items: center;
   gap: 10px;
   padding-bottom: 8px;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--fg);
 }
 
 .lane-head:last-child { grid-column: 3; }
@@ -78,6 +78,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+.lane-head svg { width: 24px; height: 24px; }
 
 .flow-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
 
@@ -197,7 +199,7 @@
 /* Setup: a checklist the reader ticks off on their phone. */
 .settings {
   list-style: none;
-  margin: 28px 0 0;
+  margin: 24px 0 0;
   padding: 8px;
   border-radius: 16px;
   background: #fff;
@@ -283,13 +285,13 @@ label:has(.check:checked) .setting-text { color: var(--muted); }
     display: block;
     width: auto;
     height: auto;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
     clip: auto;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--fg);
   }
 
   .on-phone + .on-phone .lane-tag { display: none; }

@@ -28,8 +28,8 @@
     <div class="page airgap-page">
       <div class="beam" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
       <h1 class="heading">Airgap mode</h1>
-      <p class="line">Airgap mode lets you sign transactions from an offline device.</p>
-      <p class="airgap-try">You can still try Airgap mode on an online phone to see how it works.</p>
+      <p class="line">Sign transactions using an offline phone for added security.</p>
+      <p class="airgap-try">Try it on an online phone to see how it works.</p>
 
       <h2 class="airgap-section">Signing a transaction</h2>
       <div class="flow">
@@ -40,23 +40,22 @@
           </div>
           <div class="lane-head">
             <svg viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
-            Airgapped phone
+            Offline phone
           </div>
         </div>
         <ol class="flow-steps">
-          <li class="on-online"><span class="lane-tag">Online device</span><p>Gleam on your online device displays a QR code containing the transaction request.</p></li>
-          <li class="on-phone handoff-in"><span class="lane-tag">Airgapped phone</span><p>Scan it with your airgapped phone.</p></li>
-          <li class="on-phone"><span class="lane-tag">Airgapped phone</span><p>Review the transaction and approve it.</p></li>
-          <li class="on-phone"><span class="lane-tag">Airgapped phone</span><p>Your phone displays a QR code with your signature.</p></li>
-          <li class="on-online handoff-back"><span class="lane-tag">Online device</span><p>Scan that code with your online device to complete the process.</p></li>
+          <li class="on-online"><span class="lane-tag">Online device</span><p>Display the request</p></li>
+          <li class="on-phone handoff-in"><span class="lane-tag">Offline phone</span><p>Scan the request</p></li>
+          <li class="on-phone"><span class="lane-tag">Offline phone</span><p>Review and sign</p></li>
+          <li class="on-phone"><span class="lane-tag">Offline phone</span><p>Display your signature</p></li>
+          <li class="on-online handoff-back"><span class="lane-tag">Online device</span><p>Complete signing</p></li>
         </ol>
         <div class="keys-row">
-          <p class="keys-note">Your private keys stay on the airgapped phone.<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></p>
+          <p class="keys-note">Your private keys stay on your offline phone.<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></p>
         </div>
       </div>
 
-      <h2 class="airgap-section">Setting up your airgapped phone</h2>
-      <p class="line">Before creating your wallet:</p>
+      <h2 class="airgap-section">Prepare your offline phone</h2>
       <ol class="settings">
         <li><label>
           <span class="setting-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 14v4"/><path d="M14.172 2a2 2 0 0 1 1.414.586l3.828 3.828A2 2 0 0 1 20 7.828V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M8 14h8"/><rect x="8" y="10" width="8" height="8" rx="2"/></svg></span>
@@ -79,7 +78,7 @@
           <input type="checkbox" class="check">
         </label></li>
       </ol>
-      <p class="airgap-closing">For the strongest security, keep your device offline at all times.</p>
+      <p class="airgap-closing">For maximum security, keep your phone offline at all times.</p>
     </div>
   </main>
 
