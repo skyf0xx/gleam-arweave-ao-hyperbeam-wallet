@@ -31,6 +31,10 @@ const HASH_COMMENT_NAMES = new Set(["Fastfile", "Appfile", "Gemfile", "CODEOWNER
 // Generated or binary: nobody reads these line by line.
 const SKIPPED = new Set([".jar", ".lock", ".resolved", ".bat"]);
 const SKIPPED_NAMES = new Set(["gradlew"]);
+// Listed but counted as no lines, so a budget isn't spent on them: the
+// lockfile is checked by osv-scanner, Socket and dependency-review, and
+// the message catalogs are strings, about 15,000 lines across eleven languages.
+const UNREAD = /^(pnpm-lock\.yaml|packages\/app\/src\/i18n\/messages\/.*)$/;
 
 /**
  * Lines that hold code: blank and comment-only lines are left out, the
@@ -55,7 +59,8 @@ export function codeLines(file, text) {
 function counted(file) {
   const name = basename(file);
   if (/\.(test|testing)\./.test(name) || SKIPPED.has(extname(file)) || SKIPPED_NAMES.has(name)) return false;
-  return !/(^|\/)(node_modules|build|\.gradle)\//.test(file);
+  // `.swiftpm/` holds Xcode's per-user state; `src/test/` holds Kotlin unit tests.
+  return !/(^|\/)(node_modules|build|\.gradle|\.swiftpm|src\/test)\//.test(file);
 }
 
 /**
@@ -110,7 +115,10 @@ export function auditRows(root = ROOT) {
     const files = filesUnder(root, path).filter((file) => !seen.has(file));
     if (files.length === 0) continue;
     for (const file of files) seen.add(file);
-    const lines = files.reduce((sum, file) => sum + codeLines(file, readFileSync(join(root, file), "utf8")), 0);
+    const lines = files.reduce(
+      (sum, file) => sum + (UNREAD.test(file) ? 0 : codeLines(file, readFileSync(join(root, file), "utf8"))),
+      0,
+    );
     rows.push({ path, risk, files, lines });
   }
   return rows;

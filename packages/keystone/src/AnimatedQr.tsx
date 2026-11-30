@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 import type { UREncoder } from "@ngraveio/bc-ur";
 
+/** The QR card's width, for anything that should span it. */
+export const QR_WIDTH = "max-w-[min(18rem,45dvh)]";
 export interface AnimatedQrProps {
   encoder: UREncoder;
   intervalMs?: number;
@@ -9,8 +11,6 @@ export interface AnimatedQrProps {
   onFrame?: (frame: { index: number; total: number }) => void;
   label: string;
 }
-
-const QUIET_ZONE = 2;
 
 /**
  * One dark-module path for a QR of `text`. UR parts are upper-cased so
@@ -25,10 +25,10 @@ function qrPath(text: string): { path: string; size: number } {
   let path = "";
   for (let row = 0; row < count; row++) {
     for (let col = 0; col < count; col++) {
-      if (qr.isDark(row, col)) path += `M${col + QUIET_ZONE} ${row + QUIET_ZONE}h1v1h-1z`;
+      if (qr.isDark(row, col)) path += `M${col} ${row}h1v1h-1z`;
     }
   }
-  return { path, size: count + QUIET_ZONE * 2 };
+  return { path, size: count };
 }
 
 /**
@@ -55,8 +55,9 @@ export function AnimatedQr({ encoder, intervalMs = 300, onFrame, label }: Animat
 
   return (
     // White in both themes: a QR needs dark modules on a light ground to scan.
+    // The padding is its quiet zone, fixed rather than in modules so a bar below can inset by the same 1rem (`AirgapQr`).
     // Width is capped by the height too: the QR is square, so on a short sheet a width-only cap pushes it off-screen.
-    <div className="mx-auto w-full max-w-[min(18rem,45dvh)] rounded-lg border border-line bg-white p-2">
+    <div className={`mx-auto w-full ${QR_WIDTH} rounded-lg bg-white p-4`}>
       <svg
         role="img"
         aria-label={label}

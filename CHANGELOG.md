@@ -3,6 +3,24 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.0.1 (2026-12-01)
+
+### Changed
+
+- Signing with a Keystone now shows one step at a time, as signing with a phone in Airgap mode does.
+- The Airgap pairing screen is easier to follow, and "How pairing works" explains what pairing does.
+
+### Fixed
+
+- In Airgap mode, switching wallets no longer gets stuck until you reopen Gleam.
+- A signing request now shows your balance and prices while your device is offline.
+- The auto-lock choice is no longer oversized on phones.
+- The I Was Here icon shows in its own colours in the dApp browser.
+
+### Security
+
+- Security fixes.
+
 ## v2.0.0 (2026-12-01)
 
 ### Added

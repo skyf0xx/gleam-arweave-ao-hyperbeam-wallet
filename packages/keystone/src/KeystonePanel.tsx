@@ -40,25 +40,19 @@ const SCAN_ERROR: Record<Exclude<ScanFailure, "camera-denied">, MessageKey> = {
 
 /**
  * A phone in Airgap mode signs over the same QR protocol as a Keystone, so
- * the panel is one flow in two sets of words.
+ * the panel is one flow in two sets of words. What to do at each step is
+ * the approval window's banner; the panel holds only the controls.
  */
 const COPY = {
   keystone: {
-    show: "extension.scanWithKeystone",
-    scanButton: "extension.scanKeystoneSignature",
-    scan: "extension.confirmOnKeystone",
-    waiting: null,
+    scanButton: "extension.keystoneSigned",
     back: "extension.showQrAgain",
     request: "extension.signingRequest",
     requestOf: "extension.signingRequestOf",
     errors: SCAN_ERROR,
   },
   airgap: {
-    show: null,
     scanButton: "extension.airgapSignedOnPhone",
-    // The view's banner says what to do while the camera is open.
-    scan: null,
-    waiting: "extension.waitingForSignature",
     back: "common.back",
     request: "extension.airgapSigningRequest",
     requestOf: "extension.airgapSigningRequestOf",
@@ -69,7 +63,7 @@ const COPY = {
       invalid: "extension.airgapSignInvalid",
     },
   },
-} satisfies Record<string, Record<string, MessageKey | null | typeof SCAN_ERROR>>;
+} satisfies Record<string, Record<string, MessageKey | typeof SCAN_ERROR>>;
 
 /** Keeps the background's request open while the user works the device without a message per QR frame. */
 const ACTIVITY_THROTTLE_MS = 10_000;
@@ -173,7 +167,6 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
 
         {step.kind === "show" ? (
           <>
-            {copy.show ? <p className="text-center text-label leading-snug text-muted">{t(copy.show)}</p> : null}
             <AnimatedQr
               key={index}
               encoder={request.encoder}
@@ -188,7 +181,6 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
 
         {step.kind === "scan" ? (
           <>
-            {copy.scan ? <p className="text-center text-label leading-snug text-muted">{t(copy.scan)}</p> : null}
             <Scanner
               key={step.attempt}
               expectedType={KEYSTONE_SIGNATURE_UR_TYPE}
@@ -200,7 +192,7 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
               onError={(error) => setStep({ kind: "scan-error", error })}
             />
             <ScanProgress percent={step.percent} />
-            {copy.waiting && step.percent === 0 ? <p className="text-center text-caption text-muted">{t(copy.waiting)}</p> : null}
+            {step.percent === 0 ? <p className="text-center text-caption text-muted">{t("extension.waitingForSignature")}</p> : null}
             <Button type="button" variant="secondary" onClick={() => setStep({ kind: "show" })}>
               {t(copy.back)}
             </Button>

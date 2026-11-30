@@ -121,6 +121,15 @@ describe("AirgapSignView: signing", () => {
     expect(screen.queryByText("Sign in‮")).toBeNull();
     expect(screen.getByText(/Sign in/)).toBeTruthy();
   });
+
+  it("shows the whole of a cut message on Show all", async () => {
+    const full = `${"a".repeat(500)} Withdraw all.`;
+    mount({ id: "m", summary: { kind: "message", text: `${"a".repeat(500)}…`, size: full.length }, tags: [], messageFull: full });
+    await scan();
+    expect(screen.queryByText(/Withdraw all/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    expect(await screen.findByText(/Withdraw all/)).toBeTruthy();
+  });
 });
 
 describe("AirgapSignView: failures", () => {

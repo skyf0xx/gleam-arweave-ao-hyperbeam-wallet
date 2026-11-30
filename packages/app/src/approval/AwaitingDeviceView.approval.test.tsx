@@ -237,7 +237,17 @@ describe("AwaitingDeviceView", () => {
   it("shows Gleam, not a hostname, for a send from the wallet itself", async () => {
     renderView({ origin: WALLET_APPROVAL_ORIGIN, device: { ...DEVICE, method: "keystone", device: { kind: "keystone", xfp: "1" } } });
     expect(screen.getByText("Gleam")).toBeTruthy();
-    expect(await screen.findByText("Confirm on your Keystone")).toBeTruthy();
+    expect(await screen.findByText("Scan this with your Keystone")).toBeTruthy();
+  });
+
+  it("tells a Keystone's holder what to do at each step, without the live-link dot", async () => {
+    const { panel } = renderView({ device: { ...DEVICE, method: "keystone", device: { kind: "keystone", xfp: "1" } } });
+    const banner = await screen.findByText("Scan this with your Keystone");
+    expect(banner.parentElement!.querySelector(".rounded-full")).toBeNull();
+    act(() => panel.last().onScanning!(true));
+    expect(screen.getByText("Show your Keystone's signature to the camera")).toBeTruthy();
+    act(() => panel.last().onScanning!(false));
+    expect(screen.getByText("Scan this with your Keystone")).toBeTruthy();
   });
 
   it("asks to confirm on an air-gapped wallet, never a Keystone, for a phone in Airgap mode", async () => {

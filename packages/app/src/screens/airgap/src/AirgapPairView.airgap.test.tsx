@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import type { WalletSummary } from "@gleam/core";
 import { renderWithPlatform as render } from "../../../app-platform/testing";
 import type { AirgapSignerPort } from "../../../app-platform/types";
@@ -20,12 +20,19 @@ const signer: AirgapSignerPort = {
 describe("AirgapPairView", () => {
   it("shows the wallet's pairing QR and how to add it in the browser", () => {
     const onDone = vi.fn();
-    render(<AirgapPairView wallet={wallet} signer={signer} onDone={onDone} />);
+    const { container } = render(<AirgapPairView wallet={wallet} signer={signer} sheetContainer={document.body} onDone={onDone} />);
     expect(screen.getByTestId("pairing-qr").textContent).toBe("Pair Starlight:modulus");
     expect(screen.getByText("Choose Air-gapped wallet")).toBeTruthy();
     expect(screen.getByText("Scan to add Starlight")).toBeTruthy();
-    expect(screen.getByText("You will need this device to sign all requests to Starlight")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByText("Your keys never leave this device.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How pairing works" }));
+    const sheet = within(screen.getByRole("dialog", { name: "How pairing works" }));
+    expect(sheet.getByText("Your online device (e.g. browser) sends signing requests.")).toBeTruthy();
+    expect(sheet.getByText("Your keys never leave this device.")).toBeTruthy();
+    fireEvent.click(sheet.getByRole("button", { name: "Done" }));
+    expect(onDone).not.toHaveBeenCalled();
+
+    fireEvent.click(within(container).getByRole("button", { name: "Done" }));
     expect(onDone).toHaveBeenCalled();
   });
 });

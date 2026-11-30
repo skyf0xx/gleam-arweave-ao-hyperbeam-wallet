@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { UREncoder } from "@ngraveio/bc-ur";
 import { airgapFingerprint } from "@gleam/core";
 import type { AirgapQrProps } from "@gleam/app/src/app-platform/types.ts";
-import { AnimatedQr } from "./AnimatedQr";
+import { AnimatedQr, QR_WIDTH } from "./AnimatedQr";
 import { airgapAccountEncoder, airgapSignatureEncoder } from "./airgap-signer";
 import { FrameProgress } from "./FrameProgress";
 
@@ -11,7 +11,12 @@ function FramedQr({ encoder, label, frameLabel }: AirgapQrProps & { encoder: URE
   return (
     <div className="flex flex-col gap-4">
       <AnimatedQr encoder={encoder} label={label} onFrame={setFrame} />
-      {frame.total > 1 ? <FrameProgress done={frame.index} total={frame.total} label={frameLabel(frame)} /> : null}
+      {/* px-4 matches the card's padding (`AnimatedQr`), so the bar spans the code rather than the white around it. */}
+      {frame.total > 1 ? (
+        <div className={`mx-auto w-full ${QR_WIDTH} px-4`}>
+          <FrameProgress done={frame.index} total={frame.total} label={frameLabel(frame)} captioned={false} />
+        </div>
+      ) : null}
     </div>
   );
 }

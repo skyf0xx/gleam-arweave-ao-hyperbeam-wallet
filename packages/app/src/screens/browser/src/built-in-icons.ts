@@ -19,6 +19,6 @@ export const BUILT_IN_ICONS: Readonly<Record<string, string>> = {
  * `<img>` follows the device's colour scheme even when the app's theme
  * differs.
  */
-const MONO_ICONS: ReadonlySet<string> = new Set([aoIcon, bazarIcon, iwashereIcon]);
+const MONO_ICONS: ReadonlySet<string> = new Set([aoIcon, bazarIcon]);
 
 export const isMonoIcon = (src: string): boolean => MONO_ICONS.has(src);

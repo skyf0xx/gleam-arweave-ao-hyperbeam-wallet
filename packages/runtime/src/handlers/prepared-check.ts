@@ -32,7 +32,8 @@ const MESSAGE_TEXT_LIMIT = 500;
 // shown text differ from the signed bytes, so such a message shows its size.
 export const UNSAFE_TEXT = /[\p{Cc}\u202A-\u202E\u2066-\u2069]/u;
 
-function messageText(data: Uint8Array): string | null {
+/** A message's text, cut to `limit` characters, or `null` when it isn't safe to show as text. */
+export function messageText(data: Uint8Array, limit = MESSAGE_TEXT_LIMIT): string | null {
   let text: string;
   try {
     text = strictTextDecoder.decode(data);
@@ -40,7 +41,7 @@ function messageText(data: Uint8Array): string | null {
     return null;
   }
   if (text.length === 0 || UNSAFE_TEXT.test(text.replace(/[\t\n]/g, ""))) return null;
-  return text.length > MESSAGE_TEXT_LIMIT ? `${text.slice(0, MESSAGE_TEXT_LIMIT)}…` : text;
+  return text.length > limit ? `${text.slice(0, limit)}…` : text;
 }
 
 export function decodeTransactionTag(tag: { name: string; value: string }): { name: string; value: string } {

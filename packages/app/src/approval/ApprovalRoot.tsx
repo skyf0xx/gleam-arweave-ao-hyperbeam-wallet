@@ -73,7 +73,10 @@ export interface ApprovalRootProps {
 
 export function ApprovalRoot(props: ApprovalRootProps) {
   // A short-lived window: a failed read shows its error rather than retrying behind it.
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+  // Reads go to the local runtime, so they don't pause when the OS reports offline.
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: "always" }, mutations: { networkMode: "always" } } }),
+  );
   return (
     <LocalizedRoot>
       <QueryClientProvider client={queryClient}>

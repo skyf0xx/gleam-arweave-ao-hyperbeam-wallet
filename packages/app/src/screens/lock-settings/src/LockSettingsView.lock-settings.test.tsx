@@ -97,7 +97,7 @@ describe("LockSettingsView (1.6 lock-settings)", () => {
     const send = sendFor();
     render(<LockSettingsView runtime={fakeRuntime({ send })} onBack={vi.fn()} onLocked={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText("Stay unlocked")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("option", { name: "Stay unlocked" })).toBeTruthy());
     fireEvent.change(autoLock(), { target: { value: "never" } });
 
     expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "setLockSettings" }));
@@ -115,7 +115,7 @@ describe("LockSettingsView (1.6 lock-settings)", () => {
     const send = sendFor();
     render(<LockSettingsView runtime={fakeRuntime({ send })} onBack={onBack} onLocked={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText("Stay unlocked")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("option", { name: "Stay unlocked" })).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onBack).toHaveBeenCalled();
   });

@@ -29,6 +29,19 @@ describe("security/audit-scope.txt", () => {
 describe("auditRows", () => {
   const rows = auditRows(ROOT);
 
+  it("leaves out Xcode user state and native unit tests", () => {
+    const listed = rows.flatMap((row) => row.files);
+    expect(listed.filter((file) => /\/\.swiftpm\/|\/src\/test\//.test(file))).toEqual([]);
+  });
+
+  it("lists the lockfile and message catalogs without counting their lines", () => {
+    const row = (path: string) => rows.find((entry) => entry.path === path);
+    expect(row("pnpm-lock.yaml")?.lines).toBe(0);
+    const i18n = row("packages/app/src/i18n/");
+    expect(i18n?.files.some((file) => file.includes("/messages/"))).toBe(true);
+    expect(i18n?.lines).toBeLessThan(1000);
+  });
+
   it("lists every surface file once", () => {
     const listed = rows.flatMap((row) => row.files);
     expect(new Set(listed).size).toBe(listed.length);

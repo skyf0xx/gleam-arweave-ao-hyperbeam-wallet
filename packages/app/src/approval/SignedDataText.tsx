@@ -24,6 +24,8 @@ interface SignedDataTextProps {
   /** The box's own look; the height comes from the open state. */
   boxClassName: string;
   collapsedClassName: string;
+  /** The open box's height and scrolling. */
+  openClassName?: string;
 }
 
 /**
@@ -31,7 +33,7 @@ interface SignedDataTextProps {
  * size sits under it and "Show all" swaps in the whole text, so the user
  * can read what they approve and see how much of it there is.
  */
-export function SignedDataText({ text, size, truncated, index, boxClassName, collapsedClassName }: SignedDataTextProps) {
+export function SignedDataText({ text, size, truncated, index, boxClassName, collapsedClassName, openClassName = "max-h-64" }: SignedDataTextProps) {
   const t = useT();
   const load = useContext(LoadSignedDataContext);
   const [full, setFull] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function SignedDataText({ text, size, truncated, index, boxClassName, col
   const shown = open && full !== null ? full : text;
   return (
     <>
-      <div className={`${boxClassName} ${open ? "max-h-64" : collapsedClassName}`}>
+      <div className={`${boxClassName} ${open ? openClassName : collapsedClassName}`}>
         <UntrustedText text={shown} />
       </div>
       {truncated && size !== undefined ? (
