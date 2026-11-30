@@ -68,7 +68,12 @@ export interface AppProps {
  * test that renders `<App />` more than once) share one cache rather than
  * each constructing their own.
  */
-const queryClient = new QueryClient();
+// Every query and mutation here is a message to the local runtime, which
+// does its own network calls. React Query's default "online" mode would
+// pause them all once the OS reports offline, as Airgap mode asks it to.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { networkMode: "always" }, mutations: { networkMode: "always" } },
+});
 
 const NOTICE_MS = 6000;
 
