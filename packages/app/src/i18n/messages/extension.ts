@@ -3,7 +3,7 @@ import { defineMessages } from "../define";
 export const extension = defineMessages({
   en: {
     airgapScanPairing: "Point the camera at the pairing code on your air-gapped wallet.",
-    airgapShowPairing: "Tap Show pairing code on your air-gapped wallet",
+    airgapShowPairing: "Tap Pair with another device on your air-gapped wallet",
     airgapScanWrongAccount: "This isn't a pairing code. Open your air-gapped wallet, show its pairing code, then scan it here.",
     airgapPairingInvalid: "Gleam couldn't read the QR code. Hold your wallet steady and try again.",
     airgapCheckAddress: "Check that this matches the address on your air-gapped wallet before adding it.",
@@ -96,7 +96,7 @@ export const extension = defineMessages({
   },
   es: {
     airgapScanPairing: "Apunta la cámara al código de emparejamiento de tu billetera air-gapped.",
-    airgapShowPairing: "Toca Mostrar código de emparejamiento en tu billetera air-gapped",
+    airgapShowPairing: "Toca Emparejar con otro dispositivo en tu billetera air-gapped",
     airgapScanWrongAccount: "Esto no es un código de emparejamiento. Abre tu billetera air-gapped, muestra su código de emparejamiento y escanéalo aquí.",
     airgapPairingInvalid: "Gleam no pudo leer el código QR. Mantén firme tu billetera e inténtalo de nuevo.",
     airgapCheckAddress: "Comprueba que coincida con la dirección de tu billetera air-gapped antes de agregarla.",
@@ -182,7 +182,7 @@ export const extension = defineMessages({
   },
   id: {
     airgapScanPairing: "Arahkan kamera ke kode pemasangan di dompet air-gapped Anda.",
-    airgapShowPairing: "Ketuk Tampilkan kode pemasangan di dompet air-gapped Anda",
+    airgapShowPairing: "Ketuk Pasangkan dengan perangkat lain di dompet air-gapped Anda",
     airgapScanWrongAccount: "Ini bukan kode pemasangan. Buka dompet air-gapped Anda, tampilkan kode pemasangannya, lalu pindai di sini.",
     airgapPairingInvalid: "Gleam tidak dapat membaca kode QR. Pegang dompet Anda dengan stabil dan coba lagi.",
     airgapCheckAddress: "Pastikan ini cocok dengan alamat di dompet air-gapped Anda sebelum menambahkannya.",
@@ -268,7 +268,7 @@ export const extension = defineMessages({
   },
   "pt-BR": {
     airgapScanPairing: "Aponte a câmera para o código de pareamento da sua carteira air-gapped.",
-    airgapShowPairing: "Toque em Mostrar código de pareamento na sua carteira air-gapped",
+    airgapShowPairing: "Toque em Parear com outro dispositivo na sua carteira air-gapped",
     airgapScanWrongAccount: "Isto não é um código de pareamento. Abra sua carteira air-gapped, mostre o código de pareamento e escaneie aqui.",
     airgapPairingInvalid: "O Gleam não conseguiu ler o QR code. Segure a carteira com firmeza e tente de novo.",
     airgapCheckAddress: "Confira se corresponde ao endereço na sua carteira air-gapped antes de adicioná-la.",
@@ -354,7 +354,7 @@ export const extension = defineMessages({
   },
   vi: {
     airgapScanPairing: "Hướng camera vào mã ghép nối trên ví air-gapped của bạn.",
-    airgapShowPairing: "Chạm Hiện mã ghép nối trên ví air-gapped của bạn",
+    airgapShowPairing: "Chạm Ghép nối với thiết bị khác trên ví air-gapped của bạn",
     airgapScanWrongAccount: "Đây không phải mã ghép nối. Mở ví air-gapped, hiện mã ghép nối rồi quét tại đây.",
     airgapPairingInvalid: "Gleam không đọc được mã QR. Giữ ví thật chắc rồi thử lại.",
     airgapCheckAddress: "Kiểm tra địa chỉ này khớp với địa chỉ trên ví air-gapped trước khi thêm.",
@@ -440,7 +440,7 @@ export const extension = defineMessages({
   },
   tr: {
     airgapScanPairing: "Kamerayı air-gapped cüzdanınızdaki eşleştirme koduna tutun.",
-    airgapShowPairing: "Air-gapped cüzdanınızda Eşleştirme kodunu göster'e dokunun",
+    airgapShowPairing: "Air-gapped cüzdanınızda Başka bir cihazla eşleştir'e dokunun",
     airgapScanWrongAccount: "Bu bir eşleştirme kodu değil. Air-gapped cüzdanınızı açın, eşleştirme kodunu gösterin ve burada tarayın.",
     airgapPairingInvalid: "Gleam QR kodu okuyamadı. Cüzdanınızı sabit tutup tekrar deneyin.",
     airgapCheckAddress: "Eklemeden önce bunun air-gapped cüzdanınızdaki adresle aynı olduğunu kontrol edin.",
@@ -526,7 +526,7 @@ export const extension = defineMessages({
   },
   ru: {
     airgapScanPairing: "Наведите камеру на код сопряжения на изолированном кошельке.",
-    airgapShowPairing: "Нажмите «Показать код сопряжения» на изолированном кошельке",
+    airgapShowPairing: "Нажмите «Сопряжение с другим устройством» на изолированном кошельке",
     airgapScanWrongAccount: "Это не код сопряжения. Откройте изолированный кошелёк, покажите его код сопряжения и отсканируйте его здесь.",
     airgapPairingInvalid: "Gleam не удалось прочитать QR-код. Держите кошелёк неподвижно и попробуйте снова.",
     airgapCheckAddress: "Перед добавлением убедитесь, что адрес совпадает с адресом на изолированном кошельке.",
@@ -612,7 +612,7 @@ export const extension = defineMessages({
   },
   ja: {
     airgapScanPairing: "カメラをエアギャップウォレットのペアリングコードに向けてください。",
-    airgapShowPairing: "エアギャップウォレットで「ペアリングコードを表示」をタップ",
+    airgapShowPairing: "エアギャップウォレットで「別のデバイスとペアリング」をタップ",
     airgapScanWrongAccount: "これはペアリングコードではありません。エアギャップウォレットを開いてペアリングコードを表示し、ここでスキャンしてください。",
     airgapPairingInvalid: "Gleam が QR コードを読み取れませんでした。ウォレットを動かさずにもう一度お試しください。",
     airgapCheckAddress: "追加する前に、エアギャップウォレットのアドレスと一致することを確認してください。",
@@ -698,7 +698,7 @@ export const extension = defineMessages({
   },
   ko: {
     airgapScanPairing: "카메라를 에어갭 지갑의 페어링 코드에 맞춰 주세요.",
-    airgapShowPairing: "에어갭 지갑에서 페어링 코드 보기를 누르세요",
+    airgapShowPairing: "에어갭 지갑에서 다른 기기와 페어링을 누르세요",
     airgapScanWrongAccount: "페어링 코드가 아니에요. 에어갭 지갑을 열어 페어링 코드를 띄운 다음 여기서 스캔하세요.",
     airgapPairingInvalid: "Gleam이 QR 코드를 읽지 못했어요. 지갑을 흔들리지 않게 들고 다시 시도하세요.",
     airgapCheckAddress: "추가하기 전에 에어갭 지갑의 주소와 같은지 확인하세요.",
@@ -784,7 +784,7 @@ export const extension = defineMessages({
   },
   "zh-CN": {
     airgapScanPairing: "将摄像头对准气隙钱包上的配对码。",
-    airgapShowPairing: "在气隙钱包上点按“显示配对码”",
+    airgapShowPairing: "在气隙钱包上点按“与其他设备配对”",
     airgapScanWrongAccount: "这不是配对码。打开气隙钱包，显示配对码，然后在这里扫描。",
     airgapPairingInvalid: "Gleam 无法读取二维码。请拿稳钱包后重试。",
     airgapCheckAddress: "添加前，请确认它与气隙钱包上的地址一致。",
@@ -872,7 +872,7 @@ export const extension = defineMessages({
   },
   "zh-TW": {
     airgapScanPairing: "將相機對準氣隙錢包上的配對碼。",
-    airgapShowPairing: "在氣隙錢包上點按「顯示配對碼」",
+    airgapShowPairing: "在氣隙錢包上點按「與其他裝置配對」",
     airgapScanWrongAccount: "這不是配對碼。打開氣隙錢包，顯示配對碼，然後在這裡掃描。",
     airgapPairingInvalid: "Gleam 無法讀取 QR 碼。請拿穩錢包後再試一次。",
     airgapCheckAddress: "新增前，請確認它與氣隙錢包上的地址一致。",

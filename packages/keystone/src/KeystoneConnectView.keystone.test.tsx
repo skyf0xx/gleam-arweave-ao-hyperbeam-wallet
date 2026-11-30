@@ -97,7 +97,7 @@ describe("KeystoneConnectView for an air-gapped wallet", () => {
     const send = vi.fn().mockResolvedValue({ id: "w1" });
     renderView({ runtime: runtimeOf(send as never), airgap: true });
     expect(screen.getByText("Point the camera at the pairing code on your air-gapped wallet.")).toBeTruthy();
-    expect(screen.getByText("Tap Show pairing code on your air-gapped wallet")).toBeTruthy();
+    expect(screen.getByText("Tap Pair with another device on your air-gapped wallet")).toBeTruthy();
     expect(screen.queryByText(/Keystone/)).toBeNull();
 
     fireEvent.click(screen.getByText("fake-scan"));
