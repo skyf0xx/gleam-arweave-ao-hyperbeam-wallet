@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vaultHasPassword, type RuntimePort, type ThemeSettings, type WalletState, type WalletSummary } from "@gleam/core";
 import { GatedOnboarding } from "./screens/onboarding/index.tsx";
 import { UnlockView } from "./screens/unlock/index.tsx";
+import { TermsGate } from "./screens/terms/index.tsx";
 import {
   AddressIdentityProvider,
   loadAddressIdentityKey,
@@ -91,6 +92,7 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
   const [initError, setInitError] = useState<string | null>(null);
   const [theme, setTheme] = useState<ThemeSettings["theme"]>("light");
   const [identityKey, setIdentityKey] = useState<AddressIdentityKey>(NO_ADDRESS_IDENTITY_KEY);
+  const [termsAccepted, setTermsAccepted] = useState<boolean | null>(null);
   const [backStack] = useState(createBackStack);
   const [layoutRoot, setLayoutRoot] = useState<HTMLDivElement | null>(null);
 
@@ -161,7 +163,13 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
       try {
         // Avatars are seeded from the security phrase, so it loads before
         // the first paint rather than redrawing them a moment later.
-        await Promise.all([refresh(runtime), applyTheme(runtime), loadAddressIdentityKey(runtime).then(setIdentityKey)]);
+        await Promise.all([
+          refresh(runtime),
+          applyTheme(runtime),
+          loadAddressIdentityKey(runtime).then(setIdentityKey),
+          // Only an explicit `false` asks, so a stubbed runtime that answers nothing skips the gate.
+          runtime.send<void, boolean>({ type: "getTermsAccepted", payload: undefined }).then((accepted) => setTermsAccepted(accepted !== false)),
+        ]);
       } catch (error) {
         if (!isEnvironmentLive()) return;
         // A resolution/read failure this early (no extension messaging
@@ -220,8 +228,10 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
 
   if (initError) {
     content = <div className="p-4 text-body text-muted">{t("app.initError", { error: initError })}</div>;
-  } else if (view === "loading") {
+  } else if (view === "loading" || termsAccepted === null) {
     content = <div className="p-4 text-body text-muted">{t("app.loading")}</div>;
+  } else if (!termsAccepted) {
+    content = <TermsGate runtime={runtime} onAccepted={() => setTermsAccepted(true)} />;
   } else if (view === "onboarding") {
     content = <GatedOnboarding
         runtime={runtime}

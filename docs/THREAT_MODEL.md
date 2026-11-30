@@ -589,6 +589,25 @@ then list what to flag under *Still a finding if*.
     link can use up the seats. Codes move no funds and sign nothing.
 - **Gleam has not had an independent audit.**
 
+## Airgap mode
+
+Airgap mode lets users sign transactions on a phone kept offline. It is the user's responsibility to keep their device offline and airgapped.
+
+- The app warns users if it detects an active network connection.
+- Users can inspect decoded requests before signing. Message requests appear as raw text.
+- The extension compares returned signed bytes with the original approved request (`packages/runtime/src/handlers/prepared-check.ts`).
+- Backup sync is disabled. Users must transfer their keys off the phone manually.
+- The app recommends creating a new account if a key has previously been used online
+- Disabling airgap mode requires the user to unlock the app.
+
+A valid finding would be:
+
+- The phone signing different data from what it displayed.
+- Backup sync continueing while airgap mode is on.
+- Airgap mode beeing disabled without unlocking.
+
+The following are out of scope: the phone connecting to a network, malware running on the phone, and physical access to the device.
+
 ## Out of scope
 
 - Compromised operating systems or browsers, including rooted or

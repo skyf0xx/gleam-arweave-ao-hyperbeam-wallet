@@ -90,6 +90,8 @@ export { SITE_URL, SITE_ORIGIN, DEV_SITE_HOSTS, httpOrigin, isExactHttpOrigin } 
 export { retryingOnce, singleFlight, type SingleFlight } from "./async";
 export { REPO_URL, STORE_REVIEWS_URL, releaseUrl, sitePageUrl } from "./site-links";
 export type { SitePage } from "./site-links";
+export { TERMS_VERSION, PRIVACY_URL, isValidTermsAcceptance, termsUrl } from "./terms";
+export type { TermsAcceptance } from "./terms";
 export { COMMUNITY_HYPERBEAM_PEER_URLS, DEFAULT_BUNDLER_URL, DEFAULT_HYPERBEAM_PEER_URLS, L1_CANARY_PROCESS_ID, L1_TOKEN_NODE_URLS, POINTS_API_URL, bundlerUrlOf, explorerUrlFor, isValidNetworkSettings } from "./network";
 export type { ThemePreference, ThemeSettings } from "./theme";
 export { THEME_PREFERENCES, isThemeSettings } from "./theme";
