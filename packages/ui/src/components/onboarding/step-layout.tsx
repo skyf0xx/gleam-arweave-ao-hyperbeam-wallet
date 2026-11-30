@@ -9,11 +9,11 @@ export function StepIntro({
   body,
   className,
   ...props
-}: Omit<ComponentProps<"div">, "title" | "children"> & { title: ReactNode; body: ReactNode }) {
+}: Omit<ComponentProps<"div">, "title" | "children"> & { title: ReactNode; body?: ReactNode }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)} {...props}>
       <h1 className="text-h3 font-semibold tracking-tight text-foreground">{title}</h1>
-      <p className="text-body leading-relaxed text-muted">{body}</p>
+      {body ? <p className="text-body leading-relaxed text-muted">{body}</p> : null}
     </div>
   );
 }

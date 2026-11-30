@@ -35,9 +35,12 @@ describe("App terms gate", () => {
     const { send, runtime } = runtimeWith(false);
     await mount(runtime);
 
-    expect(screen.getByRole("heading", { name: "Before you start" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Read the full Terms of Use" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("heading", { name: "Before you continue" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Terms of Use" }).getAttribute("href")).toBe(
       "https://gleamwallet.app/terms.html?v=1",
+    );
+    expect(screen.getByRole("link", { name: "Privacy Policy" }).getAttribute("href")).toBe(
+      "https://gleamwallet.app/privacy.html",
     );
     const agree = screen.getByRole("button", { name: "Agree and continue" });
     expect(agree).toHaveProperty("disabled", true);
@@ -49,12 +52,12 @@ describe("App terms gate", () => {
     });
 
     expect(send).toHaveBeenCalledWith({ type: "acceptTerms", payload: undefined });
-    expect(screen.queryByRole("heading", { name: "Before you start" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Before you continue" })).toBeNull();
   });
 
   it("skips the gate once the device has agreed", async () => {
     const { runtime } = runtimeWith(true);
     await mount(runtime);
-    expect(screen.queryByRole("heading", { name: "Before you start" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Before you continue" })).toBeNull();
   });
 });
