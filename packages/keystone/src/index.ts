@@ -13,3 +13,5 @@ export {
 } from "./sign-request";
 export { createKeystonePanel, type KeystonePanelOptions } from "./KeystonePanel";
 export { KeystoneConnectView, type KeystoneConnectViewProps } from "./KeystoneConnectView";
+export { createAirgapRequestScanner } from "./AirgapRequestScanner";
+export { AirgapPairingQr, AirgapSignatureQr } from "./AirgapQr";

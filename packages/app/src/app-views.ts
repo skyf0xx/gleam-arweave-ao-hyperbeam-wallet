@@ -27,6 +27,8 @@ export type MainSubView =
   | { kind: "send-collectible"; collectible: Collectible }
   | { kind: "name-target"; collectible: Collectible; target: string }
   | { kind: "points" }
+  | { kind: "airgap-sign" }
+  | { kind: "airgap-pair" }
   | { kind: "use-gleam-on-site"; origin: string; favIconUrl: string | null; requestedPermissions: PermissionType[] };
 
 export function resolveTopView(state: WalletState): TopView {

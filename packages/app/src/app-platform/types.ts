@@ -1,5 +1,5 @@
-import type { ReactElement } from "react";
-import type { BackupProvider, HardwareWalletMethod, RuntimePort, WalletSummary } from "@gleam/core";
+import type { ComponentType, ReactElement } from "react";
+import type { BackupProvider, HardwareWalletMethod, RuntimePort, ScannedAirgapRequest, WalletSummary } from "@gleam/core";
 import type { DeviceSignPanels } from "../approval/device-panels";
 
 /**
@@ -257,6 +257,56 @@ export interface ConnectivityPort {
   subscribe(onChange: (online: boolean) => void): () => void;
 }
 
+/** What the OS lets the app do with the camera. */
+export type CameraPermission = "granted" | "prompt" | "denied";
+
+/**
+ * The OS camera permission, for a screen that explains it before the
+ * camera opens. A screen that opens the camera without asking first
+ * still gets the OS prompt.
+ */
+export interface CameraPermissionPort {
+  status(): Promise<CameraPermission>;
+  /** Shows the OS prompt where the OS still offers one, and resolves what the user chose. */
+  request(): Promise<CameraPermission>;
+  /** Opens this app's page in the OS settings. */
+  openSettings(): Promise<void>;
+}
+
+/**
+ * - `unreadable`: the QR didn't decode, or its frames didn't fit together.
+ * - `unsupported`: a complete QR, but not a sign request this phone reads.
+ */
+export type AirgapScanError = "unreadable" | "unsupported" | "camera-denied" | "camera-unavailable";
+
+export interface AirgapRequestScannerProps {
+  /** The line under the frame progress while an animated QR is read. */
+  progressLabel: (parts: { received: number; total: number }) => string;
+  onRequest: (request: ScannedAirgapRequest) => void;
+  onError: (error: AirgapScanError) => void;
+}
+
+export interface AirgapQrProps {
+  /** The QR's accessible name. */
+  label: string;
+  /** The line under the frame progress of an animated QR. */
+  frameLabel: (frame: { index: number; total: number }) => string;
+}
+
+/**
+ * The QR side of Airgap mode, in the Keystone format a browser already
+ * pairs and signs with. The shell provides it so the app stays free of the
+ * QR libraries.
+ */
+export interface AirgapSignerPort {
+  /** The camera, reading an `arweave-sign-request`. Remount it to scan again. */
+  RequestScanner: ComponentType<AirgapRequestScannerProps>;
+  /** The account as the `arweave-crypto-account` QR a browser pairs from. */
+  PairingQr: ComponentType<AirgapQrProps & { publicKey: string }>;
+  /** A base64url signature as the `arweave-signature` QR answering `requestId`. */
+  SignatureQr: ComponentType<AirgapQrProps & { signature: string; requestId: string | null }>;
+}
+
 export interface AppPlatform {
   /** The wire to the wallet's background. */
   runtime: RuntimePort;
@@ -294,4 +344,8 @@ export interface AppPlatform {
   secureScreen?: SecureScreenPort;
   /** Omitted where the host has no Airgap mode. */
   connectivity?: ConnectivityPort;
+  /** Omitted where the host has no Airgap mode. */
+  airgapSigner?: AirgapSignerPort;
+  /** Omitted where the host has no Airgap mode. */
+  cameraPermission?: CameraPermissionPort;
 }

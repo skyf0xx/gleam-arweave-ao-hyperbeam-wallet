@@ -2,7 +2,7 @@ import { URDecoder, type UR } from "@ngraveio/bc-ur";
 import { WrongKeystoneQrError } from "./decode-account";
 
 export type AssemblerResult =
-  | { kind: "progress"; percent: number }
+  | { kind: "progress"; percent: number; received: number; total: number }
   | { kind: "complete"; ur: UR }
   | { kind: "ignored" };
 
@@ -33,6 +33,11 @@ export class UrAssembler {
     if (this.decoder.isComplete() && this.decoder.isSuccess()) {
       return { kind: "complete", ur: this.decoder.resultUR() };
     }
-    return { kind: "progress", percent: Math.round(this.decoder.estimatedPercentComplete() * 100) };
+    return {
+      kind: "progress",
+      percent: Math.round(this.decoder.estimatedPercentComplete() * 100),
+      received: this.decoder.receivedPartIndexes().length,
+      total: this.decoder.expectedPartCount(),
+    };
   }
 }

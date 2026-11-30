@@ -26,6 +26,8 @@ import { createOverlayGuard } from "./adapters/overlay-guard";
 import { createCapacitorFileSaver, serveFileSaver, sweepCapacitorExports } from "./adapters/file-saver";
 import { createWorkerRuntimePort } from "./adapters/runtime-port";
 import { createSqliteStore, openCapacitorDb, serveSqliteStore } from "./adapters/sqlite-store";
+import { airgapSigner } from "./adapters/airgap-signer";
+import { createCameraPermission } from "./adapters/camera-permission";
 
 export interface MobileAppPlatformOptions {
   /**
@@ -142,7 +144,8 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
     browseLinks,
     backButton: createBackButton(),
     approvalSheet: overlayGuard ? { ...approvalSheet, onTouchBlocked: overlayGuard.onTouchBlocked } : approvalSheet,
-    ...(preview ? {} : { secureScreen: createSecureScreen(), connectivity: createConnectivity() }),
+    ...(preview ? {} : { secureScreen: createSecureScreen(), connectivity: createConnectivity(), cameraPermission: createCameraPermission() }),
+    airgapSigner,
     notices: createLinkNotices(worker),
     activeSite: { subscribe: dapps.subscribe },
     downloads: { requestPermission: async () => true },

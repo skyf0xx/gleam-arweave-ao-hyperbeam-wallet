@@ -97,6 +97,8 @@ export function fakeAppPlatform(overrides: FakeAppPlatformOverrides = {}): AppPl
     ...(overrides.sidePanel ? { sidePanel: overrides.sidePanel } : {}),
     ...(overrides.secureScreen ? { secureScreen: overrides.secureScreen } : {}),
     ...(overrides.connectivity ? { connectivity: overrides.connectivity } : {}),
+    ...(overrides.airgapSigner ? { airgapSigner: overrides.airgapSigner } : {}),
+    ...(overrides.cameraPermission ? { cameraPermission: overrides.cameraPermission } : {}),
   };
 }
 

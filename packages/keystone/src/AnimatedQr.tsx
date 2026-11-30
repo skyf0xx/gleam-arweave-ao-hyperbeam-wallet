@@ -5,8 +5,8 @@ import type { UREncoder } from "@ngraveio/bc-ur";
 export interface AnimatedQrProps {
   encoder: UREncoder;
   intervalMs?: number;
-  /** Called on each new frame. */
-  onFrame?: () => void;
+  /** Called on each new frame, with its place in the cycle of `total` frames (from 1). */
+  onFrame?: (frame: { index: number; total: number }) => void;
   label: string;
 }
 
@@ -38,6 +38,7 @@ function qrPath(text: string): { path: string; size: number } {
  */
 export function AnimatedQr({ encoder, intervalMs = 300, onFrame, label }: AnimatedQrProps) {
   const [frame, setFrame] = useState(() => qrPath(encoder.nextPart()));
+  const shown = useRef(1);
   const onFrameRef = useRef(onFrame);
   onFrameRef.current = onFrame;
 
@@ -45,7 +46,9 @@ export function AnimatedQr({ encoder, intervalMs = 300, onFrame, label }: Animat
     if (encoder.fragmentsLength <= 1) return;
     const timer = setInterval(() => {
       setFrame(qrPath(encoder.nextPart()));
-      onFrameRef.current?.();
+      const total = encoder.fragmentsLength;
+      onFrameRef.current?.({ index: (shown.current % total) + 1, total });
+      shown.current += 1;
     }, intervalMs);
     return () => clearInterval(timer);
   }, [encoder, intervalMs]);

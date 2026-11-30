@@ -96,6 +96,9 @@
 2 apps/extension/src/hardware/ledger/
 2 apps/extension/entrypoints/connect/
 2 apps/mobile/src/adapters/keystone.tsx
+2 apps/mobile/src/adapters/airgap-signer.tsx
+2 packages/runtime/src/handlers/airgap-sign.ts
+2 packages/core/src/airgap/
 2 packages/core/src/ao/collectible-transfer.ts
 2 packages/core/src/ao/name-target.ts
 2 packages/core/src/arweave/bundler.ts

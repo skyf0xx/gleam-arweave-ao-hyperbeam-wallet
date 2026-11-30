@@ -20,7 +20,7 @@ import { HomeScreenView } from "./screens/home-screen/index.tsx";
 import { LanguageView } from "./screens/language/index.tsx";
 import { PointsView } from "./screens/points/index.tsx";
 import { UseGleamOnSiteView } from "./screens/site-wallet/index.tsx";
-import { AirgapHomeView, useAirgapMode } from "./screens/airgap/index.tsx";
+import { AirgapHomeView, AirgapPairView, AirgapSignView, useAirgapMode } from "./screens/airgap/index.tsx";
 import { useT } from "./i18n";
 import { usePlatform } from "./app-platform/context";
 import type { MainSubView } from "./app-views";
@@ -74,8 +74,23 @@ export function SubViewContent({
   };
   // Until the setting is known, nothing that fetches mounts.
   if (airgapped === undefined) return null;
+  const signer = platform.airgapSigner;
+  const home = () => setSubView({ kind: "home" });
+  if (airgapped && signer && subView.kind === "airgap-sign") {
+    return <AirgapSignView runtime={runtime} wallet={wallet} signer={signer} onDone={home} />;
+  }
+  if (airgapped && signer && subView.kind === "airgap-pair") {
+    return <AirgapPairView wallet={wallet} signer={signer} onDone={home} />;
+  }
   if (airgapped && !AIRGAP_VIEWS.has(subView.kind)) {
-    return <AirgapHomeView wallet={wallet} onOpenSettings={() => setSubView({ kind: "settings-home" })} />;
+    return (
+      <AirgapHomeView
+        wallet={wallet}
+        onOpenSettings={() => setSubView({ kind: "settings-home" })}
+        onScanToSign={signer ? () => setSubView({ kind: "airgap-sign" }) : undefined}
+        onShowPairingCode={signer ? () => setSubView({ kind: "airgap-pair" }) : undefined}
+      />
+    );
   }
   if (subView.kind === "send") {
     return (

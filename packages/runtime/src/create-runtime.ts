@@ -7,6 +7,7 @@ import { PasskeyHandler } from "./handlers/passkey";
 import { BackupHandler } from "./handlers/backup";
 import { registerBackupSync } from "./backup-sync";
 import { loadAirgapMode, saveAirgapMode } from "./handlers/airgap";
+import { AirgapSignHandler } from "./handlers/airgap-sign";
 import { ReadsHandler } from "./handlers/reads";
 import { registerActivityPromotionAlarm } from "./handlers/activity-reads";
 import { BrowserSitesHandler } from "./handlers/browser-sites";
@@ -99,6 +100,7 @@ export function createRuntime(platform: Platform): Runtime {
     keySession;
 
   const lifecycle = new WalletLifecycleHandler(storage, keySession, { downloads: platform.downloads });
+  const airgapSign = new AirgapSignHandler(storage, keySession);
   const passkey = new PasskeyHandler(storage, lifecycle);
   const backup = new BackupHandler({
     storage,
@@ -376,6 +378,15 @@ export function createRuntime(platform: Platform): Runtime {
       await requireUnlocked();
       return saveAirgapMode(storage, lifecycle, data);
     },
+    prepareAirgapRequest: async (data) => {
+      await requireUnlocked();
+      return airgapSign.prepare(data);
+    },
+    signAirgapRequest: async (data) => {
+      await lifecycle.getState({ recordActivity: true });
+      return airgapSign.sign(data);
+    },
+    discardAirgapRequest: (data) => airgapSign.discard(data),
     setLockSettings: async (data) => {
       await requireUnlocked();
       return lifecycle.setLockSettings(data);
