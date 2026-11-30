@@ -22,7 +22,7 @@
     "@gleam/provider": "workspace:*",
     "@gleam/runtime": "workspace:*",
     "@gleam/ui": "workspace:*",
-    "@webext-core/messaging": "^4.0.1",
+    "@webext-core/messaging": "^4.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite-plugin-node-polyfills": "^0.28.0"
