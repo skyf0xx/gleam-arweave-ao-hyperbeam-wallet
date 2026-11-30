@@ -29,6 +29,11 @@ describe("security/audit-scope.txt", () => {
 describe("auditRows", () => {
   const rows = auditRows(ROOT);
 
+  it("leaves out Xcode user state and native unit tests", () => {
+    const listed = rows.flatMap((row) => row.files);
+    expect(listed.filter((file) => /\/\.swiftpm\/|\/src\/test\//.test(file))).toEqual([]);
+  });
+
   it("lists every surface file once", () => {
     const listed = rows.flatMap((row) => row.files);
     expect(new Set(listed).size).toBe(listed.length);

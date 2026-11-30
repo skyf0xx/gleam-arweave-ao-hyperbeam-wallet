@@ -55,7 +55,8 @@ export function codeLines(file, text) {
 function counted(file) {
   const name = basename(file);
   if (/\.(test|testing)\./.test(name) || SKIPPED.has(extname(file)) || SKIPPED_NAMES.has(name)) return false;
-  return !/(^|\/)(node_modules|build|\.gradle)\//.test(file);
+  // `.swiftpm/` holds Xcode's per-user state; `src/test/` holds Kotlin unit tests.
+  return !/(^|\/)(node_modules|build|\.gradle|\.swiftpm|src\/test)\//.test(file);
 }
 
 /**
