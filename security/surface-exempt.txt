@@ -210,6 +210,7 @@ packages/app/src/screens/wallet-switcher/src/useSwitchWallet.ts Calls switchWall
 apps/mobile/src/adapters/back-button.ts Android back-button handling; an unused press minimises the app instead of closing it, keeping the unlocked session.
 apps/mobile/src/adapters/qr-scanner.ts Barcode plugin wrapper; scanned text is validated by the listed send form and shown by transfer-review.
 apps/mobile/src/adapters/store-review.ts Store review prompt; the system decides whether anything shows.
+apps/mobile/src/adapters/connectivity.ts Reads the OS connection state for Airgap mode's warning; sends no request and no data crosses it.
 apps/mobile/src/preview/index.ts Throwaway preview ports with an in-memory store; nothing persists.
 packages/core/src/ao/reply-schema.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
 packages/core/src/models/atomic-schema.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
