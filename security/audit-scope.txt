@@ -40,3 +40,13 @@ packages/runtime/src/handlers/passkey.ts Passkey unlock set up or used without t
 packages/runtime/src/handlers/approval-grants.ts A site keeping permissions it was never granted or that were revoked
 apps/mobile/src/adapters/dapp-bridge.ts A mobile dApp tab reaching the wallet outside the page methods
 packages/core/src/ao/tag-tiers.ts A tag left out of the preview headline's count
+apps/mobile/plugins/dapp-view/ A mobile dApp page reaching the wallet's WebView or another site's messages
+packages/app/src/approval/ An approval window showing something other than the request
+packages/app/src/transfer-review/ A decoded transfer shown with another recipient, amount or token than the one signed
+packages/provider/ A page's request or reply matched to the wrong call or frame
+.github/workflows/release.yml A release built from other code than the tagged commit
+scripts/release-gate.mjs A release tagged without its audit, or with open critical findings
+scripts/verify-release.sh A tampered CI build passing the local rebuild
+scripts/pack-release.sh A zip signed that isn't the attested CI build
+apps/mobile/scripts/release-app.sh An app signed from another web bundle than the attested one
+apps/mobile/scripts/verify-bundle.mjs An app web bundle accepted with the wrong hash
