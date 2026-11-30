@@ -71,6 +71,7 @@ packages/core/src/models/index.ts A data shape or display helper; the code that 
 packages/core/src/models/points.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/portfolio-history.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/review-prompt.ts A data shape or display helper; the code that acts on it is listed.
+packages/core/src/models/terms.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/security-phrase.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/site-links.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/site.ts A data shape or display helper; the code that acts on it is listed.
@@ -101,6 +102,7 @@ packages/core/src/recipients/index.ts A barrel: re-exports only.
 packages/runtime/src/handlers/browser-sites.ts User settings and lists: no keys, no signing, no page access.
 packages/runtime/src/handlers/contacts.ts User settings and lists: no keys, no signing, no page access.
 packages/runtime/src/handlers/review-prompt.ts User settings and lists: no keys, no signing, no page access.
+packages/runtime/src/handlers/terms.ts User settings and lists: no keys, no signing, no page access.
 packages/runtime/src/handlers/scans.ts User settings and lists: no keys, no signing, no page access.
 packages/runtime/src/handlers/security-phrase.ts User settings and lists: no keys, no signing, no page access.
 packages/runtime/src/index.ts The runtime barrel and the Platform port interface.
@@ -199,6 +201,8 @@ packages/app/src/screens/settings-home/src/SettingsHomeView.tsx A screen outside
 packages/app/src/screens/settings-home/src/AboutBuild.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/settings-home/src/useTheme.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/wallet-detail/index.tsx Route entry; mounts WalletDetailView, which is listed.
+packages/app/src/screens/terms/index.tsx A screen outside the key, signing and approval paths.
+packages/app/src/screens/terms/src/TermsGate.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/wallet-switcher/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/wallet-switcher/src/WalletSwitcherView.tsx Wallet list and switch buttons; switching is the listed wallet-lifecycle handler.
 packages/app/src/screens/wallet-switcher/src/useSwitchWallet.ts Calls switchWallet, the listed wallet-lifecycle handler, and updates the cached state.

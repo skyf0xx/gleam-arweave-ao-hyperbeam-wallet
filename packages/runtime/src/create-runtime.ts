@@ -14,6 +14,7 @@ import { TransferHandler } from "./handlers/transfer";
 import { ApprovalHandler } from "./handlers/approval";
 import { AnnouncementsHandler } from "./handlers/announcements";
 import { ReviewPromptHandler } from "./handlers/review-prompt";
+import { TermsHandler } from "./handlers/terms";
 import { ScansHandler } from "./handlers/scans";
 import { SiteWalletHandler } from "./handlers/site-wallet";
 import { SecurityPhraseHandler } from "./handlers/security-phrase";
@@ -161,6 +162,7 @@ export function createRuntime(platform: Platform): Runtime {
 
   const announcements = new AnnouncementsHandler({ storage, target: () => ({ shell: platform.shell, version: platform.version() }) });
   const reviewPrompt = new ReviewPromptHandler({ storage });
+  const terms = new TermsHandler({ storage });
   const scans = new ScansHandler({ apiUrl: POINTS_API_URL, version: () => platform.version() });
   const securityPhrase = new SecurityPhraseHandler(storage);
   const siteWallet = new SiteWalletHandler({ storage, findActiveGrant: (origin) => approval.findActiveGrant(origin) });
@@ -431,6 +433,8 @@ export function createRuntime(platform: Platform): Runtime {
     dismissAnnouncement: (data) => announcements.dismiss(data),
     getReviewPrompt: (data) => reviewPrompt.get(data),
     finishReviewPrompt: () => reviewPrompt.finish(),
+    getTermsAccepted: () => terms.isAccepted(),
+    acceptTerms: () => terms.accept(),
 
     // content script
     getSiteWalletMode: (_data, { origin }) => siteWallet.mode(origin),

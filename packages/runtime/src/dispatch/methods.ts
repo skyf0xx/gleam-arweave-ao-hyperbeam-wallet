@@ -388,6 +388,8 @@ export const BACKGROUND_MESSAGES = {
   dismissAnnouncement: EXTENSION,
   getReviewPrompt: EXTENSION,
   finishReviewPrompt: EXTENSION,
+  getTermsAccepted: EXTENSION,
+  acceptTerms: EXTENSION,
 
   // A content script's questions about its own tab, and the one relay a
   // web page has into the wallet.

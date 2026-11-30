@@ -23,6 +23,7 @@ import { receive } from "./receive";
 import { send } from "./send";
 import { settingsHome } from "./settings-home";
 import { siteWallet } from "./site-wallet";
+import { terms } from "./terms";
 import { transferReview } from "./transfer-review";
 import { unlock } from "./unlock";
 import { walletDetail } from "./wallet-detail";
@@ -54,6 +55,7 @@ export const NAMESPACES = {
   send,
   settingsHome,
   siteWallet,
+  terms,
   transferReview,
   unlock,
   walletDetail,

@@ -386,6 +386,10 @@ export interface ProtocolMap {
   getReviewPrompt(req: { since: number }): ReviewMoment | null;
   /** Records the review prompt as answered, either way; it never shows again. */
   finishReviewPrompt(): void;
+  /** Whether this device has agreed to the current Terms of Use. */
+  getTermsAccepted(): boolean;
+  /** Records agreement to the current Terms of Use, with the time. */
+  acceptTerms(): void;
 
   // the site in the active tab
   /** Null when the active tab isn't an http(s) page. */
