@@ -1,0 +1,11 @@
+/* airgap.html: two numbered lists under section headings on the plain page layout. */
+
+.airgap-section { margin: 56px 0 0; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.015em; }
+
+.airgap-section + .line { margin-top: 12px; }
+
+.page .steps { margin-top: 24px; }
+
+.steps li > p { margin: 4px 0 0; color: var(--fg); }
+
+.airgap-note { margin: 24px 0 0; color: var(--muted); }

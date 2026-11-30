@@ -23,6 +23,8 @@ export interface AppCapabilities {
   lockOnSystemLock: boolean;
   /** The cloud account the shell can keep a vault backup in, or null when it has none. */
   cloudBackup: BackupProvider | null;
+  /** The device can work as an offline signer (Airgap mode). */
+  airgapMode: boolean;
 }
 
 export interface HostPermissionsPort {
@@ -246,6 +248,15 @@ export interface SecureScreenPort {
   protect(): () => void;
 }
 
+/**
+ * What the OS reports about the device's network connection. It reads OS
+ * state only and never makes a request.
+ */
+export interface ConnectivityPort {
+  /** Calls `onChange` with the current state, then on every change. Returns the unsubscribe function. */
+  subscribe(onChange: (online: boolean) => void): () => void;
+}
+
 export interface AppPlatform {
   /** The wire to the wallet's background. */
   runtime: RuntimePort;
@@ -281,4 +292,6 @@ export interface AppPlatform {
   sidePanel?: SidePanelPort;
   /** Omitted where the host can't keep a screen out of captures. */
   secureScreen?: SecureScreenPort;
+  /** Omitted where the host has no Airgap mode. */
+  connectivity?: ConnectivityPort;
 }

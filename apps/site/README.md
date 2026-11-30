@@ -20,6 +20,8 @@ and `apps/site-open` link to them. Asset paths in a page are root-absolute
 - **`index.html`, `styles.css`, `main.js`, `umami.js`**: the home page and
   what every page shares.
 - **`privacy/`, `terms/`, `security/`**: the policy and security pages.
+- **`airgap/`**: how Airgap mode signs and how to keep the phone offline. The
+  app's Airgap mode screens link to it.
 - **`download/`**: every download link (Chrome Web Store, TestFlight,
   APK), with this device's first. `/android` and `/ios` redirect here.
 - **`welcome/`, `goodbye/`, `feedback/`**: the pages people see around

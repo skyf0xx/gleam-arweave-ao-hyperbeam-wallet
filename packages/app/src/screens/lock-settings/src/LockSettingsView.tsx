@@ -18,6 +18,7 @@ import { useLockNow, useLockSettings, useSetAutoLockTimeout } from "./useLockSet
 import { SecurityPhraseSection } from "./SecurityPhraseSection";
 import { BiometricSection } from "./BiometricSection";
 import { BackupSection } from "./BackupSection";
+import { AirgapSection, useAirgapMode } from "../../airgap/index.tsx";
 import type { BiometricUnlockPort } from "../../../app-platform/types";
 import { useT, type MessageKey } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
@@ -51,6 +52,8 @@ export interface LockSettingsViewProps {
   lockOnSystemLock?: boolean;
   /** Where the shell keeps a vault backup, and how to open its screen. Omitted, the backup section is hidden. */
   backup?: { provider: BackupProvider; open: () => void };
+  /** Where the Airgap mode sheets mount. Omitted, the Airgap mode switch is hidden. */
+  airgap?: { sheetContainer: HTMLElement | null };
 }
 
 export function LockSettingsView({
@@ -62,8 +65,10 @@ export function LockSettingsView({
   biometrics,
   lockOnSystemLock = true,
   backup,
+  airgap,
 }: LockSettingsViewProps) {
   const t = useT();
+  const airgapped = useAirgapMode(runtime, airgap !== undefined) === true;
   const settingsQuery = useLockSettings(runtime);
   const settings = settingsQuery.data ?? null;
   const lockNow = useLockNow(runtime);
@@ -116,7 +121,7 @@ export function LockSettingsView({
           />
         ) : null}
 
-        {backup ? <BackupSection runtime={runtime} provider={backup.provider} onOpen={backup.open} /> : null}
+        {backup ? <BackupSection runtime={runtime} provider={backup.provider} onOpen={backup.open} disabled={airgapped} /> : null}
 
         <SecurityPhraseSection runtime={runtime} />
 
@@ -166,6 +171,12 @@ export function LockSettingsView({
             </p>
           )}
         </div>
+
+        {airgap ? (
+          <div className="pt-10 phone:pt-8">
+            <AirgapSection runtime={runtime} sheetContainer={airgap.sheetContainer} biometrics={biometrics} />
+          </div>
+        ) : null}
       </div>
     </div>
   );

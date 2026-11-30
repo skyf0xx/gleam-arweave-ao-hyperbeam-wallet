@@ -6,6 +6,7 @@ import { WalletLifecycleHandler } from "./handlers/wallet-lifecycle";
 import { PasskeyHandler } from "./handlers/passkey";
 import { BackupHandler } from "./handlers/backup";
 import { registerBackupSync } from "./backup-sync";
+import { loadAirgapMode, saveAirgapMode } from "./handlers/airgap";
 import { ReadsHandler } from "./handlers/reads";
 import { registerActivityPromotionAlarm } from "./handlers/activity-reads";
 import { BrowserSitesHandler } from "./handlers/browser-sites";
@@ -370,6 +371,11 @@ export function createRuntime(platform: Platform): Runtime {
     getNetworkSettings: () => reads.getNetworkSettings(),
     setNetworkSettings: (data) => saveNetworkSettings(storage, data),
     getLockSettings: () => lifecycle.getLockSettings(),
+    getAirgapMode: () => loadAirgapMode(storage),
+    setAirgapMode: async (data) => {
+      await requireUnlocked();
+      return saveAirgapMode(storage, lifecycle, data);
+    },
     setLockSettings: async (data) => {
       await requireUnlocked();
       return lifecycle.setLockSettings(data);

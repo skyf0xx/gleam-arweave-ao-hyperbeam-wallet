@@ -10,6 +10,7 @@ import { createBrowseLinks } from "./adapters/browse-link";
 import { createApprovalSheet, serveApprovalSheet } from "./adapters/approval-sheet";
 import { createBackButton } from "./adapters/back-button";
 import { createBiometricUnlock } from "./adapters/biometric-unlock";
+import { createConnectivity } from "./adapters/connectivity";
 import { serveCloudFile } from "./adapters/cloud-file-channel";
 import { createAndroidGoogleDriveFile } from "./adapters/cloud-file-google";
 import { createICloudFile } from "./adapters/cloud-file-icloud";
@@ -115,6 +116,7 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
       hostPermissions: false,
       lockOnSystemLock: false,
       cloudBackup,
+      airgapMode: true,
     },
     hostPermissions: { contains: async () => true, request: async () => true },
     ephemeralState: {
@@ -140,7 +142,7 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
     browseLinks,
     backButton: createBackButton(),
     approvalSheet: overlayGuard ? { ...approvalSheet, onTouchBlocked: overlayGuard.onTouchBlocked } : approvalSheet,
-    ...(preview ? {} : { secureScreen: createSecureScreen() }),
+    ...(preview ? {} : { secureScreen: createSecureScreen(), connectivity: createConnectivity() }),
     notices: createLinkNotices(worker),
     activeSite: { subscribe: dapps.subscribe },
     downloads: { requestPermission: async () => true },
