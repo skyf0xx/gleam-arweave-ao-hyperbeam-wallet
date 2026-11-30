@@ -11,7 +11,7 @@ function FramedQr({ encoder, label, frameLabel }: AirgapQrProps & { encoder: URE
   return (
     <div className="flex flex-col gap-4">
       <AnimatedQr encoder={encoder} label={label} onFrame={setFrame} />
-      {frame.total > 1 ? <FrameProgress done={frame.index} total={frame.total} label={frameLabel(frame)} /> : null}
+      {frame.total > 1 ? <FrameProgress done={frame.index} total={frame.total} label={frameLabel(frame)} captioned={false} /> : null}
     </div>
   );
 }
