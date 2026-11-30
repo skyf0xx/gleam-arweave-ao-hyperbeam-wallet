@@ -1,11 +1,300 @@
-/* airgap.html: two numbered lists under section headings on the plain page layout. */
+/* airgap.html: the signing flow as two device lanes split by the air gap, and the phone setup as a checklist. */
 
-.airgap-section { margin: 56px 0 0; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.015em; }
+.airgap-page { max-width: 760px; }
+
+.airgap-section { margin: 72px 0 0; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.015em; }
 
 .airgap-section + .line { margin-top: 12px; }
 
-.page .steps { margin-top: 24px; }
+.airgap-try {
+  width: fit-content;
+  margin: 24px 0 0;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--muted);
+}
 
-.steps li > p { margin: 4px 0 0; color: var(--fg); }
+.flow {
+  --gap: 112px;
+  position: relative;
+  isolation: isolate;
+  margin-top: 48px;
+}
 
-.airgap-note { margin: 24px 0 0; color: var(--muted); }
+/* The air gap: a dashed line down the middle that only the QR handoffs cross. */
+.flow::before {
+  content: "";
+  position: absolute;
+  top: -20px;
+  bottom: -20px;
+  left: 50%;
+  border-left: 1.5px dashed #C9C9C9;
+}
+
+/* The offline zone: the phone's side of the gap. */
+.flow::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -20px;
+  bottom: -20px;
+  left: 50%;
+  right: -24px;
+  border-radius: 0 16px 16px 0;
+  background: #fff;
+}
+
+.lanes,
+.flow-steps li,
+.keys-row {
+  display: grid;
+  grid-template-columns: 1fr var(--gap) 1fr;
+}
+
+.lane-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lane-head:last-child { grid-column: 3; }
+
+.lane-head svg,
+.setting-ico svg,
+.keys-note svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flow-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+
+.flow-steps li {
+  position: relative;
+  padding: 14px 0;
+  counter-increment: step;
+}
+
+.flow-steps p {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  color: var(--fg);
+  line-height: 1.5;
+}
+
+.flow-steps p::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.on-online p { grid-column: 1; }
+
+.on-phone p { grid-column: 3; }
+
+/* A handoff: a beam-coloured arrow across the gap, with the QR code riding on it. */
+.flow-steps .handoff-in,
+.flow-steps .handoff-back { padding-top: 68px; }
+
+.handoff-in::before,
+.handoff-back::before {
+  content: "";
+  position: absolute;
+  top: 22px;
+  left: 14px;
+  right: calc(50% - var(--gap) / 2 - 14px);
+  height: 10px;
+  background: linear-gradient(90deg, var(--beam-red), var(--beam-purple), var(--beam-sky), var(--beam-green));
+  clip-path: polygon(0 4px, calc(100% - 9px) 4px, calc(100% - 9px) 0, 100% 5px, calc(100% - 9px) 10px, calc(100% - 9px) 6px, 0 6px);
+}
+
+.handoff-back::before { transform: scaleX(-1); }
+
+.handoff-in::after,
+.handoff-back::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #fff url("/airgap/qr-code.svg") center / 20px no-repeat;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 12px rgb(0 0 0 / .08);
+}
+
+.handoff-in {
+  --chip-from: 0px;
+  --chip-to: calc(50% + var(--gap) / 2 - 38px);
+}
+
+.handoff-back {
+  --chip-from: calc(50% + var(--gap) / 2 - 22px);
+  --chip-to: 34px;
+}
+
+@keyframes chip-slide {
+  from { left: var(--chip-from); }
+  to { left: var(--chip-to); }
+}
+
+/* airgap.js adds .has-motion, then .is-sent as each arrow comes into view; without it the chips rest on the gap. */
+.has-motion .handoff-in::after,
+.has-motion .handoff-back::after { left: var(--chip-from); }
+
+.has-motion .is-sent::after { animation: chip-slide 2s cubic-bezier(.65, 0, .35, 1) .8s forwards; }
+
+.lane-tag {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Sits level with step 5, so the key visibly stays behind on the phone's side. */
+.keys-row {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  right: 0;
+}
+
+.keys-note {
+  grid-column: 3;
+  margin: 0;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.airgap-closing { margin: 32px 0 0; font-weight: 600; color: var(--fg); }
+
+.keys-note svg { display: inline-block; margin-left: 8px; vertical-align: -4px; }
+
+/* Setup: a checklist the reader ticks off on their phone. */
+.settings {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 8px;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color .15s var(--ease-out);
+}
+
+.settings label:hover { background: var(--bg); }
+
+.setting-text { flex: 1; color: var(--fg); transition: color .15s var(--ease-out); }
+
+.setting-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.check {
+  flex: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #CFCFCF;
+  cursor: pointer;
+  transition: background-color .15s var(--ease-out), box-shadow .15s var(--ease-out);
+}
+
+.check:checked {
+  box-shadow: none;
+  background: var(--fg) url("/airgap/check.svg") center / 14px no-repeat;
+}
+
+.check:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+
+label:has(.check:checked) .setting-text { color: var(--muted); }
+
+@media (max-width: 639px) {
+  .flow::before,
+  .flow::after,
+  .lanes { display: none; }
+
+  .flow-steps li { display: block; padding: 12px 0; }
+
+  /* The offline zone becomes a white panel around the phone's steps. */
+  .flow-steps .on-phone { padding: 10px 16px; background: #fff; }
+
+  .flow-steps .handoff-in,
+  .flow-steps .handoff-back { margin-top: 64px; }
+
+  .flow-steps .handoff-in { padding-top: 16px; border-radius: 16px 16px 0 0; }
+
+  .flow-steps .handoff-back { padding-top: 12px; }
+
+  .flow-steps .on-phone:has(+ .handoff-back) { padding-bottom: 16px; border-radius: 0 0 16px 16px; }
+
+  .handoff-in::before,
+  .handoff-back::before { top: -42px; left: 0; right: 0; }
+
+  .handoff-in::after,
+  .handoff-back::after { top: -55px; }
+
+  .handoff-in { --chip-to: calc(100% - 54px); }
+
+  .handoff-back { --chip-from: calc(100% - 36px); --chip-to: 18px; }
+
+  .lane-tag {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    margin-bottom: 6px;
+    clip: auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .on-phone + .on-phone .lane-tag { display: none; }
+
+  .keys-row { position: static; display: block; }
+
+  .keys-note { margin-top: 24px; }
+}
