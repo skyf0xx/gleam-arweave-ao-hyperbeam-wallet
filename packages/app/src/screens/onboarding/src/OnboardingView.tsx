@@ -26,6 +26,7 @@ import { SecurityPhraseStep } from "./SecurityPhraseStep";
 import { t as translate, useT } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
 import { PasskeyError, passkeysAvailable, readAnyPasskeyPrf } from "../../../passkey/webauthn";
+import { useAirgapMode } from "../../airgap/index.tsx";
 
 /**
  * Onboarding view module (`screens/onboarding/`) — a folder, not
@@ -89,7 +90,7 @@ export interface OnboardingViewProps {
 const RESTORE_PENDING_KEY = "session:onboardingRestorePending";
 
 
-export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultHasPassword = true, onCancel, claim, onConnectKeystone, onConnectLedger, requestDownloadPermission }: OnboardingViewProps) {
+export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultHasPassword = true, onCancel, claim: claimPhase, onConnectKeystone, onConnectLedger, requestDownloadPermission }: OnboardingViewProps) {
   const t = useT();
   const { hardwareWallets, downloads, capabilities, ephemeralState } = usePlatform();
   const [step, setStep] = useState<Step>({ kind: "welcome" });
@@ -102,6 +103,10 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
   const connectAirgap = () => connectDevice("airgap");
   const requestPermission = requestDownloadPermission ?? downloads.requestPermission;
   const addingWallet = mode === "add-wallet";
+  // Airgap mode hides every step that needs the network or a device that can't sign here.
+  // Until the setting loads it counts as on, so nothing that fetches is offered.
+  const airgapped = useAirgapMode(runtime, capabilities.airgapMode) !== false;
+  const claim = airgapped ? undefined : claimPhase;
   const askVaultPassword = addingWallet && vaultHasPassword;
   const [submitting, setSubmitting] = useState(false);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
@@ -294,6 +299,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
             onConnectLedger={connectLedger}
             onConnectAirgap={connectAirgap}
             onWatch={() => setStep({ kind: "watch" })}
+            airgapped={airgapped}
           />
         );
       }
@@ -314,8 +320,9 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
           onConnectLedger={connectLedger}
           onConnectAirgap={connectAirgap}
           onWatch={() => setStep({ kind: "watch" })}
+          airgapped={airgapped}
           restore={
-            restoreAccount
+            restoreAccount && !airgapped
               ? {
                   account: restoreAccount,
                   onRestore: () => void findBackup(restoreAccount),

@@ -93,6 +93,28 @@ describe("Airgap mode", () => {
     }
   });
 
+  it("opens the wallet switcher from the account, and its Add wallet and wallet pages", async () => {
+    await mount(true);
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: /^Starlight, address/ }));
+    });
+    expect(await screen.findByRole("dialog", { name: "Switch wallet" })).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Manage Starlight" }));
+    });
+    expect(await screen.findByDisplayValue("Starlight")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    });
+
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Add wallet" }));
+    });
+    expect(await screen.findByRole("heading", { name: "Add a wallet" })).toBeTruthy();
+    expect(screen.queryByText("Watch an address")).toBeNull();
+  });
+
   it("is never asked about on a shell without it", async () => {
     const send = await mount(true, { supported: false });
     expect(calledTypes(send)).not.toContain("getAirgapMode");

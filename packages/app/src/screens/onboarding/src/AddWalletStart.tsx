@@ -1,6 +1,6 @@
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { OptionRow, OptionSection } from "@gleam/ui/src/primitives/option-list.tsx";
-import { ExistingWalletOptions } from "./ExistingWallet";
+import { ExistingWalletOptions, type ExistingWalletOptionsProps } from "./ExistingWallet";
 import { useT } from "../../../i18n";
 
 /**
@@ -9,15 +9,9 @@ import { useT } from "../../../i18n";
  * shown at once, grouped, without Welcome's new-or-existing step or its
  * brand hero.
  */
-export interface AddWalletStartProps {
+export interface AddWalletStartProps extends ExistingWalletOptionsProps {
   onBack: () => void;
   onCreate: () => void;
-  onImport: () => void;
-  onImportPhrase: () => void;
-  onConnectKeystone: () => void;
-  onConnectLedger: () => void;
-  onConnectAirgap: () => void;
-  onWatch: () => void;
 }
 
 export function AddWalletStart({ onBack, onCreate, ...existing }: AddWalletStartProps) {

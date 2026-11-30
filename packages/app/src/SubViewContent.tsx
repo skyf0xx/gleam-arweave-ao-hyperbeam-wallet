@@ -25,8 +25,18 @@ import { useT } from "./i18n";
 import { usePlatform } from "./app-platform/context";
 import type { MainSubView } from "./app-views";
 
-/** What stays reachable in Airgap mode: settings that work without the network. Anything else shows the airgap home. */
-const AIRGAP_VIEWS = new Set<MainSubView["kind"]>(["settings-home", "appearance", "lock-settings", "display-currency", "home-screen", "language"]);
+/** What stays reachable in Airgap mode: wallets and settings that work without the network. Anything else shows the airgap home. */
+const AIRGAP_VIEWS = new Set<MainSubView["kind"]>([
+  "wallet-switcher",
+  "wallet-detail",
+  "add-wallet",
+  "settings-home",
+  "appearance",
+  "lock-settings",
+  "display-currency",
+  "home-screen",
+  "language",
+]);
 
 /** Looks the gateway up only for a name, whose detail links to the name's own site. */
 function CollectibleDetailScreen({ runtime, ...props }: Omit<ComponentProps<typeof CollectibleDetailView>, "gatewayUrl"> & { runtime: RuntimePort }) {
@@ -86,6 +96,7 @@ export function SubViewContent({
     return (
       <AirgapHomeView
         wallet={wallet}
+        onOpenWalletSwitcher={() => setSubView({ kind: "wallet-switcher" })}
         onOpenSettings={() => setSubView({ kind: "settings-home" })}
         onScanToSign={signer ? () => setSubView({ kind: "airgap-sign" }) : undefined}
         onShowPairingCode={signer ? () => setSubView({ kind: "airgap-pair" }) : undefined}
