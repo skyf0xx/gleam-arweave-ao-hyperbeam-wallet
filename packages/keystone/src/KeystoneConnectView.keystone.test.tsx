@@ -91,3 +91,32 @@ describe("KeystoneConnectView", () => {
     expect(screen.getByText("fake-scan")).toBeTruthy();
   });
 });
+
+describe("KeystoneConnectView for an air-gapped wallet", () => {
+  it("asks for the pairing code and adds the wallet in the phone's words", async () => {
+    const send = vi.fn().mockResolvedValue({ id: "w1" });
+    renderView({ runtime: runtimeOf(send as never), airgap: true });
+    expect(screen.getByText("Point the camera at the pairing code on your air-gapped wallet.")).toBeTruthy();
+    expect(screen.getByText("Tap Show pairing code on your air-gapped wallet")).toBeTruthy();
+    expect(screen.queryByText(/Keystone/)).toBeNull();
+
+    fireEvent.click(screen.getByText("fake-scan"));
+    await screen.findByRole("button", { name: "Add wallet" });
+    expect(screen.getByText("Check that this matches the address on your air-gapped wallet before adding it.")).toBeTruthy();
+    expect(screen.getByLabelText("Name").getAttribute("placeholder")).toBe("Air-gapped wallet");
+    expect(screen.queryByText(/Keystone/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add wallet" }));
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    expect(send.mock.calls[0]![0].payload).toMatchObject({ method: "keystone", device: { kind: "keystone", xfp: "0a1b2c3d" } });
+  });
+
+  it.each([
+    ["wrong-type", "This isn't a pairing code. Open your air-gapped wallet, show its pairing code, then scan it here."],
+    ["invalid", "Gleam couldn't read the QR code. Hold your wallet steady and try again."],
+  ] as const)("explains a %s scan error without naming Keystone", async (error, text) => {
+    renderView({ runtime: runtimeOf(vi.fn()), Scanner: scannerOf((p) => p.onError(error)), airgap: true });
+    fireEvent.click(screen.getByText("fake-scan"));
+    expect((await screen.findByRole("alert")).textContent).toBe(text);
+  });
+});

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { readSecurityPhrase, type HardwareWalletMethod, type RuntimePort, type WalletSummary } from "@gleam/core";
+import { readSecurityPhrase, type RuntimePort, type WalletSummary } from "@gleam/core";
+import type { ConnectTarget } from "../../../app-platform/types";
 import {
   downloadKeyfile,
   keyfileDownloadError,
@@ -48,7 +49,7 @@ type Step =
   | { kind: "import-phrase" }
   // `from` is the screen Back returns to.
   | { kind: "import-password"; jwk: unknown; from: "import" | "import-phrase" }
-  | { kind: "connect-device"; device: HardwareWalletMethod }
+  | { kind: "connect-device"; device: ConnectTarget }
   | { kind: "watch" }
   | { kind: "security-phrase"; wallet: WalletSummary }
   | { kind: "claim"; wallet: WalletSummary }
@@ -92,12 +93,13 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
   const t = useT();
   const { hardwareWallets, downloads, capabilities, ephemeralState } = usePlatform();
   const [step, setStep] = useState<Step>({ kind: "welcome" });
-  const connectDevice = (device: HardwareWalletMethod) => {
+  const connectDevice = (device: ConnectTarget) => {
     if (hardwareWallets.connectViews[device]) setStep({ kind: "connect-device", device });
     else void hardwareWallets.openConnectPage(device);
   };
   const connectKeystone = onConnectKeystone ?? (() => connectDevice("keystone"));
   const connectLedger = onConnectLedger ?? (() => connectDevice("ledger"));
+  const connectAirgap = () => connectDevice("airgap");
   const requestPermission = requestDownloadPermission ?? downloads.requestPermission;
   const addingWallet = mode === "add-wallet";
   const askVaultPassword = addingWallet && vaultHasPassword;
@@ -290,6 +292,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
             onImportPhrase={() => setStep({ kind: "import-phrase" })}
             onConnectKeystone={connectKeystone}
             onConnectLedger={connectLedger}
+            onConnectAirgap={connectAirgap}
             onWatch={() => setStep({ kind: "watch" })}
           />
         );
@@ -309,6 +312,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
           onImportPhrase={() => setStep({ kind: "import-phrase" })}
           onConnectKeystone={connectKeystone}
           onConnectLedger={connectLedger}
+          onConnectAirgap={connectAirgap}
           onWatch={() => setStep({ kind: "watch" })}
           restore={
             restoreAccount

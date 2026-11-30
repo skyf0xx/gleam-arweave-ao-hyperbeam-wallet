@@ -2,7 +2,6 @@ import {
   deriveAddress,
   capabilitiesFor,
   AUTO_LOCK_TIMEOUTS,
-  isHardwareWalletMethod,
   keyfileFilename,
   validateJWKShape,
   validatePassword,
@@ -42,7 +41,7 @@ import {
   saveDisplaySettings,
   saveThemeSettings,
 } from "./lifecycle-settings";
-import { addHardwareWallet, addWatchWallet, confirmWalletBackup, deleteWallet, renameWallet, switchWallet } from "./keyless-wallets";
+import { addHardwareWallet, addWatchWallet, confirmWalletBackup, deleteWallet, keylessAddressError, renameWallet, switchWallet } from "./keyless-wallets";
 import { loadActiveWalletId, saveWallets, toSummary } from "./wallet-records";
 import { hasVaultPassword, keylessWalletIds, loadSession, lockSession, saveSession } from "./wallet-session";
 import { POINTS_STORAGE_KEYS } from "./points";
@@ -339,12 +338,8 @@ export class WalletLifecycleHandler {
       // second row that would share one address across two wallet ids, which
       // would fork the activity log and token list the address is keyed by.
       const existing = wallets.find((wallet) => wallet.address === address);
-      if (existing && isHardwareWalletMethod(existing.method)) {
-        throw new Error(userErrorMessage("addressInGleamHardware", { name: existing.name }));
-      }
-      if (existing?.method === "watch") {
-        throw new Error(userErrorMessage("addressInGleamWatch", { name: existing.name }));
-      }
+      const keyless = existing ? await keylessAddressError(existing) : null;
+      if (keyless) throw keyless;
       if (existing) {
         await unlockNewWallet(this.storage, this.keySession, wallets, existing.id, shapeCheck.jwk, address, () =>
           this.storage.set(ACTIVE_WALLET_ID_KEY, existing.id),

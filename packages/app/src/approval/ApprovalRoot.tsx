@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { hostnameOf } from "../hostname";
 import { useT, type MessageKey } from "../i18n";
 import { LocalizedRoot } from "../i18n/LocalizedRoot";
-import type { ApprovalRequest, RuntimePort, SecurityPhrase, ThemeSettings, WalletState } from "@gleam/core";
+import type { ApprovalRequest, DeviceSigningRequest, RuntimePort, SecurityPhrase, ThemeSettings, WalletState } from "@gleam/core";
 import type { ApprovalShown, AttestationCheck } from "@gleam/messaging/src/protocol.ts";
 import { SecurityPhraseMark } from "@gleam/ui/src/components/security-phrase/index.ts";
 import { securityPhraseIconSvg } from "../security-phrase-icon";
@@ -33,6 +33,7 @@ import { CenteredMessage } from "./CenteredMessage";
 import { useApprovalTransferContext } from "../transfer-review/useApprovalTransferContext";
 import { INPUT_ARM_DELAY_MS, useInputArmed } from "./input-arming";
 import { InputArmedContext } from "./ArmingLabel";
+import { useIsAirgapWallet } from "../airgap-wallet";
 
 /**
  * The approval UI's top-level state machine, in a window or a sheet: loads the pending
@@ -283,7 +284,7 @@ function ApprovalRootContent({
         }
       />
     ) : (
-      <CenteredMessage text={t("approval.cantReachDevice", { device: DEVICE_NAMES[device.method] })} tone="warning" />
+      <CantReachDevice device={device} />
     );
   } else {
     const { runtime, request, assessment, wallet } = state;
@@ -404,5 +405,18 @@ function ApprovalRootContent({
         </div>
       </div>
     </AddressIdentityProvider>
+  );
+}
+
+/** Where this surface has no panel for the device, such as the extension's side panel without a camera. */
+function CantReachDevice({ device }: { device: DeviceSigningRequest }) {
+  const t = useT();
+  const airgap = useIsAirgapWallet(device);
+  if (airgap === undefined) return <></>;
+  return (
+    <CenteredMessage
+      text={airgap ? t("approval.cantReachAirgap") : t("approval.cantReachDevice", { device: DEVICE_NAMES[device.method] })}
+      tone="warning"
+    />
   );
 }

@@ -1,3 +1,5 @@
+import { sitePageUrl } from "@gleam/core";
+import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { OptionRow, OptionSection } from "@gleam/ui/src/primitives/option-list.tsx";
 import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
@@ -18,12 +20,14 @@ export interface ExistingWalletOptionsProps {
   onImportPhrase: () => void;
   onConnectKeystone: () => void;
   onConnectLedger: () => void;
+  /** Pairs a phone in Airgap mode, which speaks the Keystone QR protocol. */
+  onConnectAirgap: () => void;
   onWatch: () => void;
 }
 
-export function ExistingWalletOptions({ onImport, onImportPhrase, onConnectKeystone, onConnectLedger, onWatch }: ExistingWalletOptionsProps) {
+export function ExistingWalletOptions({ onImport, onImportPhrase, onConnectKeystone, onConnectLedger, onConnectAirgap, onWatch }: ExistingWalletOptionsProps) {
   const t = useT();
-  const { capabilities } = usePlatform();
+  const { capabilities, buildInfo } = usePlatform();
   const { ledger, keystone } = capabilities.hardwareWallets;
   return (
     <>
@@ -39,6 +43,19 @@ export function ExistingWalletOptions({ onImport, onImportPhrase, onConnectKeyst
             <OptionRow title="Keystone" description={t("onboarding.keystoneHint")} onClick={onConnectKeystone} />
           ) : null}
         </OptionSection>
+      ) : null}
+      {/* Not under the hardware heading: the phone isn't a hardware wallet. One row needs no heading. */}
+      {keystone ? (
+        <section className="flex flex-col items-start">
+          <OptionRow title={t("common.airgapWallet")} description={t("onboarding.airgapHint")} onClick={onConnectAirgap} />
+          <Button
+            variant="link"
+            size="bare"
+            onClick={() => window.open(sitePageUrl("airgap", buildInfo.version), "_blank", "noopener,noreferrer")}
+          >
+            {t("airgap.learnMore")}
+          </Button>
+        </section>
       ) : null}
     </>
   );

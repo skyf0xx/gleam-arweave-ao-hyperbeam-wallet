@@ -22,7 +22,7 @@ describe("AirgapPairView", () => {
     const onDone = vi.fn();
     render(<AirgapPairView wallet={wallet} signer={signer} onDone={onDone} />);
     expect(screen.getByTestId("pairing-qr").textContent).toBe("Pair Starlight:modulus");
-    expect(screen.getByText("Choose Paired signer")).toBeTruthy();
+    expect(screen.getByText("Choose Air-gapped wallet")).toBeTruthy();
     expect(screen.getByText("Scan to add Starlight")).toBeTruthy();
     expect(screen.getByText("You will need this device to sign all requests to Starlight")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));

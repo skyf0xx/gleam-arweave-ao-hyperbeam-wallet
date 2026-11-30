@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
 import { fakeAppPlatform, renderWithPlatform as render } from "../../../app-platform/testing";
-import type { BackupStatus, RuntimePort, WalletSummary } from "@gleam/core";
+import { airgapFingerprint, bytesToBase64Url, type BackupStatus, type RuntimePort, type WalletSummary } from "@gleam/core";
 import { cloudBackupOf, WalletDetailView } from "./WalletDetailView";
 
 afterEach(() => {
@@ -47,14 +47,42 @@ describe("WalletDetailView", () => {
     expect(screen.getByDisplayValue("Wallet One")).toBeTruthy();
   });
 
-  it("hides keyfile backup for a hardware wallet and labels its method", () => {
+  it("hides keyfile backup for a hardware wallet and labels its method", async () => {
     const keystone: WalletSummary = { ...WALLET, method: "keystone", device: { kind: "keystone", xfp: "1a2b3c4d" } };
     render(
       <WalletDetailView runtime={fakeRuntime()} wallet={keystone} onBack={vi.fn()} onRenamed={vi.fn()} onRemoved={vi.fn()} />,
     );
 
-    expect(screen.getByText(/Keystone/)).toBeTruthy();
+    expect(await screen.findByText(/Keystone/)).toBeTruthy();
     expect(screen.queryByText("Back up keyfile")).toBeNull();
+  });
+
+  it("labels an air-gapped wallet and removes it from a sheet", async () => {
+    const publicKey = bytesToBase64Url(new Uint8Array(512).fill(7));
+    const airgap: WalletSummary = {
+      ...WALLET,
+      name: "Starlight",
+      method: "keystone",
+      publicKey,
+      device: { kind: "keystone", xfp: await airgapFingerprint(publicKey) },
+    };
+    const send = vi.fn().mockResolvedValue(undefined);
+    const onRemoved = vi.fn();
+    render(
+      <WalletDetailView runtime={fakeRuntime({ send })} wallet={airgap} onBack={vi.fn()} onRenamed={vi.fn()} onRemoved={onRemoved} />,
+    );
+
+    expect(await screen.findByText("Air-gapped wallet · Signs with QR code")).toBeTruthy();
+    expect(screen.queryByText(/Keystone/)).toBeNull();
+    expect(screen.queryByText("Back up keyfile")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove air-gapped wallet" }));
+    expect(await screen.findByText("This browser will stop showing Starlight. Your key stays on your air-gapped wallet.")).toBeTruthy();
+    expect(screen.getByText("You can pair it again any time by scanning its pairing code.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove wallet" }));
+
+    await waitFor(() => expect(onRemoved).toHaveBeenCalled());
+    expect(send).toHaveBeenCalledWith({ type: "deleteWallet", payload: { walletId: airgap.id } });
   });
 
   it("hides keyfile backup for a watch wallet, labels it, and says removing it loses nothing", () => {

@@ -9,6 +9,7 @@ import { errorText } from "../../../i18n/errors";
 import { CopyButton } from "@gleam/ui/src/primitives/copy-button.tsx";
 import { useWalletState } from "../../activity";
 import { useSwitchWallet } from "./useSwitchWallet";
+import { useIsAirgapWallet } from "../../../airgap-wallet";
 
 // JWK is what nearly every wallet is, so only the other methods get a label.
 // The label sits inside the name's truncating span, so a narrow row cuts
@@ -143,7 +144,16 @@ function WalletSwitcherRow({ wallet, active, switching, onSwitch, onManage }: Wa
   const t = useT();
   const identity = useAddressIdentity();
   const avatarSvg = identity.avatarSvg(wallet.address);
-  const methodLabel = wallet.method === "watch" ? t("common.watchOnly") : WALLET_METHOD_LABEL[wallet.method];
+  const airgap = useIsAirgapWallet(wallet);
+  // Held back while the air-gapped check runs, so a phone isn't called a Keystone for a frame.
+  const methodLabel =
+    wallet.method === "watch"
+      ? t("common.watchOnly")
+      : wallet.method === "keystone" && airgap !== false
+        ? airgap
+          ? t("common.airgapWallet")
+          : null
+        : WALLET_METHOD_LABEL[wallet.method];
   const { copied, copy } = useCopy(wallet.address);
   const activeBadge = active ? (
     <span className="shrink-0 whitespace-pre">

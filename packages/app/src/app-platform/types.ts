@@ -121,14 +121,20 @@ export interface HardwareConnectViewProps {
 /** Pairs a device and adds its account, drawn inside one of the app's own screens. */
 export type HardwareConnectView = (props: HardwareConnectViewProps) => ReactElement;
 
+/**
+ * What a connect page pairs: a hardware wallet, or `airgap`, a phone in
+ * Airgap mode. The phone pairs through the Keystone flow with its own copy.
+ */
+export type ConnectTarget = HardwareWalletMethod | "airgap";
+
 export interface HardwareWalletsPort {
   /** Opens the page where the user connects a device, in a surface that can reach it. */
-  openConnectPage(device: HardwareWalletMethod): Promise<void>;
+  openConnectPage(target: ConnectTarget): Promise<void>;
   /**
    * Devices the app's own surface can reach, connected from a screen in the
    * app instead of through `openConnectPage`.
    */
-  connectViews: Partial<Record<HardwareWalletMethod, HardwareConnectView>>;
+  connectViews: Partial<Record<ConnectTarget, HardwareConnectView>>;
   /**
    * The panels that talk to a device while a request awaits it, or `null`
    * where the surface can't reach the camera or WebHID.

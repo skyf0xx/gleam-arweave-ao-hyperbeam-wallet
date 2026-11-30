@@ -14,7 +14,7 @@ import { createConnectivity } from "./adapters/connectivity";
 import { serveCloudFile } from "./adapters/cloud-file-channel";
 import { createAndroidGoogleDriveFile } from "./adapters/cloud-file-google";
 import { createICloudFile } from "./adapters/cloud-file-icloud";
-import { KeystoneConnect, KeystonePanel } from "./adapters/keystone";
+import { AirgapConnect, KeystoneConnect, KeystonePanel } from "./adapters/keystone";
 import { createQrScanner } from "./adapters/qr-scanner";
 import { createMobileQueryCache } from "./adapters/query-cache";
 import { createSecureScreen } from "./adapters/secure-screen";
@@ -153,7 +153,7 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
       openConnectPage: async () => {
         throw new Error("Ledger isn't available in the app.");
       },
-      connectViews: { keystone: KeystoneConnect },
+      connectViews: { keystone: KeystoneConnect, airgap: AirgapConnect },
       signPanels: { keystone: KeystonePanel },
     },
   };

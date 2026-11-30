@@ -24,6 +24,7 @@ export const USER_ERRORS = {
   unlockBeforeAddingWallet: "Unlock Gleam before adding a wallet.",
   addressInGleam: 'This address is already in Gleam as "{name}".',
   addressInGleamHardware: 'This address is already in Gleam as the hardware wallet "{name}".',
+  addressAdded: 'This address is already added as "{name}".',
   addressInGleamWatch: 'This address is already in Gleam as the watch-only wallet "{name}". Remove it, then import the keyfile.',
   invalidWatchAddress: "That isn't an Arweave address. An address is 43 letters, numbers, - and _.",
   enterValidAddress: "Enter a valid Arweave address.",

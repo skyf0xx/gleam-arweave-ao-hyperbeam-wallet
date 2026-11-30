@@ -1,11 +1,12 @@
-import type { HardwareWalletMethod, RuntimePort } from "@gleam/core";
+import type { RuntimePort } from "@gleam/core";
+import type { ConnectTarget } from "../../../app-platform/types";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { usePlatform } from "../../../app-platform/context";
 import { useT } from "../../../i18n";
 import { DEVICE_NAMES } from "../../../approval/device-panels";
 
 export interface ConnectDeviceProps {
-  device: HardwareWalletMethod;
+  device: ConnectTarget;
   runtime: RuntimePort;
   onBack: () => void;
   onConnected: () => void;
@@ -17,7 +18,10 @@ export function ConnectDevice({ device, runtime, onBack, onConnected }: ConnectD
   const View = usePlatform().hardwareWallets.connectViews[device];
   return (
     <div className="flex min-h-full flex-col">
-      <ScreenHeader title={t("onboarding.connectDevice", { device: DEVICE_NAMES[device] })} onBack={onBack} />
+      <ScreenHeader
+        title={device === "airgap" ? t("onboarding.addAirgapWallet") : t("onboarding.connectDevice", { device: DEVICE_NAMES[device] })}
+        onBack={onBack}
+      />
       <div className="flex flex-1 flex-col gap-5 px-6 phone:px-5 py-6">
         {View ? <View runtime={runtime} onConnected={onConnected} /> : null}
       </div>

@@ -16,6 +16,7 @@ export interface AddWalletStartProps {
   onImportPhrase: () => void;
   onConnectKeystone: () => void;
   onConnectLedger: () => void;
+  onConnectAirgap: () => void;
   onWatch: () => void;
 }
 

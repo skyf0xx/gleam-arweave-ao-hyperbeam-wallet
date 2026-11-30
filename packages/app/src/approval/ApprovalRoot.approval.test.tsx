@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { fakeAppPlatform, memoryQueryCache, renderWithPlatform as render } from "../app-platform/testing";
-import type { ApprovalRequest, RuntimePort, ThemeSettings, WalletState } from "@gleam/core";
+import { airgapFingerprint, bytesToBase64Url, type ApprovalRequest, type RuntimePort, type ThemeSettings, type WalletState } from "@gleam/core";
 import { ApprovalRoot } from "./ApprovalRoot";
 
 afterEach(() => {
@@ -375,6 +375,31 @@ describe("ApprovalRoot: a device request the surface can't reach", () => {
 
     expect(await screen.findByText("Gleam can't reach a Ledger from here.")).toBeTruthy();
     expect(screen.queryByText("keystone-panel")).toBeNull();
+  });
+  it("says an air-gapped wallet can't be reached from this window", async () => {
+    const publicKey = bytesToBase64Url(new Uint8Array(512).fill(7));
+    const request: ApprovalRequest = {
+      ...CONNECT_REQUEST,
+      device: {
+        method: "keystone",
+        device: { kind: "keystone", xfp: await airgapFingerprint(publicKey) },
+        address: "addr-1",
+        publicKey,
+        payloads: [],
+        summaries: [],
+        deadline: Date.now() + 60_000,
+      },
+    };
+    const send = vi.fn(async (message: { type: string }) => {
+      if (message.type === "getApproval") return request;
+      if (message.type === "getState") return UNLOCKED_STATE;
+      return null;
+    });
+    const noPanels = fakeAppPlatform({ hardwareWallets: { openConnectPage: vi.fn(), connectViews: {}, signPanels: null } });
+
+    render(<ApprovalRoot armDelayMs={0} requestId="req-1" runtime={fakeRuntime({ send: send as never })} />, noPanels);
+
+    expect(await screen.findByText("You can't connect an air-gapped wallet from this window.")).toBeTruthy();
   });
 });
 

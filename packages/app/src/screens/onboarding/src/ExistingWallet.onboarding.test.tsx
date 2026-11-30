@@ -9,7 +9,7 @@ afterEach(cleanup);
 const handlers = {
   onImport: vi.fn(),
   onImportPhrase: vi.fn(),
-  onConnectKeystone: vi.fn(), onConnectLedger: vi.fn(),
+  onConnectKeystone: vi.fn(), onConnectLedger: vi.fn(), onConnectAirgap: vi.fn(),
   onWatch: vi.fn(),
 };
 
@@ -45,6 +45,30 @@ describe.each(Object.entries(screens))("%s hardware wallets", (_name, Screen) =>
     expect(screen.queryByRole("region", { name: "Hardware wallet" })).toBeNull();
     expect(screen.queryByText("Hardware wallet")).toBeNull();
     expect(screen.getByRole("button", { name: /Keyfile/ })).toBeTruthy();
+  });
+});
+
+describe.each(Object.entries(screens))("%s air-gapped wallet", (_name, Screen) => {
+  it("offers an air-gapped wallet outside the hardware wallet section where Keystone pairing works", () => {
+    renderWithPlatform(<Screen />, fakeAppPlatform({ capabilities: { hardwareWallets: { ledger: true, keystone: true } } }));
+    const row = screen.getByRole("button", { name: "Air-gapped wallet" });
+    expect(row.textContent).toContain("Scan the QR code on your air-gapped wallet");
+    expect(within(screen.getByRole("region", { name: "Hardware wallet" })).queryByText("Air-gapped wallet")).toBeNull();
+    row.click();
+    expect(handlers.onConnectAirgap).toHaveBeenCalled();
+  });
+
+  it("links to the airgap guide", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderWithPlatform(<Screen />, fakeAppPlatform({ capabilities: { hardwareWallets: { keystone: true } } }));
+    screen.getByRole("button", { name: "Learn more" }).click();
+    expect(open.mock.calls[0]?.[0]).toMatch(/\/airgap/);
+    open.mockRestore();
+  });
+
+  it("is left out where Keystone pairing isn't available", () => {
+    renderWithPlatform(<Screen />, fakeAppPlatform({ capabilities: { hardwareWallets: { keystone: false } } }));
+    expect(screen.queryByRole("button", { name: "Air-gapped wallet" })).toBeNull();
   });
 });
 

@@ -2,6 +2,7 @@ import { defineMessages } from "../define";
 
 export const common = defineMessages({
   en: {
+    airgapWallet: "Air-gapped wallet",
     back: "Back",
     showPassword: "Show password",
     hidePassword: "Hide password",
@@ -59,6 +60,7 @@ export const common = defineMessages({
     chartRange: "Chart range",
   },
   es: {
+    airgapWallet: "Billetera air-gapped",
     back: "Atrás",
     showPassword: "Mostrar contraseña",
     hidePassword: "Ocultar contraseña",
@@ -116,6 +118,7 @@ export const common = defineMessages({
     chartRange: "Rango del gráfico",
   },
   id: {
+    airgapWallet: "Dompet air-gapped",
     back: "Kembali",
     showPassword: "Tampilkan kata sandi",
     hidePassword: "Sembunyikan kata sandi",
@@ -173,6 +176,7 @@ export const common = defineMessages({
     chartRange: "Rentang grafik",
   },
   "pt-BR": {
+    airgapWallet: "Carteira air-gapped",
     back: "Voltar",
     showPassword: "Mostrar senha",
     hidePassword: "Ocultar senha",
@@ -230,6 +234,7 @@ export const common = defineMessages({
     chartRange: "Período do gráfico",
   },
   vi: {
+    airgapWallet: "Ví air-gapped",
     back: "Quay lại",
     showPassword: "Hiện mật khẩu",
     hidePassword: "Ẩn mật khẩu",
@@ -287,6 +292,7 @@ export const common = defineMessages({
     chartRange: "Khoảng thời gian",
   },
   tr: {
+    airgapWallet: "Air-gapped cüzdan",
     back: "Geri",
     showPassword: "Parolayı göster",
     hidePassword: "Parolayı gizle",
@@ -344,6 +350,7 @@ export const common = defineMessages({
     chartRange: "Grafik aralığı",
   },
   ru: {
+    airgapWallet: "Изолированный кошелёк",
     back: "Назад",
     showPassword: "Показать пароль",
     hidePassword: "Скрыть пароль",
@@ -401,6 +408,7 @@ export const common = defineMessages({
     chartRange: "Период графика",
   },
   ja: {
+    airgapWallet: "エアギャップウォレット",
     back: "戻る",
     showPassword: "パスワードを表示",
     hidePassword: "パスワードを隠す",
@@ -458,6 +466,7 @@ export const common = defineMessages({
     chartRange: "チャートの期間",
   },
   ko: {
+    airgapWallet: "에어갭 지갑",
     back: "뒤로",
     showPassword: "비밀번호 표시",
     hidePassword: "비밀번호 숨기기",
@@ -515,6 +524,7 @@ export const common = defineMessages({
     chartRange: "차트 기간",
   },
   "zh-CN": {
+    airgapWallet: "气隙钱包",
     back: "返回",
     showPassword: "显示密码",
     hidePassword: "隐藏密码",
@@ -572,6 +582,7 @@ export const common = defineMessages({
     chartRange: "图表时间范围",
   },
   "zh-TW": {
+    airgapWallet: "氣隙錢包",
     back: "返回",
     showPassword: "顯示密碼",
     hidePassword: "隱藏密碼",

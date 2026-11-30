@@ -15,6 +15,7 @@ import {
 import type { DeviceSignPanel, DeviceSignPanelProps } from "@gleam/app/src/approval/device-panels.tsx";
 import { errorText } from "@gleam/app/src/i18n/errors.ts";
 import { t, useT, type MessageKey } from "@gleam/app/src/i18n/index.tsx";
+import { useIsAirgapWallet } from "@gleam/app/src/airgap-wallet.ts";
 
 interface PreparedRequest {
   requestId: string;
@@ -36,6 +37,38 @@ const SCAN_ERROR: Record<Exclude<ScanFailure, "camera-denied">, MessageKey> = {
   "wrong-request": "extension.scanWrongRequest",
   invalid: "extension.scanInvalid",
 };
+
+/**
+ * A phone in Airgap mode signs over the same QR protocol as a Keystone, so
+ * the panel is one flow in two sets of words.
+ */
+const COPY = {
+  keystone: {
+    show: "extension.scanWithKeystone",
+    scanButton: "extension.scanKeystoneSignature",
+    scan: "extension.confirmOnKeystone",
+    waiting: null,
+    back: "extension.showQrAgain",
+    request: "extension.signingRequest",
+    requestOf: "extension.signingRequestOf",
+    errors: SCAN_ERROR,
+  },
+  airgap: {
+    show: "extension.airgapScanToSign",
+    scanButton: "extension.scanSignature",
+    scan: "extension.airgapShowSignature",
+    waiting: "extension.waitingForSignature",
+    back: "common.back",
+    request: "extension.airgapSigningRequest",
+    requestOf: "extension.airgapSigningRequestOf",
+    errors: {
+      "camera-unavailable": "extension.cameraUnavailable",
+      "wrong-type": "extension.airgapScanWrongSignature",
+      "wrong-request": "extension.airgapScanWrongRequest",
+      invalid: "extension.airgapSignInvalid",
+    },
+  },
+} satisfies Record<string, Record<string, MessageKey | null | typeof SCAN_ERROR>>;
 
 /** Keeps the background's request open while the user works the device without a message per QR frame. */
 const ACTIVITY_THROTTLE_MS = 10_000;
@@ -78,6 +111,7 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
     const signatures = useRef<string[]>([]);
     const lastActivity = useRef(0);
 
+    const airgap = useIsAirgapWallet(wallet);
     const onErrorRef = useRef(onError);
     onErrorRef.current = onError;
 
@@ -86,7 +120,9 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
       if (failure) onErrorRef.current(failure);
     }, [failure]);
 
-    if (!prepared.ok) return <></>;
+    // Held back while the air-gapped check runs, so a phone isn't called a Keystone for a frame.
+    if (!prepared.ok || airgap === undefined) return <></>;
+    const copy = airgap ? COPY.airgap : COPY.keystone;
 
     const request = prepared.requests[index]!;
     const total = prepared.requests.length;
@@ -129,15 +165,15 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
 
         {step.kind === "show" ? (
           <>
-            <p className="text-center text-label leading-snug text-muted">{t("extension.scanWithKeystone")}</p>
+            <p className="text-center text-label leading-snug text-muted">{t(copy.show)}</p>
             <AnimatedQr
               key={index}
               encoder={request.encoder}
               onFrame={activity}
-              label={total > 1 ? t("extension.signingRequestOf", { index: index + 1 }) : t("extension.signingRequest")}
+              label={total > 1 ? t(copy.requestOf, { index: index + 1 }) : t(copy.request)}
             />
             <Button type="button" onClick={scanAgain}>
-              {t("extension.scanKeystoneSignature")}
+              {t(copy.scanButton)}
             </Button>
           </>
         ) : null}
@@ -145,7 +181,7 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
         {step.kind === "scan" ? (
           <>
             <p className="text-center text-label leading-snug text-muted">
-              {t("extension.confirmOnKeystone")}
+              {t(copy.scan)}
             </p>
             <Scanner
               key={step.attempt}
@@ -158,8 +194,9 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
               onError={(error) => setStep({ kind: "scan-error", error })}
             />
             <ScanProgress percent={step.percent} />
+            {copy.waiting && step.percent === 0 ? <p className="text-center text-caption text-muted">{t(copy.waiting)}</p> : null}
             <Button type="button" variant="secondary" onClick={() => setStep({ kind: "show" })}>
-              {t("extension.showQrAgain")}
+              {t(copy.back)}
             </Button>
           </>
         ) : null}
@@ -170,14 +207,14 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
               <CameraDeniedNotice help={cameraDeniedHelp} />
             ) : (
               <p role="alert" className="text-caption leading-snug text-warning">
-                {t(SCAN_ERROR[step.error])}
+                {t(copy.errors[step.error])}
               </p>
             )}
             <Button type="button" onClick={scanAgain}>
               {t("extension.scanAgain")}
             </Button>
             <Button type="button" variant="secondary" onClick={() => setStep({ kind: "show" })}>
-              {t("extension.showQrAgain")}
+              {t(copy.back)}
             </Button>
           </>
         ) : null}

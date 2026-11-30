@@ -1,6 +1,7 @@
 import {
   addressFromOwner,
   base64UrlToBytes,
+  isAirgapWallet,
   isHardwareWalletMethod,
   isValidArweaveAddress,
   isValidHardwareDevice,
@@ -24,6 +25,7 @@ const HARDWARE_METHOD_NAME: Record<HardwareWalletMethod, string> = {
   keystone: "Keystone",
   ledger: "Ledger",
 };
+const AIRGAP_WALLET_NAME = "Air-gapped wallet";
 
 /**
  * Adds a wallet whose key lives on a Keystone or Ledger. Only the public
@@ -60,9 +62,11 @@ export async function addHardwareWallet(
       );
     }
 
+    // A phone in Airgap mode pairs as a Keystone; only its name and wording differ.
+    const airgap = await isAirgapWallet(req);
     const wallets = await loadWallets(storage);
     if (hasVaultPassword(wallets) && (await loadSession(storage, keySession, wallets)) === null) {
-      throw new Error(userErrorMessage("unlockBeforeAddingHardware"));
+      throw new Error(userErrorMessage(airgap ? "unlockBeforeAddingWallet" : "unlockBeforeAddingHardware"));
     }
 
     const address = await addressFromOwner(req.publicKey);
@@ -71,9 +75,11 @@ export async function addHardwareWallet(
       throw new Error(userErrorMessage("addressInGleam", { name: existing.name }));
     }
 
-    const label = HARDWARE_METHOD_NAME[req.method];
-    const sameMethodCount = wallets.filter((wallet) => wallet.method === req.method).length;
-    const name = req.name?.trim() || `${label} ${sameMethodCount + 1}`;
+    const sameKind = await Promise.all(
+      wallets.map(async (wallet) => wallet.method === req.method && (await isAirgapWallet(wallet)) === airgap),
+    );
+    const label = airgap ? AIRGAP_WALLET_NAME : HARDWARE_METHOD_NAME[req.method];
+    const name = req.name?.trim() || `${label} ${sameKind.filter(Boolean).length + 1}`;
     const now = Date.now();
     const wallet: Wallet = {
       id: crypto.randomUUID(),
@@ -97,6 +103,17 @@ export async function addHardwareWallet(
 
     return toSummary(wallet);
   });
+}
+
+/**
+ * Why a keyfile can't be imported for an address a hardware or watch
+ * wallet already holds, or null when `existing` is a keyfile wallet.
+ */
+export async function keylessAddressError(existing: Wallet): Promise<Error | null> {
+  const { name } = existing;
+  if (existing.method === "watch") return new Error(userErrorMessage("addressInGleamWatch", { name }));
+  if (!isHardwareWalletMethod(existing.method)) return null;
+  return new Error(userErrorMessage((await isAirgapWallet(existing)) ? "addressAdded" : "addressInGleamHardware", { name }));
 }
 
 /**

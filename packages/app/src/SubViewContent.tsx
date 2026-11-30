@@ -161,6 +161,7 @@ export function SubViewContent({
         runtime={runtime}
         wallet={detailWallet}
         onBack={() => setSubView({ kind: "wallet-switcher" })}
+        sheetContainer={layoutRoot}
         onRenamed={() => void refresh(runtime)}
         onRemoved={() => {
           const remaining = wallets.filter((candidate) => candidate.id !== detailWallet.id);

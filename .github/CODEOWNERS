@@ -54,6 +54,7 @@
 /packages/app/src/screens/onboarding/src/Import.tsx                        @skyf0xx
 /packages/app/src/screens/onboarding/src/OnboardingView.tsx                @skyf0xx
 /packages/app/src/screens/wallet-detail/src/WalletDetailView.tsx           @skyf0xx
+/packages/app/src/screens/wallet-detail/src/RemoveAirgapSheet.tsx          @skyf0xx
 /apps/extension/src/adapters/downloads.ts                           @skyf0xx
 /packages/app/src/screens/onboarding/src/                           @skyf0xx
 /packages/app/src/screens/lock-settings/src/                        @skyf0xx

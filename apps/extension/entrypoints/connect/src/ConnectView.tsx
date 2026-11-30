@@ -11,25 +11,28 @@ export interface ConnectViewProps {
   Scanner?: KeystoneConnectViewProps["Scanner"];
   onClose?: () => void;
   autoCloseMs?: number;
+  /** Pairs a phone in Airgap mode instead of a Keystone. */
+  airgap?: boolean;
 }
 
-/** The Keystone connect page, in its own tab. */
-export function ConnectView({ runtime, Scanner, onClose = () => window.close(), autoCloseMs = 3000 }: ConnectViewProps) {
+/** The Keystone or air-gapped wallet connect page, in its own tab. */
+export function ConnectView({ runtime, Scanner, onClose = () => window.close(), autoCloseMs = 3000, airgap = false }: ConnectViewProps) {
   const t = useT();
   const [done, setDone] = useState(false);
 
   useAutoClose(done, onClose, autoCloseMs);
 
   return (
-    <ConnectShell title={t("extension.connectKeystoneTitle")}>
+    <ConnectShell title={airgap ? t("onboarding.addAirgapWallet") : t("extension.connectKeystoneTitle")}>
       {done ? (
-        <ConnectedNotice device="Keystone" onClose={onClose} />
+        <ConnectedNotice text={airgap ? t("extension.airgapConnected") : t("extension.deviceConnected", { device: "Keystone" })} onClose={onClose} />
       ) : (
         <KeystoneConnectView
           runtime={runtime}
           onConnected={() => setDone(true)}
           cameraDeniedHelp={cameraDeniedHelp}
-          errorText={backgroundErrorText}
+          // Its locked message already says what to do; the rewrite names the Keystone's Connect button.
+          {...(airgap ? { airgap } : { errorText: backgroundErrorText })}
           {...(Scanner ? { Scanner } : {})}
         />
       )}

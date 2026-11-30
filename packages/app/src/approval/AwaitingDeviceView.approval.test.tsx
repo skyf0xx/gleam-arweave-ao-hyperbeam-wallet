@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { addressText } from "@gleam/ui/src/components/wallet/MemorableAddress.testing.ts";
 import {
+  airgapFingerprint,
+  bytesToBase64Url,
   WALLET_APPROVAL_ORIGIN,
   type ApprovalRequest,
   type DeviceSigningRequest,
@@ -232,10 +234,17 @@ describe("AwaitingDeviceView", () => {
     expect(screen.getByText("3 bytes")).toBeTruthy();
   });
 
-  it("shows Gleam, not a hostname, for a send from the wallet itself", () => {
+  it("shows Gleam, not a hostname, for a send from the wallet itself", async () => {
     renderView({ origin: WALLET_APPROVAL_ORIGIN, device: { ...DEVICE, method: "keystone", device: { kind: "keystone", xfp: "1" } } });
     expect(screen.getByText("Gleam")).toBeTruthy();
-    expect(screen.getByText("Confirm on your Keystone")).toBeTruthy();
+    expect(await screen.findByText("Confirm on your Keystone")).toBeTruthy();
+  });
+
+  it("asks to confirm on an air-gapped wallet, never a Keystone, for a phone in Airgap mode", async () => {
+    const publicKey = bytesToBase64Url(new Uint8Array(512).fill(7));
+    renderView({ device: { ...DEVICE, method: "keystone", device: { kind: "keystone", xfp: await airgapFingerprint(publicKey) }, publicKey } });
+    expect(await screen.findByText("Confirm on your air-gapped wallet")).toBeTruthy();
+    expect(screen.queryByText(/Keystone/)).toBeNull();
   });
 
   it("submits the panel's signatures", async () => {
