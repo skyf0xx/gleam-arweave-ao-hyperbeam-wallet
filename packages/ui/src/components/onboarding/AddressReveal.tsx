@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { cn } from "../../primitives/cn";
 import { Button } from "../../primitives/button";
 import { useUiLabels } from "../../labels";
 
 /**
  * The "your wallet is ready" keyfile card. Backup is explicit and
- * skippable. The card never holds the key itself: the caller saves the
- * file and reports back `downloading`, `savedAs` or `downloadError`.
+ * skippable, but Continue stays hidden until the keyfile is saved or the
+ * user chooses to skip, so moving on is always a choice about the backup.
+ * The card never holds the key itself: the caller saves the file and
+ * reports back `downloading`, `savedAs` or `downloadError`.
  */
 export interface AddressRevealProps {
   onDownload: () => void;
@@ -15,7 +18,6 @@ export interface AddressRevealProps {
   /** The saved file's name, once the download has finished. */
   savedAs?: string | null;
   downloadError?: string | null;
-  onSkip: () => void;
   onContinue: () => void;
   /** Visible and accessible text; English unless the caller passes its own. */
   labels?: AddressRevealLabels;
@@ -38,13 +40,13 @@ export function AddressReveal({
   downloading = false,
   savedAs = null,
   downloadError = null,
-  onSkip,
   onContinue,
   labels: labelsProp,
   className,
 }: AddressRevealProps) {
   const contextLabels = useUiLabels();
   const labels = labelsProp ?? contextLabels.addressReveal;
+  const [skipped, setSkipped] = useState(false);
   return (
     <div className={cn("flex flex-col gap-5", className)}>
       <div className="flex flex-col gap-2">
@@ -75,22 +77,23 @@ export function AddressReveal({
         ) : null}
       </div>
 
-      <Button type="button" onClick={onContinue}>
-        {labels.continue}
-      </Button>
-      {!savedAs ? (
+      {savedAs || skipped ? (
+        <Button type="button" onClick={onContinue}>
+          {labels.continue}
+        </Button>
+      ) : (
         <div className="flex justify-center">
           <Button
             variant="link"
             size="bare"
             type="button"
-            onClick={onSkip}
+            onClick={() => setSkipped(true)}
             className="p-1 phone:flex phone:min-h-11 phone:items-center phone:px-4"
           >
             {labels.skip}
           </Button>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

@@ -11,7 +11,7 @@ export const terms = defineMessages({
     updatesTitle: "Keep Gleam up to date.",
     updatesBody: "Benefit from security fixes and improvements.",
     readTerms: "Read the full Terms of Use",
-    agree: "I've read and agree to the Terms of Use and Privacy Policy.",
+    agree: "I have read and agree to the Terms of Use and Privacy Policy.",
     continue: "Agree and continue",
   },
   es: {

@@ -66,10 +66,10 @@ export const DEFAULT_UI_LABELS: UiLabels = {
     copy: (address) => `Copy address ${address}`,
   },
   addressReveal: {
-    title: "Wallet keyfile",
+    title: "Download keyfile",
     savedAs: (name) => `Saved as ${name}`,
     saving: "Saving…",
-    format: "JSON · standard Arweave keyfile",
+    format: "Store it in a safe place",
     save: "Save keyfile",
     continue: "Continue to wallet",
     skip: "I'll back this up later",

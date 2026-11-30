@@ -83,22 +83,30 @@ describe("ui/onboarding: PasswordStrengthMeter", () => {
 });
 
 describe("ui/onboarding: AddressReveal", () => {
-  it("offers a download and a skip before the keyfile is saved", () => {
+  it("offers a download and a skip, but no Continue, before the keyfile is saved", () => {
     const onDownload = vi.fn();
-    const onSkip = vi.fn();
-    render(<AddressReveal onDownload={onDownload} onSkip={onSkip} onContinue={vi.fn()} />);
+    render(<AddressReveal onDownload={onDownload} onContinue={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Save keyfile" }));
     expect(onDownload).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByText("I'll back this up later"));
-    expect(onSkip).toHaveBeenCalledOnce();
+    expect(screen.getByText("I'll back this up later")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Continue to wallet" })).toBeNull();
   });
 
-  it("names the saved file and drops the skip link once saved", () => {
-    render(
-      <AddressReveal savedAs="jade-arweave-keyfile.json" onDownload={vi.fn()} onSkip={vi.fn()} onContinue={vi.fn()} />,
-    );
+  it("swaps the skip link for Continue when the user skips", () => {
+    const onContinue = vi.fn();
+    render(<AddressReveal onDownload={vi.fn()} onContinue={onContinue} />);
+    fireEvent.click(screen.getByText("I'll back this up later"));
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(screen.queryByText("I'll back this up later")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to wallet" }));
+    expect(onContinue).toHaveBeenCalledOnce();
+  });
+
+  it("names the saved file and shows Continue instead of the skip link once saved", () => {
+    render(<AddressReveal savedAs="jade-arweave-keyfile.json" onDownload={vi.fn()} onContinue={vi.fn()} />);
     expect(screen.getByText("Saved as jade-arweave-keyfile.json")).toBeTruthy();
     expect(screen.queryByText("I'll back this up later")).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue to wallet" })).toBeTruthy();
   });
 
   it("disables the download while saving and shows a failure", () => {
@@ -107,7 +115,6 @@ describe("ui/onboarding: AddressReveal", () => {
         downloading
         downloadError="The download failed."
         onDownload={vi.fn()}
-        onSkip={vi.fn()}
         onContinue={vi.fn()}
       />,
     );
