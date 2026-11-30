@@ -1,6 +1,8 @@
+import { useId, useState } from "react";
 import type { WalletSummary } from "@gleam/core";
 import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
+import { ChevronIcon } from "@gleam/ui/src/primitives/chevron-icon.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import type { AirgapSignerPort } from "../../../app-platform/types";
@@ -40,13 +42,45 @@ export function AirgapPairView({ wallet, signer, onDone }: AirgapPairViewProps) 
             </ol>
           </div>
         </div>
-        <ScreenFooter className="mt-10">
-          <p className="text-center text-label text-muted">{t("airgap.pairNeedDevice", { name: wallet.name })}</p>
+        <HowPairingWorks />
+        <ScreenFooter className="mt-4">
           <Button type="button" onClick={onDone}>
             {t("airgap.done")}
           </Button>
         </ScreenFooter>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Folded, so the steps stay the screen's one instruction. In the page rather
+ * than the footer: the phone pins the footer, and an open list there would
+ * cover the steps on a short screen.
+ */
+function HowPairingWorks() {
+  const t = useT();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-auto flex flex-col items-center gap-3 pt-10">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((value) => !value)}
+        className="flex items-center gap-1 text-label text-muted hover:text-foreground phone:min-h-11"
+      >
+        {t("airgap.pairHowTitle")}
+        <ChevronIcon open={open} />
+      </button>
+      {open ? (
+        <ol id={id} className="flex list-decimal flex-col gap-1.5 pl-5 text-label text-muted marker:text-faint">
+          <li>{t("airgap.pairHowRequests")}</li>
+          <li>{t("airgap.pairHowSign")}</li>
+          <li>{t("airgap.pairHowKeys")}</li>
+        </ol>
+      ) : null}
     </div>
   );
 }

@@ -24,7 +24,11 @@ describe("AirgapPairView", () => {
     expect(screen.getByTestId("pairing-qr").textContent).toBe("Pair Starlight:modulus");
     expect(screen.getByText("Choose Air-gapped wallet")).toBeTruthy();
     expect(screen.getByText("Scan to add Starlight")).toBeTruthy();
-    expect(screen.getByText("You will need this device to sign all requests to Starlight")).toBeTruthy();
+    expect(screen.queryByText("Your keys never leave this device.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How pairing works" }));
+    expect(screen.getByRole("button", { name: "How pairing works" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Your online device (e.g. browser) sends signing requests.")).toBeTruthy();
+    expect(screen.getByText("Your keys never leave this device.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onDone).toHaveBeenCalled();
   });
