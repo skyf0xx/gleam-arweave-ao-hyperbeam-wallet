@@ -47,9 +47,9 @@
   --color-foreground: #111111;
   /* The primary button's fill; in dark mode a step below the foreground so it is not the brightest thing on screen. */
   --color-primary-fill: #111111;
-  /* A disabled primary button. Light matches the old 50% fade. Dark is a quiet fill, since a faded light button reads as muddy grey. */
-  --color-primary-disabled: #888888;
-  --color-primary-disabled-text: #c4c4c4;
+  /* A disabled primary button. Light is the fill at 30% with white text, so it reads as waiting, not broken. Dark is a quiet fill, since a faded light button reads as muddy grey. */
+  --color-primary-disabled: #b8b8b8;
+  --color-primary-disabled-text: #ffffff;
   --color-muted: #737373;
   --color-faint: #a3a3a3;
 
