@@ -20,6 +20,8 @@ export interface DeviceSignPanelProps {
   /** A string, or a node when the message needs a link. */
   onError(message: ReactNode): void;
   onCancel(): void;
+  /** Whether the panel has the camera open for the device's answer, so the view can say what to do now. */
+  onScanning?(scanning: boolean): void;
 }
 
 export type DeviceSignPanel = (props: DeviceSignPanelProps) => ReactElement;

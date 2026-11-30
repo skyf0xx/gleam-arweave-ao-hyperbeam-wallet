@@ -108,7 +108,7 @@ export function SettingsHomeView({
           ) : null}
           <OptionRow
             title={t("settingsHome.appearance")}
-            value={display ? [display.currency, languageName].filter(Boolean).join(" · ") : undefined}
+            value={display ? [airgapped ? null : display.currency, languageName].filter(Boolean).join(" · ") : undefined}
             onClick={onOpenAppearance}
           />
           <OptionRow

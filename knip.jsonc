@@ -12,7 +12,7 @@
         "scripts/**/*.{ts,mjs}",
         // The sites are plain HTML pages; these are the scripts their <script> tags load.
         "apps/site/*.js",
-        "apps/site/{attest/attest,download/download,gleam/gleam,points/points,review-results/review-results,scan/scan}.js",
+        "apps/site/{airgap/airgap,attest/attest,download/download,gleam/gleam,points/points,review-results/review-results,scan/scan}.js",
         "apps/site/{invite/invite,invite/invite-launch,shared/pages,shared/program}.js",
         "apps/site-open/*.{js,mjs}"
       ],

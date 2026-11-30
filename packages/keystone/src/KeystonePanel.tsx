@@ -54,9 +54,10 @@ const COPY = {
     errors: SCAN_ERROR,
   },
   airgap: {
-    show: "extension.airgapScanToSign",
-    scanButton: "extension.scanSignature",
-    scan: "extension.airgapShowSignature",
+    show: null,
+    scanButton: "extension.airgapSignedOnPhone",
+    // The view's banner says what to do while the camera is open.
+    scan: null,
     waiting: "extension.waitingForSignature",
     back: "common.back",
     request: "extension.airgapSigningRequest",
@@ -103,7 +104,7 @@ export interface KeystonePanelOptions {
 }
 
 export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: KeystonePanelOptions): DeviceSignPanel {
-  return function KeystonePanel({ payloads, wallet, onSignatures, onActivity, onError }: DeviceSignPanelProps) {
+  return function KeystonePanel({ payloads, wallet, onSignatures, onActivity, onError, onScanning }: DeviceSignPanelProps) {
     const t = useT();
     const [prepared] = useState(() => prepare({ payloads, wallet }));
     const [index, setIndex] = useState(0);
@@ -119,6 +120,13 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
     useEffect(() => {
       if (failure) onErrorRef.current(failure);
     }, [failure]);
+
+    const onScanningRef = useRef(onScanning);
+    onScanningRef.current = onScanning;
+    const scanning = step.kind !== "show";
+    useEffect(() => {
+      onScanningRef.current?.(scanning);
+    }, [scanning]);
 
     // Held back while the air-gapped check runs, so a phone isn't called a Keystone for a frame.
     if (!prepared.ok || airgap === undefined) return <></>;
@@ -165,7 +173,7 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
 
         {step.kind === "show" ? (
           <>
-            <p className="text-center text-label leading-snug text-muted">{t(copy.show)}</p>
+            {copy.show ? <p className="text-center text-label leading-snug text-muted">{t(copy.show)}</p> : null}
             <AnimatedQr
               key={index}
               encoder={request.encoder}
@@ -180,9 +188,7 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
 
         {step.kind === "scan" ? (
           <>
-            <p className="text-center text-label leading-snug text-muted">
-              {t(copy.scan)}
-            </p>
+            {copy.scan ? <p className="text-center text-label leading-snug text-muted">{t(copy.scan)}</p> : null}
             <Scanner
               key={step.attempt}
               expectedType={KEYSTONE_SIGNATURE_UR_TYPE}

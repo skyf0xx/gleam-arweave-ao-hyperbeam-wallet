@@ -3,6 +3,29 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.0.0 (2026-12-01)
+
+### Added
+
+- Airgap mode on iOS and Android. Keep a phone offline and use it to sign for Gleam in your browser by scanning QR codes.
+- In the browser, add a phone in Airgap mode from Add wallet, under Use hardware. Gleam walks you through each signature step by step.
+- The token info tab shows a token's total supply and description.
+- Gleam asks you to agree to the Terms of Use once on each device.
+
+### Changed
+
+- The amount field groups digits as you type.
+- Onboarding has shorter copy and clearer choices for bringing in a wallet you already have.
+
+### Fixed
+
+- Typing "." as the decimal point now works in languages that use "." to group digits.
+- Gleam no longer saves a backup too large to restore.
+
+### Security
+
+- Security fixes.
+
 ## v1.56.2 (2026-11-28)
 
 ### Fixed

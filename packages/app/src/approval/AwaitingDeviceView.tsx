@@ -75,6 +75,7 @@ export function AwaitingDeviceView({
   const t = useT();
   const [attempt, setAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<ReactNode>();
   const activity = useRef(onActivity);
   activity.current = onActivity;
@@ -82,7 +83,11 @@ export function AwaitingDeviceView({
   // Held back while the air-gapped check runs, so a phone isn't called a Keystone for a frame.
   const banner =
     airgap === undefined ? null : (
-      <DeviceBanner text={airgap ? t("approval.confirmOnAirgap") : t("approval.confirmOnDevice", { device: DEVICE_NAMES[device.method] })} />
+      airgap ? (
+        <DeviceBanner text={t(scanning ? "approval.airgapShowSignature" : "approval.confirmOnAirgap")} dot={false} />
+      ) : (
+        <DeviceBanner text={t("approval.confirmOnDevice", { device: DEVICE_NAMES[device.method] })} />
+      )
     );
   const transfer = transferRequestFromDevice(device.summaries, token, collectible);
 
@@ -105,6 +110,7 @@ export function AwaitingDeviceView({
 
   const retry = () => {
     setError(undefined);
+    setScanning(false);
     setAttempt((current) => current + 1);
   };
 
@@ -125,6 +131,7 @@ export function AwaitingDeviceView({
       onActivity={reportActivity}
       onError={setError}
       onCancel={onCancel}
+      onScanning={setScanning}
     />
   );
 

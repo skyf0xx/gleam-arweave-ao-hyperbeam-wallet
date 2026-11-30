@@ -14,8 +14,10 @@ const handlers = {
 };
 
 const screens = {
-  ExistingWallet: () => <ExistingWallet onBack={vi.fn()} {...handlers} />,
-  AddWalletStart: () => <AddWalletStart onBack={vi.fn()} onCreate={vi.fn()} {...handlers} />,
+  ExistingWallet: ({ airgapped }: { airgapped?: boolean }) => <ExistingWallet onBack={vi.fn()} airgapped={airgapped} {...handlers} />,
+  AddWalletStart: ({ airgapped }: { airgapped?: boolean }) => (
+    <AddWalletStart onBack={vi.fn()} onCreate={vi.fn()} airgapped={airgapped} {...handlers} />
+  ),
 };
 
 describe.each(Object.entries(screens))("%s hardware wallets", (_name, Screen) => {
@@ -42,28 +44,20 @@ describe.each(Object.entries(screens))("%s hardware wallets", (_name, Screen) =>
       <Screen />,
       fakeAppPlatform({ capabilities: { hardwareWallets: { ledger: false, keystone: false } } }),
     );
-    expect(screen.queryByRole("region", { name: "Hardware wallet" })).toBeNull();
-    expect(screen.queryByText("Hardware wallet")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Use hardware" })).toBeNull();
+    expect(screen.queryByText("Use hardware")).toBeNull();
     expect(screen.getByRole("button", { name: /Keyfile/ })).toBeTruthy();
   });
 });
 
 describe.each(Object.entries(screens))("%s air-gapped wallet", (_name, Screen) => {
-  it("offers an air-gapped wallet outside the hardware wallet section where Keystone pairing works", () => {
+  it("offers an air-gapped wallet beside Keystone, as hardware that signs", () => {
     renderWithPlatform(<Screen />, fakeAppPlatform({ capabilities: { hardwareWallets: { ledger: true, keystone: true } } }));
-    const row = screen.getByRole("button", { name: "Air-gapped wallet" });
+    const section = screen.getByRole("region", { name: "Use hardware" });
+    const row = within(section).getByRole("button", { name: "Air-gapped wallet" });
     expect(row.textContent).toContain("Scan the QR code on your air-gapped wallet");
-    expect(within(screen.getByRole("region", { name: "Hardware wallet" })).queryByText("Air-gapped wallet")).toBeNull();
     row.click();
     expect(handlers.onConnectAirgap).toHaveBeenCalled();
-  });
-
-  it("links to the airgap guide", () => {
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
-    renderWithPlatform(<Screen />, fakeAppPlatform({ capabilities: { hardwareWallets: { keystone: true } } }));
-    screen.getByRole("button", { name: "Learn more" }).click();
-    expect(open.mock.calls[0]?.[0]).toMatch(/\/airgap/);
-    open.mockRestore();
   });
 
   it("is left out where Keystone pairing isn't available", () => {
@@ -86,15 +80,32 @@ describe.each(Object.entries(screens))("%s recovery phrase", (_name, Screen) => 
 });
 
 describe.each(Object.entries(screens))("%s grouping", (_name, Screen) => {
-  it("puts everything from another wallet under one heading", () => {
-    renderWithPlatform(<Screen />, fakeAppPlatform());
-    const section = screen.getByRole("region", { name: "From another wallet" });
-    const rows = within(section).getAllByRole("button").map((button) => button.textContent ?? "");
-    expect(rows).toHaveLength(3);
-    expect(rows[0]).toMatch(/Recovery phrase/);
-    expect(rows[1]).toMatch(/Keyfile/);
-    expect(rows[2]).toMatch(/Watch an address/);
-    expect(screen.queryByText("From a file")).toBeNull();
-    expect(screen.queryByText("Address only")).toBeNull();
+  it("groups the options by where the key ends up", () => {
+    renderWithPlatform(<Screen />, fakeAppPlatform({ capabilities: { hardwareWallets: { ledger: true, keystone: true } } }));
+    const rowsIn = (name: string) =>
+      within(screen.getByRole("region", { name })).getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(rowsIn("Import a key")).toEqual([expect.stringMatching(/Recovery phrase/), expect.stringMatching(/Keyfile/)]);
+    expect(rowsIn("Use hardware")).toEqual([
+      expect.stringMatching(/Ledger/),
+      expect.stringMatching(/Keystone/),
+      expect.stringMatching(/Air-gapped wallet/),
+    ]);
+  });
+
+  it("puts Watch an address last, under no heading", () => {
+    renderWithPlatform(<Screen />, fakeAppPlatform({ capabilities: { hardwareWallets: { ledger: true, keystone: true } } }));
+    const buttons = screen.getAllByRole("button");
+    const watch = buttons.at(-1)!;
+    expect(watch.textContent).toMatch(/Watch an address/);
+    expect(watch.closest("section")).toBeNull();
+    watch.click();
+    expect(handlers.onWatch).toHaveBeenCalled();
+  });
+
+  it("offers only key imports in Airgap mode", () => {
+    renderWithPlatform(<Screen airgapped />, fakeAppPlatform({ capabilities: { hardwareWallets: { ledger: true, keystone: true } } }));
+    expect(screen.queryByRole("region", { name: "Use hardware" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Watch an address/ })).toBeNull();
+    expect(screen.getByRole("region", { name: "Import a key" })).toBeTruthy();
   });
 });
