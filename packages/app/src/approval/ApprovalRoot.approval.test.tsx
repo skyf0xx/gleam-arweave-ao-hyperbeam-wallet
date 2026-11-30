@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
 import { fakeAppPlatform, memoryQueryCache, renderWithPlatform as render } from "../app-platform/testing";
 import { airgapFingerprint, bytesToBase64Url, type ApprovalRequest, type RuntimePort, type ThemeSettings, type WalletState } from "@gleam/core";
 import { ApprovalRoot } from "./ApprovalRoot";
@@ -475,6 +476,27 @@ describe("ApprovalRoot transfer review", () => {
     expect(screen.getByText("Main")).toBeTruthy();
     expect((await screen.findByText("Balance after")).nextElementSibling?.textContent).toBe("7 TOK");
     expect(screen.getByRole("button", { name: "Sign" }).className).not.toContain("bg-warning");
+  });
+
+  it("reads the balance after while the device reports offline", async () => {
+    const send = vi.fn(async (message: { type: string }) => {
+      if (message.type === "getApproval") return ITEM_TRANSFER_REQUEST;
+      if (message.type === "getState") return UNLOCKED_STATE;
+      if (message.type === "assessRecipient") return { firstTime: false, lookalikeOf: null };
+      if (message.type === "getBalance") return "0";
+      if (message.type === "getTokenBalances") {
+        return [{ address: "addr-1", processId: TOKEN, ticker: "TOK", denomination: 6, name: "Tok", quantity: "10000000" }];
+      }
+      if (message.type === "getPendingTransfers") return [];
+      throw new Error(`unexpected message ${message.type}`);
+    });
+    onlineManager.setOnline(false);
+    try {
+      render(<ApprovalRoot armDelayMs={0} requestId="req-item" runtime={fakeRuntime({ send: send as never })} />);
+      expect((await screen.findByText("Balance after")).nextElementSibling?.textContent).toBe("7 TOK");
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it("diffs the known address against the batch recipient flagged for it, not the first", async () => {
