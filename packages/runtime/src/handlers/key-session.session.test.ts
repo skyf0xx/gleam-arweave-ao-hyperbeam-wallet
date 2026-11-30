@@ -534,6 +534,17 @@ describe("key-session", () => {
   });
 
   describe("isSessionExpired", () => {
+    // The boundary cases sit on the exact millisecond, so a real clock that
+    // ticks between the test's Date.now() and the function's fails them.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     it("never expires when the timeout is 'never'", () => {
       expect(isSessionExpired(0, "never")).toBe(false);
     });
