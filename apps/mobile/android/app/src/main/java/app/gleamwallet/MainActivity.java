@@ -7,8 +7,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // The app's own plugin, which no package brings in; it has to be registered before the bridge starts.
+        // The app's own plugins, which no package brings in; they have to be registered before the bridge starts.
         registerPlugin(OverlayGuardPlugin.class);
+        registerPlugin(CameraPermissionPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
