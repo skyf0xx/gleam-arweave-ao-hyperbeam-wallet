@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithPlatform as render } from "../../../app-platform/testing";
-import type { RuntimePort, WalletState } from "@gleam/core";
+import { airgapFingerprint, bytesToBase64Url, type RuntimePort, type WalletState } from "@gleam/core";
 import { sortByName, WalletSwitcherView } from "./WalletSwitcherView";
 
 afterEach(() => {
@@ -52,6 +52,21 @@ describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
     await waitFor(() => expect(screen.getByText("Trading")).toBeTruthy());
     expect(screen.getAllByText(/Watch only/)).toHaveLength(1);
     expect(screen.getByText("Trading").closest("button")?.textContent).toContain("Watch only");
+  });
+
+  it("labels a phone in Airgap mode as an air-gapped wallet and a Keystone as Keystone", async () => {
+    const [first, second] = STATE.wallets;
+    const publicKey = bytesToBase64Url(new Uint8Array(512).fill(7));
+    const wallets = [
+      { ...first!, method: "keystone" as const, device: { kind: "keystone" as const, xfp: "f23f9fd2" }, publicKey },
+      { ...second!, method: "keystone" as const, device: { kind: "keystone" as const, xfp: await airgapFingerprint(publicKey) }, publicKey },
+    ];
+    const send = vi.fn().mockResolvedValue({ ...STATE, wallets });
+    render(<WalletSwitcherView runtime={fakeRuntime({ send })} onSwitched={vi.fn()} onBack={vi.fn()} onAddWallet={vi.fn()} onManage={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText("Trading").closest("button")?.textContent).toContain("Air-gapped wallet"));
+    await waitFor(() => expect(screen.getByText("Wallet One").closest("button")?.textContent).toContain("Keystone"));
+    expect(screen.getByText("Trading").closest("button")?.textContent).not.toContain("Keystone");
   });
 
   it("lists every wallet from getState and marks the active one", async () => {

@@ -201,6 +201,7 @@ packages/app/src/screens/settings-home/src/AppearanceView.tsx A screen outside t
 packages/app/src/screens/settings-home/src/SettingsHomeView.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/settings-home/src/AboutBuild.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/settings-home/src/useTheme.ts A screen outside the key, signing and approval paths.
+packages/app/src/airgap-wallet.ts Picks labels for an air-gapped wallet; signing and the device checks never read it.
 packages/app/src/screens/wallet-detail/index.tsx Route entry; mounts WalletDetailView, which is listed.
 packages/app/src/screens/terms/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/terms/src/TermsGate.tsx A screen outside the key, signing and approval paths.

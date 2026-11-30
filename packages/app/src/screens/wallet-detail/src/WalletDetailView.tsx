@@ -22,9 +22,12 @@ import { backupDriveName } from "../../backup/src/BackupView";
 import { CopyButton } from "@gleam/ui/src/primitives/copy-button.tsx";
 import { useBackupStatus } from "../../backup/src/useBackup";
 import { WALLET_STATE_QUERY_KEY } from "../../activity";
+import { useIsAirgapWallet } from "../../../airgap-wallet";
+import { RemoveAirgapSheet } from "./RemoveAirgapSheet";
 
 // JWK is what nearly every wallet is, so only the other methods get a label.
-const walletMethodLabel = (t: TFunction, method: WalletSummary["method"]): string | null => {
+// `airgap` is undefined while that check runs, so a phone isn't called a Keystone for a frame.
+const walletMethodLabel = (t: TFunction, method: WalletSummary["method"], airgap: boolean | undefined): string | null => {
   switch (method) {
     case "jwk":
       return null;
@@ -33,7 +36,7 @@ const walletMethodLabel = (t: TFunction, method: WalletSummary["method"]): strin
     case "ledger":
       return "Ledger";
     case "keystone":
-      return "Keystone";
+      return airgap === undefined ? null : airgap ? t("common.airgapWallet") : "Keystone";
     case "watch":
       return t("walletDetail.watchOnly");
   }
@@ -71,6 +74,8 @@ export interface WalletDetailViewProps {
   onRemoved: () => void;
   /** Asks for the optional `downloads` permission from the Download click. */
   requestDownloadPermission?: RequestDownloadsPermission;
+  /** Where the remove sheet for an air-gapped wallet mounts. */
+  sheetContainer?: HTMLElement | null;
 }
 
 type Step = "detail" | "export-password" | "remove-confirm";
@@ -82,6 +87,7 @@ export function WalletDetailView({
   onRenamed,
   onRemoved,
   requestDownloadPermission,
+  sheetContainer = null,
 }: WalletDetailViewProps) {
   const t = useT();
   const { downloads, capabilities } = usePlatform();
@@ -94,6 +100,8 @@ export function WalletDetailView({
   const [backupConfirmedAt, setBackupConfirmedAt] = useState(wallet.backupConfirmedAt);
   const [step, setStep] = useState<Step>("detail");
   const [savedAs, setSavedAs] = useState<string | null>(null);
+  const [removeSheetOpen, setRemoveSheetOpen] = useState(false);
+  const airgap = useIsAirgapWallet(wallet);
   const cloudProvider = capabilities.cloudBackup;
   const createdAt = wallet.createdAt;
   const backupQuery = useBackupStatus(runtime, Boolean(cloudProvider));
@@ -147,7 +155,7 @@ export function WalletDetailView({
 
   const hardware = isHardwareWalletMethod(wallet.method);
   const watchOnly = wallet.method === "watch";
-  const methodLabel = walletMethodLabel(t, wallet.method);
+  const methodLabel = walletMethodLabel(t, wallet.method, airgap);
 
   if (step === "remove-confirm") {
     return (
@@ -187,7 +195,11 @@ export function WalletDetailView({
           <AccountAvatar svgMarkup={avatarSvg} label={t("walletDetail.avatarOf", { name: wallet.name })} size={44} />
           {/* The name is edited in the field below, so this block shows only the address. */}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            {methodLabel ? <span className="text-label text-faint">{methodLabel}</span> : null}
+            {methodLabel ? (
+              <span className="text-label text-faint">
+                {airgap ? `${methodLabel} · ${t("walletDetail.signsWithQr")}` : methodLabel}
+              </span>
+            ) : null}
             <MemorableAddress address={wallet.address} emphasisPick={identity.emphasisPick} className="-ml-[0.35ch] phone:-ml-[0.25ch]" />
           </div>
           <CopyButton
@@ -253,13 +265,25 @@ export function WalletDetailView({
           variant="ghost"
           onClick={() => {
             removeMutation.reset();
-            setStep("remove-confirm");
+            if (airgap) setRemoveSheetOpen(true);
+            else setStep("remove-confirm");
           }}
           className="mt-auto text-warning hover:text-warning"
         >
-          {t("walletDetail.removeWallet")}
+          {airgap ? t("walletDetail.removeAirgap") : t("walletDetail.removeWallet")}
         </Button>
       </div>
+      <RemoveAirgapSheet
+        open={removeSheetOpen}
+        onOpenChange={(open) => {
+          if (!removeMutation.isPending) setRemoveSheetOpen(open);
+        }}
+        container={sheetContainer}
+        walletName={wallet.name}
+        removing={removeMutation.isPending || removeMutation.isSuccess}
+        error={removeMutation.isError ? errorText(removeMutation.error) : undefined}
+        onConfirm={() => removeMutation.mutate()}
+      />
     </div>
   );
 }

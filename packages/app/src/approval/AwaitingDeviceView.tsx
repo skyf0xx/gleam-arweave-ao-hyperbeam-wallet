@@ -12,6 +12,7 @@ import { UntrustedText } from "./UntrustedText";
 import { DeviceBanner, NameTargetReview, ReviewButtons, TransferReview } from "../transfer-review/TransferReview";
 import { requestTypeText, transferRequestFromDevice, type TransferContext } from "../transfer-review/model";
 import { Field } from "../transfer-review/FieldLabel";
+import { useIsAirgapWallet } from "../airgap-wallet";
 
 /**
  * Shown once the user has approved a hardware wallet's request: the
@@ -77,7 +78,12 @@ export function AwaitingDeviceView({
   const [error, setError] = useState<ReactNode>();
   const activity = useRef(onActivity);
   activity.current = onActivity;
-  const name = DEVICE_NAMES[device.method];
+  const airgap = useIsAirgapWallet(device);
+  // Held back while the air-gapped check runs, so a phone isn't called a Keystone for a frame.
+  const banner =
+    airgap === undefined ? null : (
+      <DeviceBanner text={airgap ? t("approval.confirmOnAirgap") : t("approval.confirmOnDevice", { device: DEVICE_NAMES[device.method] })} />
+    );
   const transfer = transferRequestFromDevice(device.summaries, token, collectible);
 
   const reportActivity = () => void activity.current().catch(() => {});
@@ -138,7 +144,7 @@ export function AwaitingDeviceView({
     return (
       <NameTargetReview
         header={<RequestHeader origin={origin} icon={siteIcon} requestType={t("collectibles.changeTarget")} />}
-        banner={<DeviceBanner text={t("approval.confirmOnDevice", { device: name })} />}
+        banner={banner}
         label={nameTarget.label}
         target={only.target}
         fee={only.fee}
@@ -155,7 +161,7 @@ export function AwaitingDeviceView({
     return (
       <TransferReview
         header={<RequestHeader origin={origin} icon={siteIcon} requestType={requestTypeText(origin, transfer, t)} />}
-        banner={<DeviceBanner text={t("approval.confirmOnDevice", { device: name })} />}
+        banner={banner}
         request={transfer}
         from={from ?? { name: null, address: device.address }}
         context={context}
@@ -172,7 +178,7 @@ export function AwaitingDeviceView({
       <RequestHeader origin={origin} icon={siteIcon} requestType={requestTypeOf(device.summaries, t)} />
 
       <div className="flex flex-col gap-5 px-6 pt-5 phone:px-5">
-        <DeviceBanner text={t("approval.confirmOnDevice", { device: name })} />
+        {banner}
 
         <Field label={t("approval.signingAs")}>
           <AddressValue address={device.address} />
