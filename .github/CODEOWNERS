@@ -90,6 +90,8 @@
 /apps/extension/src/hardware/ledger/                                @skyf0xx
 /apps/extension/entrypoints/connect/                                @skyf0xx
 /apps/mobile/src/adapters/keystone.tsx                              @skyf0xx
+/packages/runtime/src/handlers/airgap-sign.ts                        @skyf0xx
+/packages/core/src/airgap/                                           @skyf0xx
 /packages/core/src/ao/collectible-transfer.ts                              @skyf0xx
 /packages/core/src/ao/name-target.ts                                       @skyf0xx
 /packages/core/src/arweave/bundler.ts                                      @skyf0xx

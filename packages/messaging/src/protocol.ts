@@ -2,6 +2,8 @@ import type {
   ActiveSite,
   AirgapMode,
   AirgapModeChange,
+  AirgapSignRequest,
+  AirgapSignReview,
   ActivityPage,
   Announcement,
   ReviewMoment,
@@ -297,6 +299,11 @@ export interface ProtocolMap {
   setLockSettings(req: LockSettings): void;
   /** Turning it off rejects a password that doesn't open the vault. */
   setAirgapMode(req: AirgapModeChange): void;
+  /** Reads a scanned Airgap mode request and keeps it for `signAirgapRequest`. Rejects one this wallet can't sign. */
+  prepareAirgapRequest(req: AirgapSignRequest): AirgapSignReview;
+  /** Signs the kept request once. Returns its base64url signature. */
+  signAirgapRequest(req: { id: string }): { signature: string };
+  discardAirgapRequest(req: { id: string }): void;
   setThemePreference(req: ThemeSettings): void;
   setDisplaySettings(req: DisplaySettings): void;
   /** Rejects a phrase `readSecurityPhrase` doesn't accept. */

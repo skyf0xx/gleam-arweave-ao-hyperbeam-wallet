@@ -93,7 +93,7 @@ export type { SitePage } from "./site-links";
 export { TERMS_VERSION, PRIVACY_URL, isValidTermsAcceptance, termsUrl } from "./terms";
 export type { TermsAcceptance } from "./terms";
 export { COMMUNITY_HYPERBEAM_PEER_URLS, DEFAULT_BUNDLER_URL, DEFAULT_HYPERBEAM_PEER_URLS, L1_CANARY_PROCESS_ID, L1_TOKEN_NODE_URLS, POINTS_API_URL, bundlerUrlOf, explorerUrlFor, isValidNetworkSettings } from "./network";
-export type { AirgapMode, AirgapModeChange } from "./airgap";
+export type { AirgapMode, AirgapModeChange, AirgapSignRequest, AirgapSignReview, ScannedAirgapRequest } from "./airgap";
 export { isAirgapMode } from "./airgap";
 export type { ThemePreference, ThemeSettings } from "./theme";
 export { THEME_PREFERENCES, isThemeSettings } from "./theme";

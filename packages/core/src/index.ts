@@ -6,6 +6,7 @@ export * from "./vault/signing";
 export * from "./vault/signer";
 export type { ArweaveTransactionJson } from "./arweave/transaction";
 export { readDataItemFields } from "./arweave/data-item";
+export { airgapFingerprint } from "./airgap/fingerprint";
 export * from "./hardware/ledger/index";
 export * from "./vault/encryption";
 export * from "./vault/message-signing";
