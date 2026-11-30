@@ -19,6 +19,7 @@
     { "source": "/feedback.html", "destination": "/feedback/index.html" },
     { "source": "/privacy.html", "destination": "/privacy/index.html" },
     { "source": "/terms.html", "destination": "/terms/index.html" },
+    { "source": "/airgap.html", "destination": "/airgap/index.html" },
     { "source": "/security.html", "destination": "/security/index.html" },
     { "source": "/gleam.html", "destination": "/gleam/index.html" },
     { "source": "/invite.html", "destination": "/invite/index.html" },

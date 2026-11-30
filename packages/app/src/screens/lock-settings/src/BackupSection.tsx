@@ -6,7 +6,18 @@ import { useBackupStatus } from "../../backup/src/useBackup";
 import { backupDriveName, backupSummary } from "../../backup/src/BackupView";
 
 /** Security's Backup row: where the backup lives and how current it is. The Backup screen does the rest. */
-export function BackupSection({ runtime, provider, onOpen }: { runtime: RuntimePort; provider: BackupProvider; onOpen: () => void }) {
+/** `disabled` holds the row while Airgap mode pauses the backup. */
+export function BackupSection({
+  runtime,
+  provider,
+  onOpen,
+  disabled = false,
+}: {
+  runtime: RuntimePort;
+  provider: BackupProvider;
+  onOpen: () => void;
+  disabled?: boolean;
+}) {
   const t = useT();
   const statusQuery = useBackupStatus(runtime);
   const status: BackupStatus | null = statusQuery.data ?? (statusQuery.isError ? { provider, enabled: false, lastBackupAt: null, problem: null } : null);
@@ -23,11 +34,12 @@ export function BackupSection({ runtime, provider, onOpen }: { runtime: RuntimeP
         <IconRow
           icon={<CloudIcon />}
           title={backupDriveName(provider)}
-          description={current ? `${t("backup.lastBackup")} · ${summary}` : summary}
-          descriptionTone={status.problem ? "warning" : "muted"}
+          description={disabled ? t("airgap.disabled") : current ? `${t("backup.lastBackup")} · ${summary}` : summary}
+          descriptionTone={status.problem && !disabled ? "warning" : "muted"}
+          disabled={disabled}
           onClick={onOpen}
           trailing={
-            <span aria-hidden="true" className="gleam-chevron flex-shrink-0 text-faint">
+            disabled ? undefined : <span aria-hidden="true" className="gleam-chevron flex-shrink-0 text-faint">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                 <path d="m9 6 6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>

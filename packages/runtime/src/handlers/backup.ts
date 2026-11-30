@@ -45,6 +45,7 @@ import { dappError } from "../dapp-error";
 import { updateStored } from "../storage-update";
 import { BACKUP_KEY, BACKUP_STATE_KEY, WALLETS_KEY } from "../storage-keys";
 import { loadWallets } from "../stored-data";
+import { loadAirgapMode } from "./airgap";
 import { loadBackupKey, loadBackupState, updateBackupState, type BackupState, type StoredBackupKey } from "./backup-state";
 import type { KeySession } from "./key-session";
 
@@ -133,6 +134,7 @@ export class BackupHandler {
    */
   async setUp(req: { password: string }): Promise<BackupStatus> {
     const cloud = this.requireCloud();
+    if ((await loadAirgapMode(this.storage)).enabled) throw new Error(userErrorMessage("backupUnavailable"));
     await this.vault.checkVaultPassword(req);
     await this.inTurn(async () => {
       await this.signIn(cloud);
@@ -366,7 +368,8 @@ export class BackupHandler {
       const cloud = this.cloudFile;
       const stored = await loadBackupKey(this.storage);
       const state = await loadBackupState(this.storage);
-      if (!cloud || !stored || !state) return "off";
+      // Airgap mode pauses the backup, or the vault would upload the next time the phone is online.
+      if (!cloud || !stored || !state || (await loadAirgapMode(this.storage)).enabled) return "off";
 
       for (let attempt = 1; ; attempt += 1) {
         const startedAt = this.now();

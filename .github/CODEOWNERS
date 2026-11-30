@@ -24,6 +24,7 @@
 /packages/runtime/src/handlers/passkey.ts                                  @skyf0xx
 /packages/runtime/src/handlers/backup.ts                                   @skyf0xx
 /packages/runtime/src/handlers/backup-state.ts                             @skyf0xx
+/packages/runtime/src/handlers/airgap.ts                                   @skyf0xx
 /packages/runtime/src/backup-sync.ts                                       @skyf0xx
 /packages/runtime/src/stored-data.ts                                       @skyf0xx
 /packages/runtime/src/guards.ts                                            @skyf0xx
@@ -56,6 +57,7 @@
 /apps/extension/src/adapters/downloads.ts                           @skyf0xx
 /packages/app/src/screens/onboarding/src/                           @skyf0xx
 /packages/app/src/screens/lock-settings/src/                        @skyf0xx
+/packages/app/src/screens/airgap/                                   @skyf0xx
 /packages/app/src/screens/backup/src/                               @skyf0xx
 /packages/app/src/screens/unlock/                                        @skyf0xx
 /packages/core/src/models/wallet.ts                                        @skyf0xx

@@ -347,6 +347,8 @@ export const BACKGROUND_MESSAGES = {
   setNetworkSettings: EXTENSION,
   getLockSettings: EXTENSION,
   setLockSettings: EXTENSION,
+  getAirgapMode: EXTENSION,
+  setAirgapMode: EXTENSION,
   getThemePreference: EXTENSION,
   setThemePreference: EXTENSION,
   getDisplaySettings: EXTENSION,
