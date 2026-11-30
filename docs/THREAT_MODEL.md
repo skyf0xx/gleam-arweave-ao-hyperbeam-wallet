@@ -589,6 +589,27 @@ then list what to flag under *Still a finding if*.
     link can use up the seats. Codes move no funds and sign nothing.
 - **Gleam has not had an independent audit.**
 
+## Airgap mode
+
+The phone app signs offline. It reads requests from the extension's QR
+codes and answers with signature QRs in Keystone's Arweave format.
+
+- **Users keep the phone offline.** The app warns when the OS reports a
+  connection. The site's airgap guide lists the steps.
+- **The phone shows what it decodes from the bytes it signs.** Message
+  requests show as raw text.
+- **The extension checks signed bytes against the approved request**
+  (`packages/runtime/src/handlers/prepared-check.ts`).
+- **Backup sync stops.** Users move the key off the phone themselves.
+- **The app suggests a new account** for a key that has been online.
+- **Turning airgap mode off needs an unlock.**
+
+*Still a finding if* the phone signs bytes other than what it shows,
+backup sync runs in airgap mode, or the mode turns off without an unlock.
+
+*Out of scope:* a phone that goes online, and malware or physical access
+on it.
+
 ## Out of scope
 
 - Compromised operating systems or browsers, including rooted or
