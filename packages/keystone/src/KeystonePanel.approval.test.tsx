@@ -55,7 +55,7 @@ async function renderPanel(overrides: Partial<DeviceSignPanelProps> = {}) {
 }
 
 function scan(ur: UR) {
-  fireEvent.click(screen.getByRole("button", { name: "Scan Keystone's signature" }));
+  fireEvent.click(screen.getByRole("button", { name: "I've signed on my Keystone" }));
   expect(lastScanner?.expectedType).toBe("arweave-signature");
   act(() => lastScanner!.onComplete(ur));
 }
@@ -63,11 +63,10 @@ function scan(ur: UR) {
 describe("KeystonePanel", () => {
   it("shows the request QR, then scans the signature and returns it as base64url", async () => {
     const props = await renderPanel();
-    expect(screen.getByText("Scan this with your Keystone")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Signing request for Keystone" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Scan Keystone's signature" }));
-    expect(screen.getByText("Confirm on your Keystone, then scan the signature it shows.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "I've signed on my Keystone" }));
+    expect(screen.getByText("Waiting for signature")).toBeTruthy();
     act(() => lastScanner!.onComplete(signatureUr(9, IDS[0])));
 
     expect(props.onSignatures).toHaveBeenCalledWith([signatureOf(9).toString("base64url")]);
@@ -116,16 +115,16 @@ describe("KeystonePanel", () => {
 
   it("explains a denied camera", async () => {
     await renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: "Scan Keystone's signature" }));
+    fireEvent.click(screen.getByRole("button", { name: "I've signed on my Keystone" }));
     act(() => lastScanner!.onError("camera-denied"));
     expect(screen.getByRole("alert").textContent).toContain("Turn the camera on for Gleam.");
     fireEvent.click(screen.getByRole("button", { name: "Show the QR again" }));
-    expect(screen.getByText("Scan this with your Keystone")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Signing request for Keystone" })).toBeTruthy();
   });
 
   it("reports scan progress as device activity", async () => {
     const props = await renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: "Scan Keystone's signature" }));
+    fireEvent.click(screen.getByRole("button", { name: "I've signed on my Keystone" }));
     act(() => lastScanner!.onProgress?.(40, { received: 2, total: 5 }));
     expect(props.onActivity).toHaveBeenCalled();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("40");

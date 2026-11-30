@@ -85,6 +85,9 @@ export function AwaitingDeviceView({
     airgap === undefined ? null : (
       airgap ? (
         <DeviceBanner text={t(scanning ? "approval.airgapShowSignature" : "approval.confirmOnAirgap")} dot={false} />
+      ) : device.method === "keystone" ? (
+        // A QR device has no live link for the dot to show, and its steps change what to do.
+        <DeviceBanner text={t(scanning ? "approval.keystoneShowSignature" : "extension.scanWithKeystone")} dot={false} />
       ) : (
         <DeviceBanner text={t("approval.confirmOnDevice", { device: DEVICE_NAMES[device.method] })} />
       )
