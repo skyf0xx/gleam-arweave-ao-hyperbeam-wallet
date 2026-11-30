@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addressFromOwner, airgapFingerprint, bytesToBase64Url, type JWKInterface, type StoragePort, type Wallet } from "@gleam/core";
 import { Keyring } from "@gleam/core/signer";
 import { WalletLifecycleHandler } from "./wallet-lifecycle";
-import { createKeySession, HardwareWalletSigningError } from "./key-session";
+import { createKeySession, HARDWARE_KEY_LOOKUP } from "./key-session";
 
 /**
  * One store for every key, as the storage adapter routes `local:` and
@@ -378,7 +378,6 @@ describe("WalletLifecycleHandler: hardware wallets have no key", () => {
 
   it("the signing-key lookup throws the hardware error, not 'locked'", async () => {
     const keystone = await addKeystone();
-    await expect(getSigner(keystone.id)).rejects.toBeInstanceOf(HardwareWalletSigningError);
-    await expect(getSigner(keystone.id)).rejects.toThrow(/signs on its device/);
+    await expect(getSigner(keystone.id)).rejects.toThrow(HARDWARE_KEY_LOOKUP);
   });
 });
