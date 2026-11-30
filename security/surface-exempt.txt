@@ -62,6 +62,7 @@ packages/core/src/arweave/gateway.ts Balance, gateway and metadata reads: a bug 
 packages/core/src/arweave/token-metadata.ts Balance, gateway and metadata reads: a bug shows a wrong number, it doesn't sign.
 packages/core/src/index.ts A barrel: re-exports only.
 packages/core/src/models/activity.ts A data shape or display helper; the code that acts on it is listed.
+packages/core/src/models/airgap.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/announcement.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/balance.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/collectible.ts A data shape or display helper; the code that acts on it is listed.

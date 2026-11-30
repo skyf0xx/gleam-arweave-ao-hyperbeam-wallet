@@ -4,7 +4,7 @@ import { Keyring } from "@gleam/core/signer";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { InMemoryCloudAccount, InMemoryCloudFile, InMemoryStorage, InMemoryTimer } from "../../testing";
 import { registerBackupSync } from "../backup-sync";
-import { BACKUP_KEY, BACKUP_STATE_KEY, CONTACTS_KEY, WALLETS_KEY } from "../storage-keys";
+import { AIRGAP_MODE_KEY, BACKUP_KEY, BACKUP_STATE_KEY, CONTACTS_KEY, WALLETS_KEY } from "../storage-keys";
 import { BackupHandler, PULL_EVERY_MS } from "./backup";
 import { ContactsHandler } from "./contacts";
 import { createKeySession, type KeySession } from "./key-session";
@@ -260,6 +260,32 @@ describe("BackupHandler: keeping up to date", () => {
     expect(scheduled).toHaveLength(1);
     scheduled[0]!();
     await expect.poll(() => target.cloud.account.writes).toBe(2);
+  });
+});
+
+describe("BackupHandler: airgap mode", () => {
+  it("stops writing while the mode is on, and catches up once it is off", async () => {
+    const target = await backedUp();
+    await target.storage.set(AIRGAP_MODE_KEY, { enabled: true });
+    await target.lifecycle.renameWallet({ walletId: walletsOf(target)[0]!.id, name: "Renamed" });
+    await target.backup.markChanged();
+    await target.backup.sync({ pull: true });
+    await expect(target.backup.syncNow()).rejects.toThrow(userErrorMessage("backupUnavailable"));
+    expect(target.cloud.account.writes).toBe(1);
+
+    await target.storage.set(AIRGAP_MODE_KEY, { enabled: false });
+    await target.backup.sync();
+    expect(target.cloud.account.writes).toBe(2);
+  });
+
+  it("refuses to set up before signing in", async () => {
+    const account = new InMemoryCloudAccount();
+    account.signedIn = false;
+    const target = await unlocked(account);
+    await target.storage.set(AIRGAP_MODE_KEY, { enabled: true });
+    await expect(target.backup.setUp({ password: PASSWORD })).rejects.toThrow(userErrorMessage("backupUnavailable"));
+    expect(account.signedIn).toBe(false);
+    expect(account.file).toBeNull();
   });
 });
 

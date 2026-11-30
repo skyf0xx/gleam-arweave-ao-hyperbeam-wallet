@@ -1,5 +1,7 @@
 import type {
   ActiveSite,
+  AirgapMode,
+  AirgapModeChange,
   ActivityPage,
   Announcement,
   ReviewMoment,
@@ -207,6 +209,7 @@ export interface ProtocolMap {
    */
   getTokenPriceHistory(req: { processId: string | null; range: PortfolioHistoryRange; currency: DisplayCurrency }): TokenPriceHistory;
   getLockSettings(): LockSettings;
+  getAirgapMode(): AirgapMode;
   getNetworkSettings(): NetworkSettings;
   /**
    * Wallet-owner-only local UI setting, same tier as `getLockSettings`/
@@ -292,6 +295,8 @@ export interface ProtocolMap {
   // settings
   setNetworkSettings(req: NetworkSettings): void;
   setLockSettings(req: LockSettings): void;
+  /** Turning it off rejects a password that doesn't open the vault. */
+  setAirgapMode(req: AirgapModeChange): void;
   setThemePreference(req: ThemeSettings): void;
   setDisplaySettings(req: DisplaySettings): void;
   /** Rejects a phrase `readSecurityPhrase` doesn't accept. */
