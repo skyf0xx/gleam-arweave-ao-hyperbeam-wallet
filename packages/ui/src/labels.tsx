@@ -96,7 +96,7 @@ export const DEFAULT_UI_LABELS: UiLabels = {
   watchOnly: "Watch only",
   send: "Send",
   receive: "Receive",
-  securityPhrasePicker: { word: "Word", suggestAnother: "Suggest another" },
+  securityPhrasePicker: { word: "Phrase", suggestAnother: "Suggest another" },
   chart: {
     showAllWallets: "Show all wallets",
     showThisWallet: "Show this wallet",

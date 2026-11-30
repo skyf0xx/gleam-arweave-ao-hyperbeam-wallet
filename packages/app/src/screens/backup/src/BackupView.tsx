@@ -159,7 +159,7 @@ export function BackupView({ runtime, onBack }: BackupViewProps) {
           <>
             <div className="flex items-center gap-2.5 py-3.5">
               <span className="flex-1 text-label font-semibold text-foreground">{t("backup.lastBackup")}</span>
-              <span className={status.problem ? "text-label font-semibold text-warning" : "text-label text-muted"}>
+              <span className={status.problem ? "text-label text-warning" : "text-label text-muted"}>
                 {backupSummary(t, status)}
               </span>
             </div>

@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import type { RuntimePort } from "@gleam/core";
 import { PasswordField } from "@gleam/ui/src/components/onboarding/index.ts";
 import { SkeletonRow } from "@gleam/ui/src/components/wallet/index.ts";
-import { IconRow, SettingsSectionTitle } from "@gleam/ui/src/primitives/setting-rows.tsx";
+import { ToggleRow } from "@gleam/ui/src/primitives/setting-rows.tsx";
 import type { BiometricAvailability, BiometricUnlockPort } from "../../../app-platform/types";
 import { BiometricError, biometryLabel, biometryTitle } from "../../../biometrics/biometrics";
-import { BiometricIcon, Spinner } from "../../unlock/src/UnlockScreen";
+import { Spinner } from "../../unlock/src/UnlockScreen";
 import { useT, type MessageKey } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
 import { ButtonPair } from "@gleam/ui/src/primitives/button-pair.tsx";
@@ -104,32 +104,38 @@ export function BiometricSection({ runtime, biometrics }: { runtime: RuntimePort
 
   const busy = state.kind === "ready" && state.phase !== "idle";
 
+  const cancelSetUp = () => {
+    if (state.kind !== "ready") return;
+    setPassword("");
+    setState({ ...state, setUp: false, passwordError: undefined, notice: undefined });
+  };
+
   return (
-    <div className="pb-10 phone:pb-8">
-      <SettingsSectionTitle>
-        {title}
-      </SettingsSectionTitle>
+    <div>
       {state.kind === "loading" ? (
         <SkeletonRow />
-      ) : state.enrolled ? (
-        <IconRow
-          icon={<BiometricIcon />}
-          title={t("lockSettings.bioOn", { label })}
-          description={state.availability.available ? t("lockSettings.bioPasswordStillWorks") : t("lockSettings.bioCantCheck")}
-          trailing={
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleRemove()}
-              className="rounded-md px-2 py-1 text-label font-medium text-muted hover:bg-hover hover:text-foreground disabled:opacity-60"
-            >
-              {state.phase === "removing" ? t("lockSettings.turningOff") : t("lockSettings.turnOff")}
-            </button>
+      ) : (
+        <ToggleRow
+          title={t("lockSettings.bioUnlockWith", { label })}
+          description={
+            state.enrolled
+              ? state.availability.available
+                ? t("lockSettings.bioPasswordStillWorks")
+                : t("lockSettings.bioCantCheck")
+              : state.availability.available
+                ? t("lockSettings.bioUseInstead", { label })
+                : t(UNAVAILABLE_KEYS[state.availability.reason])
           }
+          checked={state.enrolled}
+          disabled={busy || (!state.enrolled && !state.availability.available)}
+          onToggle={() => {
+            if (state.enrolled) void handleRemove();
+            else if (state.setUp) cancelSetUp();
+            else setState({ ...state, setUp: true, notice: undefined });
+          }}
         />
-      ) : !state.availability.available ? (
-        <p className="py-3.5 text-caption text-muted">{t(UNAVAILABLE_KEYS[state.availability.reason])}</p>
-      ) : state.setUp ? (
+      )}
+      {state.kind === "ready" && state.setUp && !state.enrolled ? (
         <form
           className="flex flex-col gap-4 pt-4"
           onSubmit={(event) => {
@@ -149,10 +155,7 @@ export function BiometricSection({ runtime, biometrics }: { runtime: RuntimePort
           />
           <ButtonPair
             cancelLabel={t("lockSettings.cancel")}
-            onCancel={() => {
-              setPassword("");
-              setState({ ...state, setUp: false, passwordError: undefined, notice: undefined });
-            }}
+            onCancel={cancelSetUp}
             cancelDisabled={busy}
             confirmType="submit"
             confirmDisabled={busy || password.length === 0}
@@ -173,14 +176,7 @@ export function BiometricSection({ runtime, biometrics }: { runtime: RuntimePort
             }
           />
         </form>
-      ) : (
-        <IconRow
-          icon={<BiometricIcon />}
-          title={t("lockSettings.bioUnlockWith", { label })}
-          description={t("lockSettings.bioUseInstead", { label })}
-          onClick={() => setState({ ...state, setUp: true, notice: undefined })}
-        />
-      )}
+      ) : null}
       {state.kind === "ready" && state.notice ? (
         <p
           role={state.notice.tone === "error" ? "alert" : "status"}

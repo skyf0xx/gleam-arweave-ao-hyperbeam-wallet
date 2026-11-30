@@ -21,7 +21,7 @@ export function AppearanceView({ runtime, onBack, onOpenDisplayCurrency, onOpenL
   return (
     <div className="flex min-h-full flex-col">
       <ScreenHeader title={t("settingsHome.appearance")} onBack={onBack} />
-      <div className="flex flex-col px-6 pb-6 pt-6 phone:px-5 phone:pt-4">
+      <div className="flex flex-col px-6 pb-6 pt-4 phone:px-5">
         <OptionRow title={t("settingsHome.currencyTitle")} value={display?.currency} onClick={onOpenDisplayCurrency} />
         <OptionRow
           title={t("language.title")}

@@ -42,16 +42,19 @@ function submitPassword(password: string) {
   fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
 }
 
+const bioSwitch = (name = "Unlock with Face ID") => screen.findByRole("menuitemcheckbox", { name });
+const isOn = async () => (await bioSwitch()).getAttribute("aria-checked") === "true";
+
 describe("LockSettingsView biometric section", () => {
   it("checks the password, then stores it behind Face ID", async () => {
     const runtime = runtimeWith();
     const biometrics = biometricPort();
     renderSettings(runtime, biometrics);
 
-    fireEvent.click(await screen.findByRole("button", { name: /Unlock with Face ID/ }));
+    fireEvent.click(await bioSwitch());
     submitPassword("correct horse");
 
-    expect(await screen.findByText("Unlock with Face ID is on")).toBeTruthy();
+    await waitFor(async () => expect(await isOn()).toBe(true));
     expect(runtime.send).toHaveBeenCalledWith({ type: "checkVaultPassword", payload: { password: "correct horse" } });
     expect(biometrics.enrol).toHaveBeenCalledExactlyOnceWith("correct horse");
   });
@@ -65,7 +68,7 @@ describe("LockSettingsView biometric section", () => {
       biometrics,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: /Unlock with Face ID/ }));
+    fireEvent.click(await bioSwitch());
     submitPassword("typo");
 
     expect(await screen.findByText(/That password didn't work/)).toBeTruthy();
@@ -80,21 +83,22 @@ describe("LockSettingsView biometric section", () => {
     });
     renderSettings(runtimeWith(), biometrics);
 
-    fireEvent.click(await screen.findByRole("button", { name: /Unlock with Face ID/ }));
+    fireEvent.click(await bioSwitch());
     submitPassword("correct horse");
 
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/Face ID cancelled/));
-    expect(screen.queryByText("Unlock with Face ID is on")).toBeNull();
+    expect(await isOn()).toBe(false);
   });
 
   it("turns off a stored password", async () => {
     const biometrics = biometricPort({ isEnrolled: vi.fn(async () => true) });
     renderSettings(runtimeWith(), biometrics);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Turn off" }));
+    await waitFor(async () => expect(await isOn()).toBe(true));
+    fireEvent.click(await bioSwitch());
 
     await waitFor(() => expect(biometrics.remove).toHaveBeenCalledOnce());
-    expect(await screen.findByRole("button", { name: /Unlock with Face ID/ })).toBeTruthy();
+    await waitFor(async () => expect(await isOn()).toBe(false));
   });
 
   it("points to the device settings when no biometrics are enrolled", async () => {
@@ -104,7 +108,7 @@ describe("LockSettingsView biometric section", () => {
     renderSettings(runtimeWith(), biometrics);
 
     expect(await screen.findByText(/in your device settings/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Unlock with/ })).toBeNull();
+    expect((await bioSwitch("Unlock with biometrics")).hasAttribute("disabled")).toBe(true);
   });
 
   it("still turns off a stored password when the device can't check biometrics", async () => {
@@ -115,7 +119,7 @@ describe("LockSettingsView biometric section", () => {
     renderSettings(runtimeWith(), biometrics);
 
     expect(await screen.findByText(/can't check biometrics right now/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    fireEvent.click(await bioSwitch("Unlock with biometrics"));
 
     await waitFor(() => expect(biometrics.remove).toHaveBeenCalledOnce());
     expect(await screen.findByText(/in your device settings/)).toBeTruthy();

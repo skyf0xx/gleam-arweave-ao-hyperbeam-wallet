@@ -3,7 +3,7 @@ import { defineMessages } from "../define";
 export const airgap = defineMessages({
   en: {
     mode: "Airgap mode",
-    toggleHint: "Gleam will disconnect from the internet and sign transactions with QR codes.",
+    toggleHint: "Gleam will disconnect from the internet and sign transactions with QR codes",
     learnMore: "Learn more",
     turnOn: "Turn on Airgap mode",
     turnOnBody: "Gleam will switch to a simpler mode that signs transactions without a network.",
@@ -59,7 +59,7 @@ export const airgap = defineMessages({
   },
   es: {
     mode: "Modo Airgap",
-    toggleHint: "Gleam se desconectará de internet y firmará transacciones con códigos QR.",
+    toggleHint: "Gleam se desconectará de internet y firmará transacciones con códigos QR",
     learnMore: "Más información",
     turnOn: "Activar el modo Airgap",
     turnOnBody: "Gleam cambiará a un modo más simple que firma transacciones sin red.",
@@ -115,7 +115,7 @@ export const airgap = defineMessages({
   },
   id: {
     mode: "Mode Airgap",
-    toggleHint: "Gleam akan terputus dari internet dan menandatangani transaksi dengan kode QR.",
+    toggleHint: "Gleam akan terputus dari internet dan menandatangani transaksi dengan kode QR",
     learnMore: "Pelajari lebih lanjut",
     turnOn: "Aktifkan mode Airgap",
     turnOnBody: "Gleam akan beralih ke mode yang lebih sederhana yang menandatangani transaksi tanpa jaringan.",
@@ -171,7 +171,7 @@ export const airgap = defineMessages({
   },
   "pt-BR": {
     mode: "Modo Airgap",
-    toggleHint: "O Gleam vai se desconectar da internet e assinar transações com códigos QR.",
+    toggleHint: "O Gleam vai se desconectar da internet e assinar transações com códigos QR",
     learnMore: "Saiba mais",
     turnOn: "Ativar o modo Airgap",
     turnOnBody: "O Gleam vai mudar para um modo mais simples que assina transações sem rede.",
@@ -227,7 +227,7 @@ export const airgap = defineMessages({
   },
   vi: {
     mode: "Chế độ Airgap",
-    toggleHint: "Gleam sẽ ngắt kết nối internet và ký giao dịch bằng mã QR.",
+    toggleHint: "Gleam sẽ ngắt kết nối internet và ký giao dịch bằng mã QR",
     learnMore: "Tìm hiểu thêm",
     turnOn: "Bật chế độ Airgap",
     turnOnBody: "Gleam sẽ chuyển sang chế độ đơn giản hơn, ký giao dịch mà không cần mạng.",
@@ -283,7 +283,7 @@ export const airgap = defineMessages({
   },
   tr: {
     mode: "Airgap modu",
-    toggleHint: "Gleam internet bağlantısını kesecek ve işlemleri QR kodlarıyla imzalayacak.",
+    toggleHint: "Gleam internet bağlantısını kesecek ve işlemleri QR kodlarıyla imzalayacak",
     learnMore: "Daha fazla bilgi",
     turnOn: "Airgap modunu aç",
     turnOnBody: "Gleam, işlemleri ağ olmadan imzalayan daha basit bir moda geçecek.",
@@ -339,7 +339,7 @@ export const airgap = defineMessages({
   },
   ru: {
     mode: "Режим Airgap",
-    toggleHint: "Gleam отключится от интернета и будет подписывать транзакции через QR-коды.",
+    toggleHint: "Gleam отключится от интернета и будет подписывать транзакции через QR-коды",
     learnMore: "Подробнее",
     turnOn: "Включить режим Airgap",
     turnOnBody: "Gleam перейдёт в простой режим, который подписывает транзакции без сети.",
@@ -395,7 +395,7 @@ export const airgap = defineMessages({
   },
   ja: {
     mode: "エアギャップモード",
-    toggleHint: "Gleam はインターネットから切断し、QR コードでトランザクションに署名します。",
+    toggleHint: "Gleam はインターネットから切断し、QR コードでトランザクションに署名します",
     learnMore: "詳しく見る",
     turnOn: "エアギャップモードをオンにする",
     turnOnBody: "Gleam は、ネットワークなしでトランザクションに署名するシンプルなモードに切り替わります。",
@@ -451,7 +451,7 @@ export const airgap = defineMessages({
   },
   ko: {
     mode: "에어갭 모드",
-    toggleHint: "Gleam이 인터넷 연결을 끊고 QR 코드로 거래에 서명해요.",
+    toggleHint: "Gleam이 인터넷 연결을 끊고 QR 코드로 거래에 서명해요",
     learnMore: "자세히 알아보기",
     turnOn: "에어갭 모드 켜기",
     turnOnBody: "Gleam이 네트워크 없이 거래에 서명하는 더 간단한 모드로 바뀌어요.",
@@ -507,7 +507,7 @@ export const airgap = defineMessages({
   },
   "zh-CN": {
     mode: "隔离模式",
-    toggleHint: "Gleam 将断开互联网连接，并通过二维码签署交易。",
+    toggleHint: "Gleam 将断开互联网连接，并通过二维码签署交易",
     learnMore: "了解更多",
     turnOn: "开启隔离模式",
     turnOnBody: "Gleam 将切换到更简单的模式，无需网络即可签署交易。",
@@ -563,7 +563,7 @@ export const airgap = defineMessages({
   },
   "zh-TW": {
     mode: "隔離模式",
-    toggleHint: "Gleam 將中斷網際網路連線，並透過 QR 碼簽署交易。",
+    toggleHint: "Gleam 將中斷網際網路連線，並透過 QR 碼簽署交易",
     learnMore: "了解更多",
     turnOn: "開啟隔離模式",
     turnOnBody: "Gleam 將切換到更簡單的模式，不需網路即可簽署交易。",

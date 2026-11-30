@@ -47,7 +47,7 @@ export function HomeScreenView({ runtime, onBack }: HomeScreenViewProps) {
   return (
     <div className="flex min-h-full flex-col">
       <ScreenHeader title={t("homeScreen.title")} onBack={onBack} />
-      <div className="flex flex-col px-6 phone:px-5 pb-6 pt-6 phone:pt-4">
+      <div className="flex flex-col px-6 phone:px-5 pb-6 pt-4">
         <SelectRow
           title={t("homeScreen.mainBalance")}
           value={display?.headline ?? "total"}

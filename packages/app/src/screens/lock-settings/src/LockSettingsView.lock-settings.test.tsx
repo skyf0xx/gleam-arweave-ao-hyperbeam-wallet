@@ -34,12 +34,15 @@ function sendFor({ lock = NEVER as LockSettings | Error, phrase = null as unknow
   }) as unknown as RuntimePort["send"] & ReturnType<typeof vi.fn>;
 }
 
+const autoLock = () => screen.getByLabelText("Auto-lock") as HTMLSelectElement;
+const passkeySwitch = () => screen.findByRole("menuitemcheckbox", { name: "Passkey" });
+
 describe("LockSettingsView (1.6 lock-settings)", () => {
   it("loads current settings via getLockSettings and marks the active option", async () => {
     const send = sendFor({ lock: { autoLockTimeout: "5min" } });
     render(<LockSettingsView runtime={fakeRuntime({ send })} onBack={vi.fn()} onLocked={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText("After 5 minutes")).toBeTruthy());
+    await waitFor(() => expect(autoLock().value).toBe("5min"));
     expect(send).toHaveBeenCalledWith({ type: "getLockSettings", payload: undefined });
   });
 
@@ -60,21 +63,21 @@ describe("LockSettingsView (1.6 lock-settings)", () => {
     render(<LockSettingsView runtime={fakeRuntime({ send })} onBack={vi.fn()} onLocked={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByText("After 1 hour")).toBeTruthy());
-    fireEvent.click(screen.getByText("After 1 hour"));
+    fireEvent.change(autoLock(), { target: { value: "1hr" } });
 
     await waitFor(() =>
       expect(send).toHaveBeenCalledWith({ type: "setLockSettings", payload: { autoLockTimeout: "1hr" } }),
     );
   });
 
-  it("warns while Never is selected, and drops the warning once a timeout is picked", async () => {
+  it("explains Never while it is selected, and the timeout once one is picked", async () => {
     const send = sendFor();
     render(<LockSettingsView runtime={fakeRuntime({ send })} onBack={vi.fn()} onLocked={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByRole("note").textContent).toMatch(/stays unlocked always even when your computer locks/));
-    fireEvent.click(screen.getByText("After 1 hour"));
+    await waitFor(() => expect(screen.getByText("Gleam stays unlocked even when your computer locks")).toBeTruthy());
+    fireEvent.change(autoLock(), { target: { value: "1hr" } });
 
-    await waitFor(() => expect(screen.queryByRole("note")).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/stays unlocked/)).toBeNull());
     expect(screen.getByText(/whenever your computer locks/)).toBeTruthy();
   });
 
@@ -82,11 +85,11 @@ describe("LockSettingsView (1.6 lock-settings)", () => {
     const send = sendFor();
     render(<LockSettingsView runtime={fakeRuntime({ send })} onBack={vi.fn()} onLocked={vi.fn()} lockOnSystemLock={false} />);
 
-    await waitFor(() => expect(screen.getByRole("note").textContent).toBe("Gleam stays unlocked always."));
-    fireEvent.click(screen.getByText("After 1 hour"));
+    await waitFor(() => expect(screen.getByText("Gleam stays unlocked always")).toBeTruthy());
+    fireEvent.change(autoLock(), { target: { value: "1hr" } });
 
-    await waitFor(() => expect(screen.queryByRole("note")).toBeNull());
-    expect(screen.getByText("Gleam locks after this long without use.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/stays unlocked/)).toBeNull());
+    expect(screen.getByText("Gleam locks after this long without use")).toBeTruthy();
     expect(screen.queryByText(/computer locks/)).toBeNull();
   });
 
@@ -95,7 +98,7 @@ describe("LockSettingsView (1.6 lock-settings)", () => {
     render(<LockSettingsView runtime={fakeRuntime({ send })} onBack={vi.fn()} onLocked={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByText("Stay unlocked")).toBeTruthy());
-    fireEvent.click(screen.getByText("Stay unlocked"));
+    fireEvent.change(autoLock(), { target: { value: "never" } });
 
     expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "setLockSettings" }));
   });
@@ -132,7 +135,7 @@ describe("LockSettingsView security phrase section", () => {
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Change" })).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
-    fireEvent.change(screen.getByLabelText("Word"), { target: { value: "harbor" } });
+    fireEvent.change(screen.getByLabelText("Phrase"), { target: { value: "harbor" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.getByLabelText("Your anti-phishing phrase: harbor")).toBeTruthy());
@@ -145,7 +148,7 @@ describe("LockSettingsView security phrase section", () => {
 
     await waitFor(() => expect(screen.getByText("Set up an anti-phishing phrase")).toBeTruthy());
     fireEvent.click(screen.getByText("Set up an anti-phishing phrase"));
-    fireEvent.change(screen.getByLabelText("Word"), { target: { value: "  " } });
+    fireEvent.change(screen.getByLabelText("Phrase"), { target: { value: "  " } });
 
     expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -172,7 +175,7 @@ describe("LockSettingsView passkey section", () => {
       />,
     );
 
-    fireEvent.click(await screen.findByText("Set up a passkey"));
+    fireEvent.click(await passkeySwitch());
     await waitFor(() => expect(onSetUpPasskey).toHaveBeenCalledOnce());
   });
 
@@ -187,7 +190,8 @@ describe("LockSettingsView passkey section", () => {
       />,
     );
 
-    expect(await screen.findByText("Passkeys aren't available in this browser.")).toBeTruthy();
+    expect(await screen.findByText("Passkeys aren't available in this browser")).toBeTruthy();
+    expect((await passkeySwitch()).hasAttribute("disabled")).toBe(true);
   });
 
   it("removes an enrolled passkey", async () => {
@@ -202,9 +206,11 @@ describe("LockSettingsView passkey section", () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    const toggle = await passkeySwitch();
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
 
     await waitFor(() => expect(send).toHaveBeenCalledWith({ type: "removePasskey", payload: undefined }));
-    expect(await screen.findByText("Set up a passkey")).toBeTruthy();
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
   });
 });

@@ -75,7 +75,7 @@ describe("OnboardingView: create flow", () => {
     await waitFor(() => expect(screen.getByText("Pick your anti-phishing phrase")).toBeTruthy());
     expect(onComplete).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("Word"), { target: { value: "willow" } });
+    fireEvent.change(screen.getByLabelText("Phrase"), { target: { value: "willow" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
