@@ -299,6 +299,7 @@ describe("OnboardingView: add-wallet mode", () => {
     });
     expect(send).toHaveBeenCalledTimes(1);
 
+    fireEvent.click(screen.getByText("I'll back this up later"));
     fireEvent.click(screen.getByRole("button", { name: "Continue to wallet" }));
     expect(onComplete).toHaveBeenCalledOnce();
   });

@@ -74,6 +74,7 @@ async function reachClaim() {
   fireEvent.change(screen.getByPlaceholderText("Re-enter your password"), { target: { value: PASSWORD } });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   await screen.findByText("Your wallet is ready");
+  fireEvent.click(screen.getByText("I'll back this up later"));
   fireEvent.click(screen.getByRole("button", { name: "Continue to wallet" }));
 }
 
