@@ -53,9 +53,11 @@ tests check Gleam's ANS-104 bytes against it.
   is the extension's `postMessage` half of the content-script relay.
 - `packages/keystone`: Keystone over QR for both shells: UR assembly,
   account decode, sign request, the camera `QrScanner`, `AnimatedQr`,
-  `KeystoneConnectView` and `createKeystonePanel`. A shell hands the view
-  and panel to `@gleam/app` through `AppPlatform.hardwareWallets`, because
-  `app` may not import `@keystonehq` or `@ngraveio`.
+  `KeystoneConnectView` and `createKeystonePanel`, and the phone's side of
+  the same protocol for Airgap mode. A shell hands the views and panel to
+  `@gleam/app` through `AppPlatform.hardwareWallets` and
+  `AppPlatform.airgapSigner`, because `app` may not import `@keystonehq` or
+  `@ngraveio`.
 - `apps/extension`: the WXT shell. `entrypoints/` holds `background`,
   `content`, `provider` (builds `provider.js` from `@gleam/provider`),
   `keyring`, `approval`, `passkey`, `sidepanel`, `popup` and `connect`;
