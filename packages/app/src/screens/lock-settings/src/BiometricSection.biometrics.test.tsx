@@ -127,7 +127,7 @@ describe("LockSettingsView biometric section", () => {
 
   it("is hidden without a biometric port", async () => {
     renderSettings(runtimeWith());
-    await screen.findByText("Stay unlocked");
+    await screen.findByRole("option", { name: "Stay unlocked" });
     expect(screen.queryByText("Biometrics")).toBeNull();
     expect(screen.queryByText(/Face ID/)).toBeNull();
   });

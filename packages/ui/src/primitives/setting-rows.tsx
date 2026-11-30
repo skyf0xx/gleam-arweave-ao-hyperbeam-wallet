@@ -44,8 +44,9 @@ export function SelectRow<T extends string>({
           </span>
         ) : null}
       </span>
-      {/* Reads like the value on an option row: no box, just the choice and a chevron. The native
-          arrow ignores padding, so it's hidden and drawn here, flush with the row's right edge. */}
+      {/* Reads like the value on an option row: no box, just the choice and a chevron. The
+          select is invisible over a copy of its label: the phone layout sets fields to 16px
+          so iOS doesn't zoom on focus, which would make the value outsize its row. */}
       <div className="relative shrink-0">
         <select
           id={id}
@@ -53,7 +54,7 @@ export function SelectRow<T extends string>({
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value as T)}
-          className="cursor-pointer appearance-none rounded-md bg-transparent py-1 pl-2 pr-5 text-right text-label text-muted hover:enabled:bg-hover hover:enabled:text-foreground focus:outline-none focus-visible:outline-2 focus-visible:outline-foreground disabled:cursor-default disabled:opacity-60"
+          className="peer absolute inset-0 z-10 w-full cursor-pointer appearance-none opacity-0 disabled:cursor-default"
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -61,6 +62,12 @@ export function SelectRow<T extends string>({
             </option>
           ))}
         </select>
+        <span
+          aria-hidden="true"
+          className="block rounded-md py-1 pl-2 pr-5 text-right text-label text-muted peer-enabled:peer-hover:bg-hover peer-enabled:peer-hover:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-foreground peer-disabled:opacity-60"
+        >
+          {options.find((option) => option.value === value)?.label}
+        </span>
         <svg
           width="12"
           height="12"
