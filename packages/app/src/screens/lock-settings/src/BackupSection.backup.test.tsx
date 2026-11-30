@@ -16,6 +16,7 @@ describe("BackupSection", () => {
   it("names the drive and says when backup is off", async () => {
     render(<BackupSection runtime={runtimeWith(OFF)} provider="google" onOpen={vi.fn()} />);
     expect(await screen.findByText("Google Drive")).toBeTruthy();
+    expect(screen.getByText("Backup & sync")).toBeTruthy();
     expect(screen.getByText("Off")).toBeTruthy();
   });
 

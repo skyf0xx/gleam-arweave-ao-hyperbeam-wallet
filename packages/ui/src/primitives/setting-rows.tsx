@@ -45,7 +45,7 @@ export function SelectRow<T extends string>({
         ) : null}
       </span>
       {/* Reads like the value on an option row: no box, just the choice and a chevron. The native
-          arrow ignores padding, so it's hidden and drawn here with room on the right. */}
+          arrow ignores padding, so it's hidden and drawn here, flush with the row's right edge. */}
       <div className="relative shrink-0">
         <select
           id={id}
@@ -53,7 +53,7 @@ export function SelectRow<T extends string>({
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value as T)}
-          className="cursor-pointer appearance-none rounded-md bg-transparent py-1 pl-2 pr-6 text-right text-label text-muted hover:enabled:bg-hover hover:enabled:text-foreground focus:outline-none focus-visible:outline-2 focus-visible:outline-foreground disabled:cursor-default disabled:opacity-60"
+          className="cursor-pointer appearance-none rounded-md bg-transparent py-1 pl-2 pr-5 text-right text-label text-muted hover:enabled:bg-hover hover:enabled:text-foreground focus:outline-none focus-visible:outline-2 focus-visible:outline-foreground disabled:cursor-default disabled:opacity-60"
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -67,7 +67,7 @@ export function SelectRow<T extends string>({
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
-          className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-faint"
+          className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-faint"
         >
           <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -102,7 +102,10 @@ export function ToggleRow({
       aria-describedby={description ? `${id}-description` : undefined}
       disabled={disabled}
       onClick={onToggle}
-      className={cn("flex w-full items-center justify-between gap-3 text-left disabled:opacity-60", compact ? "pb-3.5 pt-1" : "py-3.5")}
+      className={cn(
+        "-mx-3 flex w-[calc(100%+1.5rem)] items-center justify-between gap-3 rounded-lg px-3 text-left hover:enabled:bg-hover phone:active:enabled:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground disabled:opacity-60",
+        compact ? "pb-3.5 pt-1" : "py-3.5",
+      )}
     >
       <span className="flex min-w-0 flex-col gap-0.5">
         <span id={`${id}-title`} className="text-label font-semibold text-foreground">
@@ -185,12 +188,11 @@ export function SettingsSectionTitle({ as: Tag = "div", children }: { as?: "div"
 }
 
 /**
- * A settings row led by an icon tile. With `onClick` the whole row is a
- * button that opens or runs something; without it, the row is static and
- * `trailing` carries its own control.
+ * A settings row that runs something or carries its own control. With
+ * `onClick` the whole row is a button; without it, the row is static and
+ * `trailing` holds the control. It lines up with `OptionRow`.
  */
-export function IconRow({
-  icon,
+export function ActionRow({
   title,
   description,
   descriptionTone = "muted",
@@ -198,7 +200,6 @@ export function IconRow({
   onClick,
   disabled,
 }: {
-  icon: ReactNode;
   title: ReactNode;
   description?: ReactNode;
   descriptionTone?: "muted" | "warning";
@@ -208,11 +209,10 @@ export function IconRow({
 }) {
   const content = (
     <>
-      <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-mist text-foreground">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-label font-semibold text-foreground">{title}</span>
         {description ? (
-          <span className={descriptionTone === "warning" ? "text-caption font-semibold text-warning" : "text-caption text-muted"}>
+          <span className={descriptionTone === "warning" ? "text-caption text-warning" : "text-caption text-muted"}>
             {description}
           </span>
         ) : null}
@@ -220,13 +220,13 @@ export function IconRow({
       {trailing}
     </>
   );
-  if (!onClick) return <div className="flex items-center gap-3 py-3.5">{content}</div>;
+  if (!onClick) return <div className="flex items-center gap-2.5 py-3.5 phone:min-h-[3.75rem] phone:py-2.5">{content}</div>;
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="-mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3 rounded-lg px-3 py-3.5 text-left hover:bg-hover disabled:opacity-60"
+      className="-mx-3 flex w-[calc(100%+1.5rem)] items-center gap-2.5 rounded-lg px-3 py-3.5 text-left hover:enabled:bg-hover phone:min-h-[3.75rem] phone:py-2.5 phone:active:enabled:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground disabled:opacity-60"
     >
       {content}
     </button>

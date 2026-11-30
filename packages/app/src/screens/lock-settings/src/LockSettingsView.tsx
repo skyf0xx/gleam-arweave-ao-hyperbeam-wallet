@@ -5,7 +5,6 @@ import type {
   PasskeyStatus,
   RuntimePort,
 } from "@gleam/core";
-import { PasskeyIcon } from "../../unlock/src/UnlockScreen";
 import { forgetPasskey, passkeysAvailable } from "../../../passkey/webauthn";
 import {
   NetworkErrorBanner,
@@ -13,7 +12,7 @@ import {
 } from "@gleam/ui/src/components/wallet/index.ts";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
-import { IconRow, SettingsSectionTitle } from "@gleam/ui/src/primitives/setting-rows.tsx";
+import { ActionRow, SelectRow, ToggleRow } from "@gleam/ui/src/primitives/setting-rows.tsx";
 import { useLockNow, useLockSettings, useSetAutoLockTimeout } from "./useLockSettings";
 import { SecurityPhraseSection } from "./SecurityPhraseSection";
 import { BiometricSection } from "./BiometricSection";
@@ -22,7 +21,6 @@ import { AirgapSection, useAirgapMode } from "../../airgap/index.tsx";
 import type { BiometricUnlockPort } from "../../../app-platform/types";
 import { useT, type MessageKey } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
-import { ChoiceRow } from "@gleam/ui/src/primitives/option-list.tsx";
 
 const TIMEOUT_OPTIONS = [
   { value: "never", key: "lockSettings.timeoutNever" },
@@ -34,9 +32,8 @@ const TIMEOUT_OPTIONS = [
 
 /**
  * Lock & auto-lock settings — "Lock now" triggers `lockWallet()`
- * immediately regardless of timeout, and the auto-lock section is a
- * radio-style option list writing `setLockSettings`, pre-populated from
- * `getLockSettings`.
+ * immediately regardless of timeout, and the auto-lock row is a select
+ * writing `setLockSettings`, pre-populated from `getLockSettings`.
  */
 export interface LockSettingsViewProps {
   runtime: RuntimePort;
@@ -90,6 +87,9 @@ export function LockSettingsView({
     setTimeoutMutation.mutate(autoLockTimeout, { onError: (caught) => setActionError(errorText(caught)) });
   };
 
+  const neverText = lockOnSystemLock ? t("lockSettings.neverWithSystemLock") : t("lockSettings.never");
+  const afterText = lockOnSystemLock ? t("lockSettings.afterWithSystemLock") : t("lockSettings.after");
+
   const retry = () => {
     setActionError(null);
     void settingsQuery.refetch();
@@ -100,83 +100,48 @@ export function LockSettingsView({
       <ScreenHeader title={t("lockSettings.title")} onBack={onBack} />
       {error ? <NetworkErrorBanner onRetry={retry} retrying={settingsQuery.isFetching} /> : null}
 
-      <div className="flex flex-1 flex-col px-6 phone:px-5 pb-6 pt-9 phone:pt-4">
-        <div className="pb-10 phone:pb-8">
-          <IconRow
-            icon={<LockIcon />}
+      <div className="flex flex-1 flex-col gap-6 px-6 pb-6 pt-4 phone:px-5">
+        <div className="flex flex-col">
+          <ActionRow
             title={locking ? t("lockSettings.locking") : t("lockSettings.lockNow")}
             description={t("lockSettings.lockNowHint")}
             disabled={locking}
             onClick={() => handleLockNow()}
           />
+          {settings === null ? (
+            <SkeletonRow />
+          ) : (
+            <SelectRow<AutoLockTimeout>
+              title={t("lockSettings.autoLock")}
+              value={settings.autoLockTimeout}
+              options={TIMEOUT_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(option.key),
+                description: option.value === "never" ? neverText : afterText,
+              }))}
+              disabled={savingTimeout !== null}
+              onChange={handleSelectTimeout}
+            />
+          )}
         </div>
 
-        {biometrics ? <BiometricSection runtime={runtime} biometrics={biometrics} /> : null}
-
-        {onSetUpPasskey ? (
-          <PasskeySection
-            runtime={runtime}
-            supported={passkeysSupported}
-            onSetUp={onSetUpPasskey}
-          />
+        {biometrics || onSetUpPasskey ? (
+          <div className="flex flex-col">
+            {biometrics ? <BiometricSection runtime={runtime} biometrics={biometrics} /> : null}
+            {onSetUpPasskey ? (
+              <PasskeySection runtime={runtime} supported={passkeysSupported} onSetUp={onSetUpPasskey} />
+            ) : null}
+          </div>
         ) : null}
 
         {backup ? <BackupSection runtime={runtime} provider={backup.provider} onOpen={backup.open} disabled={airgapped} /> : null}
 
-        <SecurityPhraseSection runtime={runtime} />
-
-        <div>
-          <SettingsSectionTitle>
-            {t("lockSettings.autoLock")}
-          </SettingsSectionTitle>
-          <div>
-            {settingsQuery.isPending ? (
-              <>
-                <SkeletonRow />
-                <SkeletonRow />
-              </>
-            ) : (
-              TIMEOUT_OPTIONS.map((option) => {
-                const selected =
-                  settings?.autoLockTimeout === option.value;
-                return (
-                  <ChoiceRow
-                    key={option.value}
-                    radio={false}
-                    selected={selected}
-                    disabled={savingTimeout !== null}
-                    onSelect={() => handleSelectTimeout(option.value)}
-                    checkIcon={<CheckIcon />}
-                  >
-                    <span className="flex-1 text-label font-semibold text-foreground">
-                      {t(option.key)}
-                    </span>
-                  </ChoiceRow>
-                );
-              })
-            )}
-          </div>
-          {settings?.autoLockTimeout === "never" ? (
-            <p
-              role="note"
-              className="pt-2.5 text-caption leading-relaxed text-warning"
-            >
-              {lockOnSystemLock ? t("lockSettings.neverWithSystemLock") : t("lockSettings.never")}
-            </p>
-          ) : (
-            <p className="pt-2.5 text-caption leading-relaxed text-faint">
-              {lockOnSystemLock
-                ? t("lockSettings.afterWithSystemLock")
-                : t("lockSettings.after")}
-            </p>
-          )}
-        </div>
-
-        {airgap ? (
-          <div className="pt-10 phone:pt-8">
+        <div className="flex flex-col gap-4">
+          <SecurityPhraseSection runtime={runtime} />
+          {airgap ? (
             <AirgapSection runtime={runtime} sheetContainer={airgap.sheetContainer} biometrics={biometrics} />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
     </div>
   );
@@ -268,93 +233,21 @@ function PasskeySection({
   };
 
   return (
-    <div className="pb-10 phone:pb-8">
-      <SettingsSectionTitle>
-        {t("lockSettings.passkey")}
-      </SettingsSectionTitle>
+    <div>
       {passkey.kind === "loading" ? (
         <SkeletonRow />
-      ) : passkey.status.enrolled ? (
-        <IconRow
-          icon={<PasskeyIcon />}
-          title={t("lockSettings.passkeyOn")}
-          trailing={
-            <button
-              type="button"
-              disabled={passkey.busy}
-              onClick={() => void handleRemove()}
-              className="rounded-md px-2 py-1 text-label font-medium text-muted hover:bg-hover hover:text-foreground disabled:opacity-60"
-            >
-              {passkey.busy ? t("lockSettings.removing") : t("lockSettings.remove")}
-            </button>
-          }
-        />
-      ) : supported ? (
-        <IconRow
-          icon={<PasskeyIcon />}
-          title={t("lockSettings.passkeySetUp")}
-          description={t("lockSettings.passkeySetUpHint")}
-          disabled={passkey.busy}
-          onClick={() => void handleSetUp()}
-        />
       ) : (
-        <p className="py-3.5 text-caption text-muted">
-          {t("lockSettings.passkeyUnavailable")}
-        </p>
+        <ToggleRow
+          title={t("lockSettings.passkey")}
+          description={
+            passkey.status.enrolled || supported ? t("lockSettings.passkeySetUpHint") : t("lockSettings.passkeyUnavailable")
+          }
+          checked={passkey.status.enrolled}
+          disabled={passkey.busy || (!passkey.status.enrolled && !supported)}
+          onToggle={() => void (passkey.status.enrolled ? handleRemove() : handleSetUp())}
+        />
       )}
-      {passkey.kind === "ready" && passkey.error ? (
-        <InlineError className="pt-1">
-          {passkey.error}
-        </InlineError>
-      ) : null}
+      {passkey.kind === "ready" && passkey.error ? <InlineError className="pt-1">{passkey.error}</InlineError> : null}
     </div>
-  );
-}
-
-function LockIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect
-        x="5"
-        y="11"
-        width="14"
-        height="10"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-      <path
-        d="M8 11V7a4 4 0 0 1 8 0v4"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M20 6 9 17l-5-5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
