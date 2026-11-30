@@ -172,7 +172,7 @@ export function LedgerConnectView({
         </div>
       ) : null}
       {step.kind === "done" ? (
-        <ConnectedNotice device="Ledger" onClose={onClose} />
+        <ConnectedNotice text={t("extension.deviceConnected", { device: "Ledger" })} onClose={onClose} />
       ) : null}
     </ConnectShell>
   );

@@ -462,6 +462,27 @@ describe("OnboardingView: a device the app connects itself", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ledger" }));
     expect(openConnectPage).toHaveBeenCalledWith("ledger");
   });
+
+  it("opens the connect page for an air-gapped wallet where the shell has no view for it", () => {
+    const openConnectPage = vi.fn();
+    render(<OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} mode="add-wallet" />, platform(openConnectPage));
+    fireEvent.click(screen.getByRole("button", { name: "Air-gapped wallet" }));
+    expect(openConnectPage).toHaveBeenCalledWith("airgap");
+  });
+
+  it("shows the shell's air-gapped wallet view under its own title", () => {
+    const openConnectPage = vi.fn();
+    render(
+      <OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} mode="add-wallet" />,
+      fakeAppPlatform({
+        hardwareWallets: { openConnectPage, connectViews: { keystone: FakeConnectView, airgap: FakeConnectView }, signPanels: null },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Air-gapped wallet" }));
+    expect(screen.getByText("Add air-gapped wallet")).toBeTruthy();
+    expect(screen.getByText("fake-connect")).toBeTruthy();
+    expect(openConnectPage).not.toHaveBeenCalled();
+  });
 });
 
 describe("OnboardingView: Connect Ledger", () => {

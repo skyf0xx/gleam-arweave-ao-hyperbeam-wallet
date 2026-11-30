@@ -19,6 +19,8 @@ export interface KeystoneConnectViewProps {
   errorText?: (error: unknown) => string;
   /** Swapped in tests, which have no camera. */
   Scanner?: ComponentType<QrScannerProps>;
+  /** Pairs a phone in Airgap mode: the same QR, in the phone's words. */
+  airgap?: boolean;
 }
 
 type Step =
@@ -32,13 +34,20 @@ const SCAN_ERROR: Record<Exclude<ScannerError, "camera-denied">, MessageKey> = {
   invalid: "extension.scanInvalid",
 };
 
-/** Scans a Keystone's account QR and adds that account as a wallet. Each shell draws the page around it. */
+const AIRGAP_SCAN_ERROR: typeof SCAN_ERROR = {
+  "camera-unavailable": "extension.cameraUnavailable",
+  "wrong-type": "extension.airgapScanWrongAccount",
+  invalid: "extension.airgapPairingInvalid",
+};
+
+/** Scans a Keystone's or an air-gapped phone's account QR and adds that account as a wallet. Each shell draws the page around it. */
 export function KeystoneConnectView({
   runtime,
   onConnected,
   cameraDeniedHelp,
   errorText = defaultErrorText,
   Scanner = QrScanner,
+  airgap = false,
 }: KeystoneConnectViewProps) {
   const [step, setStep] = useState<Step>({ kind: "scan", attempt: 0, percent: 0 });
 
@@ -56,6 +65,7 @@ export function KeystoneConnectView({
     <>
       {step.kind === "scan" ? (
         <ScanStep
+          airgap={airgap}
           percent={step.percent}
           Scanner={Scanner}
           attempt={step.attempt}
@@ -66,6 +76,7 @@ export function KeystoneConnectView({
       ) : null}
       {step.kind === "scan-error" ? (
         <ScanErrorStep
+          airgap={airgap}
           error={step.error}
           cameraDeniedHelp={cameraDeniedHelp}
           onRetry={() => setStep({ kind: "scan", attempt: Date.now(), percent: 0 })}
@@ -73,6 +84,7 @@ export function KeystoneConnectView({
       ) : null}
       {step.kind === "confirm" ? (
         <ConfirmStep
+          airgap={airgap}
           runtime={runtime}
           account={step.account}
           address={step.address}
@@ -86,6 +98,7 @@ export function KeystoneConnectView({
 }
 
 function ScanStep({
+  airgap,
   percent,
   attempt,
   Scanner,
@@ -93,6 +106,7 @@ function ScanStep({
   onComplete,
   onError,
 }: {
+  airgap: boolean;
   percent: number;
   attempt: number;
   Scanner: ComponentType<QrScannerProps>;
@@ -103,11 +117,18 @@ function ScanStep({
   const t = useT();
   return (
     <>
-      <ol className="flex list-decimal flex-col gap-1 pl-5 text-body leading-relaxed text-muted">
-        <li>{t("extension.keystoneStepConnect")}</li>
-        <li>{t("extension.keystoneStepApp")}</li>
-        <li>{t("extension.keystoneStepScan")}</li>
-      </ol>
+      {airgap ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-body leading-relaxed text-foreground">{t("extension.airgapScanPairing")}</p>
+          <p className="text-caption text-muted">{t("extension.airgapShowPairing")}</p>
+        </div>
+      ) : (
+        <ol className="flex list-decimal flex-col gap-1 pl-5 text-body leading-relaxed text-muted">
+          <li>{t("extension.keystoneStepConnect")}</li>
+          <li>{t("extension.keystoneStepApp")}</li>
+          <li>{t("extension.keystoneStepScan")}</li>
+        </ol>
+      )}
       <Scanner
         key={attempt}
         expectedType={KEYSTONE_ACCOUNT_UR_TYPE}
@@ -126,10 +147,12 @@ function ScanStep({
 }
 
 function ScanErrorStep({
+  airgap,
   error,
   cameraDeniedHelp,
   onRetry,
 }: {
+  airgap: boolean;
   error: ScannerError;
   cameraDeniedHelp: CameraDeniedHelp;
   onRetry: () => void;
@@ -141,7 +164,7 @@ function ScanErrorStep({
         <CameraDeniedNotice help={cameraDeniedHelp} />
       ) : (
         <p role="alert" className="text-body leading-relaxed text-warning">
-          {t(SCAN_ERROR[error])}
+          {t((airgap ? AIRGAP_SCAN_ERROR : SCAN_ERROR)[error])}
         </p>
       )}
       <Button type="button" onClick={onRetry}>
@@ -152,6 +175,7 @@ function ScanErrorStep({
 }
 
 function ConfirmStep({
+  airgap,
   runtime,
   account,
   address,
@@ -159,6 +183,7 @@ function ConfirmStep({
   onConnected,
   onRescan,
 }: {
+  airgap: boolean;
   runtime: RuntimePort;
   account: KeystoneAccount;
   address: string;
@@ -197,14 +222,14 @@ function ConfirmStep({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <p className="text-body leading-relaxed">{t("extension.keystoneCheckAddress")}</p>
+        <p className="text-body leading-relaxed">{t(airgap ? "extension.airgapCheckAddress" : "extension.keystoneCheckAddress")}</p>
         <span className="break-all font-mono text-label text-foreground">{address}</span>
       </div>
       <TextField
         label={t("extension.name")}
         value={name}
         onChange={(event) => setName(event.target.value)}
-        placeholder="Keystone"
+        placeholder={airgap ? t("common.airgapWallet") : "Keystone"}
         maxLength={40}
         autoComplete="off"
       />
@@ -215,7 +240,13 @@ function ConfirmStep({
       ) : null}
       <div className="flex flex-col gap-2.5">
         <Button type="button" onClick={() => void connect()} disabled={submitting}>
-          {submitting ? t("extension.connecting") : t("extension.connect")}
+          {airgap
+            ? submitting
+              ? t("extension.adding")
+              : t("extension.addWallet")
+            : submitting
+              ? t("extension.connecting")
+              : t("extension.connect")}
         </Button>
         <Button type="button" variant="secondary" onClick={onRescan} disabled={submitting}>
           {t("extension.scanAgain")}

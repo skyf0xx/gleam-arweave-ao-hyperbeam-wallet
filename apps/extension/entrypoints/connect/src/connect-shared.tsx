@@ -37,12 +37,12 @@ export function ConnectShell({ title, children }: { title: string; children: Rea
   );
 }
 
-export function ConnectedNotice({ device, onClose }: { device: string; onClose: () => void }) {
+export function ConnectedNotice({ text, onClose }: { text: string; onClose: () => void }) {
   const t = useT();
   return (
     <div className="flex flex-col gap-4">
       <p role="status" className="text-body leading-relaxed">
-        {t("extension.deviceConnected", { device })}
+        {text}
       </p>
       <Button type="button" variant="secondary" onClick={onClose}>
         {t("extension.closeTab")}

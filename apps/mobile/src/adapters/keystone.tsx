@@ -16,7 +16,7 @@ const LazyPanel = lazy(async () => ({
 const LazyConnectView = lazy(async () => {
   const { KeystoneConnectView } = await keystone();
   return {
-    default: (props: HardwareConnectViewProps) => (
+    default: (props: HardwareConnectViewProps & { airgap?: boolean }) => (
       <KeystoneConnectView {...props} cameraDeniedHelp={cameraDeniedHelp} />
     ),
   };
@@ -36,5 +36,12 @@ export const KeystonePanel: DeviceSignPanel = (props) => (
 export const KeystoneConnect: HardwareConnectView = (props) => (
   <Suspense fallback={null}>
     <LazyConnectView {...props} />
+  </Suspense>
+);
+
+/** A phone in Airgap mode pairs through the Keystone flow, in its own words. */
+export const AirgapConnect: HardwareConnectView = (props) => (
+  <Suspense fallback={null}>
+    <LazyConnectView {...props} airgap />
   </Suspense>
 );
