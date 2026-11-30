@@ -43,6 +43,8 @@ export interface AirgapSignReview {
   tags: Tag[];
   /** A message that isn't safe to show as text, in hex, cut to a readable length. */
   messageHex?: string;
+  /** The whole message, as text or as hex like its preview, when the preview is cut. */
+  messageFull?: string;
 }
 
 /** A sign request as scanned, before the runtime checks it. `requestId` is hex; the signature QR echoes it back. */

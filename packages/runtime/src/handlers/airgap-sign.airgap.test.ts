@@ -135,6 +135,21 @@ describe("Airgap signing: the phone signs exactly what its review showed", () =>
     expect(binary.messageHex).toBe("0001feff");
   });
 
+  it("carries the whole of a message its preview cuts, so the phone can show all it signs", async () => {
+    const long = `\u{FEFF}${"Sign in to Bazar. ".repeat(40)}Withdraw all.`;
+    const text = await handler.prepare(request("message", encode(long)));
+    expect(text.summary).toMatchObject({ kind: "message", text: expect.stringMatching(/…$/) });
+    expect(text.messageFull).toBe(long);
+
+    const bytes = new Uint8Array(600).fill(0xff);
+    const binary = await handler.prepare(request("message", bytes));
+    expect(binary.messageHex).toMatch(/…$/);
+    expect(binary.messageFull).toBe("ff".repeat(600));
+
+    const short = await handler.prepare(request("message", encode("Sign in to Bazar")));
+    expect(short.messageFull).toBeUndefined();
+  });
+
   it("signs only the latest request it reviewed, and only once", async () => {
     const first = await handler.prepare(request("message", encode("first")));
     const second = await handler.prepare(request("message", encode("second")));

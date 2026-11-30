@@ -4,6 +4,7 @@ import { AO_TOKEN_DENOMINATION } from "@gleam/core/src/ao/balance.ts";
 import { otherTags, type TransferTagReader } from "@gleam/core/src/ao/other-tags.ts";
 import { MemorableAddress } from "@gleam/ui/src/components/wallet/index.ts";
 import { useAddressIdentity } from "../../../address-identity";
+import { LoadSignedDataProvider, SignedDataText } from "../../../approval/SignedDataText";
 import { UntrustedText } from "../../../approval/UntrustedText";
 import { useLocale, useT } from "../../../i18n";
 import { FieldLabel } from "../../../transfer-review/FieldLabel";
@@ -64,10 +65,7 @@ export function AirgapReview({ review, walletName }: { review: AirgapSignReview;
         {from}
         <div className="flex flex-col gap-1.5 py-3">
           <FieldLabel>{t("approval.message")}</FieldLabel>
-          <p className="max-h-60 overflow-y-auto whitespace-pre-wrap break-all rounded-lg bg-mist p-3 font-mono text-caption text-foreground">
-            {summary.text !== null ? <UntrustedText text={summary.text} /> : review.messageHex}
-          </p>
-          <span className="text-caption text-muted">{t("approval.bytes", { size: summary.size })}</span>
+          <MessageText text={summary.text ?? review.messageHex ?? ""} size={summary.size} full={review.messageFull} />
         </div>
       </div>
     );
@@ -172,5 +170,38 @@ function AddressRow({ label, address }: { label: string; address: string }) {
       <span className="flex-shrink-0 text-muted">{label}</span>
       <MemorableAddress address={address} emphasisPick={emphasisPick} className="min-w-0 justify-end text-right" />
     </div>
+  );
+}
+
+/**
+ * The phone is the one review on the offline device, so a cut message
+ * offers the rest with "Show all". Cut, the start doesn't scroll; open, the
+ * whole message does. An uncut message scrolls, so nothing hides without
+ * the button.
+ */
+function MessageText({ text, size, full }: { text: string; size: number; full: string | undefined }) {
+  const t = useT();
+  const box = "whitespace-pre-wrap break-all rounded-lg bg-mist p-3 font-mono text-caption text-foreground";
+  if (full === undefined) {
+    return (
+      <>
+        <div className={`${box} max-h-60 overflow-y-auto`}>
+          <UntrustedText text={text} />
+        </div>
+        <span className="text-caption text-muted">{t("approval.bytes", { size: String(size) })}</span>
+      </>
+    );
+  }
+  return (
+    <LoadSignedDataProvider value={async () => full}>
+      <SignedDataText
+        text={text}
+        size={size}
+        truncated
+        boxClassName={box}
+        collapsedClassName="max-h-60 overflow-hidden"
+        openClassName="max-h-[60dvh] overflow-y-auto"
+      />
+    </LoadSignedDataProvider>
   );
 }

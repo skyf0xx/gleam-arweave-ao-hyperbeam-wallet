@@ -18,7 +18,7 @@ import { dappError } from "../dapp-error";
 import { loadWallets, requireWallet } from "../stored-data";
 import { loadAirgapMode } from "./airgap";
 import type { KeySession } from "./key-session";
-import { decodeTransactionTag, summarize } from "./prepared-check";
+import { decodeTransactionTag, messageText, summarize } from "./prepared-check";
 
 /*
  * The phone's half of a Keystone-style QR signature. A scanned request is
@@ -93,6 +93,20 @@ function readPayload(kind: AirgapSignRequest["kind"], bytes: Uint8Array<ArrayBuf
   return { kind: "transaction", transaction };
 }
 
+/**
+ * The phone is the one review on the offline device, so a message cut for
+ * its preview also carries the whole of it, in the same form, for "Show all".
+ */
+function messageReview(data: Uint8Array): Pick<AirgapSignReview, "messageHex" | "messageFull"> {
+  const preview = messageText(data);
+  if (preview !== null) {
+    const full = messageText(data, Infinity)!;
+    return full === preview ? {} : { messageFull: full };
+  }
+  const cut = data.byteLength > MESSAGE_HEX_BYTES;
+  return { messageHex: toHex(data.slice(0, MESSAGE_HEX_BYTES)) + (cut ? "…" : ""), ...(cut ? { messageFull: toHex(data) } : {}) };
+}
+
 function payloadTags(payload: UnsignedPayload): Tag[] {
   if (payload.kind === "transaction") return payload.transaction.tags.map(decodeTransactionTag);
   if (payload.kind === "dataItem") return readDataItemFields(payload.raw).tags;
@@ -128,13 +142,7 @@ export class AirgapSignHandler {
     try {
       payload = readPayload(req.kind, base64UrlToBytes(req.data), wallet.publicKey);
       const summary = summarize(payload);
-      review = {
-        summary,
-        tags: payloadTags(payload),
-        ...(payload.kind === "message" && summary.kind === "message" && summary.text === null
-          ? { messageHex: toHex(payload.data.slice(0, MESSAGE_HEX_BYTES)) + (payload.data.byteLength > MESSAGE_HEX_BYTES ? "…" : "") }
-          : {}),
-      };
+      review = { summary, tags: payloadTags(payload), ...(payload.kind === "message" ? messageReview(payload.data) : {}) };
     } catch (error) {
       if (error instanceof AirgapRequestError) throw error;
       throw new AirgapRequestError("unsupported", "The request couldn't be read.");
