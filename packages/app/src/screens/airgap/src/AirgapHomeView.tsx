@@ -14,6 +14,9 @@ import { useDeviceOnline } from "./useDeviceOnline";
 export interface AirgapHomeViewProps {
   wallet: WalletSummary;
   onOpenSettings: () => void;
+  /** Omitted where the shell can't scan or show the QRs. */
+  onScanToSign?: () => void;
+  onShowPairingCode?: () => void;
 }
 
 /**
@@ -21,7 +24,7 @@ export interface AirgapHomeViewProps {
  * network: balances, prices and activity all need it. The gear is the way
  * back to settings, where the mode turns off.
  */
-export function AirgapHomeView({ wallet, onOpenSettings }: AirgapHomeViewProps) {
+export function AirgapHomeView({ wallet, onOpenSettings, onScanToSign, onShowPairingCode }: AirgapHomeViewProps) {
   const t = useT();
   const platform = usePlatform();
   const identity = useAddressIdentity();
@@ -54,13 +57,12 @@ export function AirgapHomeView({ wallet, onOpenSettings }: AirgapHomeViewProps) 
         <p className="text-body text-muted">{t("airgap.readyBody")}</p>
       </div>
 
-      {/* Signing and pairing come with the QR flows; until then both stay off. */}
       <div className="flex flex-col gap-3">
-        <Button disabled>
+        <Button disabled={!onScanToSign} onClick={onScanToSign}>
           <QrScanIcon />
           {t("airgap.scanToSign")}
         </Button>
-        <Button variant="secondary" disabled>
+        <Button variant="secondary" disabled={!onShowPairingCode} onClick={onShowPairingCode}>
           {t("airgap.showPairingCode")}
         </Button>
         <p className="pt-2 text-center text-caption text-muted">{t("airgap.keepOffline")}</p>

@@ -69,7 +69,7 @@ async function queryBalance(
  * rather than 0 — defaulting to 0 rendered every balance as an undivided
  * atomic integer (e.g. "500100000000" instead of "0.5001").
  */
-const AO_TOKEN_DENOMINATION = 12;
+export const AO_TOKEN_DENOMINATION = 12;
 
 const balanceObjectSchema = z.object({
   balance: z.unknown().optional(),
