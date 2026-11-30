@@ -5,9 +5,8 @@ import { useT } from "../../../i18n";
 
 /**
  * Create wallet — key generated / backup prompt. Backup is explicit and
- * skippable, never forced — both "Continue to wallet" and "I'll back this
- * up later" lead to the same `onContinue`, the only difference is whether
- * the user downloaded the keyfile first.
+ * skippable, never forced: "I'll back this up later" reveals the same
+ * "Continue to wallet" that a saved keyfile does.
  */
 export interface BackupProps {
   onBack: () => void;
@@ -52,7 +51,6 @@ export function Backup({ onBack, onDownload, canDownload, downloading, savedAs, 
           downloading={downloading}
           savedAs={savedAs}
           downloadError={downloadError}
-          onSkip={onContinue}
           onContinue={onContinue}
           className="mt-auto"
         />
