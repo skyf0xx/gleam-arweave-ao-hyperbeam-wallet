@@ -296,7 +296,7 @@ function ToParty({ to, toName, diffAgainst }: { to: string; toName: string | nul
 }
 
 /** The hardware wallet's strip above a review once it waits for the device. */
-export function DeviceBanner({ text }: { text: string }) {
+export function DeviceBanner({ text, dot = true }: { text: string; dot?: boolean }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-mist px-4 py-3.5">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-shrink-0 text-foreground">
@@ -305,7 +305,7 @@ export function DeviceBanner({ text }: { text: string }) {
         <circle cx="12" cy="16" r="2" />
       </svg>
       <span className="flex-1 text-body font-semibold text-foreground">{text}</span>
-      <span aria-hidden="true" className="h-2 w-2 flex-shrink-0 rounded-full bg-beam-sky" />
+      {dot ? <span aria-hidden="true" className="h-2 w-2 flex-shrink-0 rounded-full bg-beam-sky" /> : null}
     </div>
   );
 }

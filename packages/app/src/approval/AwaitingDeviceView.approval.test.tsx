@@ -243,8 +243,19 @@ describe("AwaitingDeviceView", () => {
   it("asks to confirm on an air-gapped wallet, never a Keystone, for a phone in Airgap mode", async () => {
     const publicKey = bytesToBase64Url(new Uint8Array(512).fill(7));
     renderView({ device: { ...DEVICE, method: "keystone", device: { kind: "keystone", xfp: await airgapFingerprint(publicKey) }, publicKey } });
-    expect(await screen.findByText("Confirm on your air-gapped wallet")).toBeTruthy();
+    const banner = await screen.findByText("Click scan to sign on your phone");
+    expect(banner.parentElement!.querySelector(".rounded-full")).toBeNull();
     expect(screen.queryByText(/Keystone/)).toBeNull();
+  });
+
+  it("tells a phone in Airgap mode to show its signature once the camera opens", async () => {
+    const publicKey = bytesToBase64Url(new Uint8Array(512).fill(7));
+    const { panel } = renderView({ device: { ...DEVICE, method: "keystone", device: { kind: "keystone", xfp: await airgapFingerprint(publicKey) }, publicKey } });
+    await screen.findByText("Click scan to sign on your phone");
+    act(() => panel.last().onScanning!(true));
+    expect(screen.getByText("Show your phone's signature code to the camera")).toBeTruthy();
+    act(() => panel.last().onScanning!(false));
+    expect(screen.getByText("Click scan to sign on your phone")).toBeTruthy();
   });
 
   it("submits the panel's signatures", async () => {

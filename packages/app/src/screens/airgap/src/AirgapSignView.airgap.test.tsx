@@ -92,7 +92,7 @@ describe("AirgapSignView: signing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign" }));
     expect((await screen.findByTestId("signature-qr")).textContent).toBe("c2ln:9b1d");
     expect(send).toHaveBeenCalledWith({ type: "signAirgapRequest", payload: { id: "review-1" } });
-    expect(screen.getByText("Scan this with Gleam on your other device")).toBeTruthy();
+    expect(screen.getByText("Click I've signed on my phone and show it this QR")).toBeTruthy();
   });
 
   it("drops the request when the user rejects it", async () => {

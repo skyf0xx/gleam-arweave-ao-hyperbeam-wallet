@@ -44,6 +44,7 @@ async function renderPanel(overrides: Partial<DeviceSignPanelProps> = {}) {
     onSignatures: vi.fn(),
     onActivity: vi.fn(),
     onError: vi.fn(),
+    onScanning: vi.fn(),
     onCancel: vi.fn(),
     ...overrides,
   };
@@ -178,11 +179,12 @@ describe("KeystonePanel for an air-gapped wallet", () => {
 
   it("asks the user to scan with their air-gapped wallet and never names Keystone", async () => {
     const props = await renderPanel({ wallet: await airgapWallet() });
-    expect(screen.getByText("Open your air-gapped wallet, choose Scan to sign and scan this code.")).toBeTruthy();
+    expect(screen.queryByText(/Scan to sign/)).toBeNull();
     expect(screen.getByRole("img", { name: "Signing request" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Scan signature" }));
-    expect(screen.getByText("Show the signature code from your air-gapped wallet to the camera.")).toBeTruthy();
+    expect(props.onScanning).toHaveBeenLastCalledWith(false);
+    fireEvent.click(screen.getByRole("button", { name: "I've signed on my phone" }));
+    expect(props.onScanning).toHaveBeenLastCalledWith(true);
     expect(screen.getByText("Waiting for signature")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Keystone/);
@@ -196,14 +198,14 @@ describe("KeystonePanel for an air-gapped wallet", () => {
     ["invalid", "Gleam couldn't read the QR code. Hold your air-gapped wallet steady and try again."],
   ] as const)("explains a %s scan error in its own words", async (error, text) => {
     await renderPanel({ wallet: await airgapWallet() });
-    fireEvent.click(screen.getByRole("button", { name: "Scan signature" }));
+    fireEvent.click(screen.getByRole("button", { name: "I've signed on my phone" }));
     act(() => lastScanner!.onError(error));
     expect(screen.getByRole("alert").textContent).toBe(text);
   });
 
   it("explains a signature for another request in its own words", async () => {
     await renderPanel({ wallet: await airgapWallet() });
-    fireEvent.click(screen.getByRole("button", { name: "Scan signature" }));
+    fireEvent.click(screen.getByRole("button", { name: "I've signed on my phone" }));
     act(() => lastScanner!.onComplete(signatureUr(9, IDS[1])));
     expect(screen.getByRole("alert").textContent).toBe(
       "This signature belongs to a different request. Scan the current request with your air-gapped wallet and try again.",
