@@ -123,7 +123,7 @@ describe("KeystonePanel", () => {
   it("reports scan progress as device activity", () => {
     const props = renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Scan Keystone's signature" }));
-    act(() => lastScanner!.onProgress?.(40));
+    act(() => lastScanner!.onProgress?.(40, { received: 2, total: 5 }));
     expect(props.onActivity).toHaveBeenCalled();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("40");
   });

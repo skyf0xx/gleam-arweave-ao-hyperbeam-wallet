@@ -10,7 +10,8 @@ export type ScannerError = "camera-denied" | "camera-unavailable" | "wrong-type"
 export interface QrScannerProps {
   /** Only URs of this type are accepted. Others raise `wrong-type`. */
   expectedType?: string;
-  onProgress?: (percent: number) => void;
+  /** `parts` counts the animated QR's frames: how many are read, of how many. */
+  onProgress?: (percent: number, parts: { received: number; total: number }) => void;
   onComplete: (ur: UR) => void;
   onError: (error: ScannerError) => void;
 }
@@ -56,7 +57,7 @@ export function QrScanner({ expectedType, onProgress, onComplete, onError }: QrS
         if (code) {
           try {
             const result = assembler.feed(code.data);
-            if (result.kind === "progress") handlers.current.onProgress?.(result.percent);
+            if (result.kind === "progress") handlers.current.onProgress?.(result.percent, { received: result.received, total: result.total });
             if (result.kind === "complete") {
               stop();
               handlers.current.onComplete(result.ur);
