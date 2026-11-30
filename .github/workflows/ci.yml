@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       # A pull request checks out its merge commit, so HEAD^1 is the base.
-      # Tests read docs/THREAT_MODEL.md, docs/SECURITY_PRACTICES.md, README.md, CHANGELOG.md,
+      # Tests read docs/THREAT_MODEL.md, docs/threat-model/, docs/SECURITY_PRACTICES.md, README.md, CHANGELOG.md,
       # security/scan/REPORT.md and the PR template, so those and Markdown
       # under security/ or .github/ count as code. --no-renames lists a
       # renamed file's old path too.
@@ -52,7 +52,7 @@ jobs:
             while IFS= read -r path; do
               case "$path" in apps/mobile/*|.github/workflows/ci.yml) mobile=true ;; esac
               case "$path" in
-                security/*|.github/*|docs/THREAT_MODEL.md|docs/SECURITY_PRACTICES.md|README.md|CHANGELOG.md) code=true ;;
+                security/*|.github/*|docs/THREAT_MODEL.md|docs/threat-model/*|docs/SECURITY_PRACTICES.md|README.md|CHANGELOG.md) code=true ;;
                 *.md|docs/branding/*|LICENSE|.vscode/*) ;;
                 *) code=true ;;
               esac

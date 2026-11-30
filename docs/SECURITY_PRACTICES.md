@@ -108,7 +108,7 @@ Third-party code in the shipped wallet:
 
 Gleam uses WebCrypto for key operations where it can and implements no
 cipher or signature scheme itself. Parameters are in
-[THREAT_MODEL.md § How Gleam stores keys](THREAT_MODEL.md#how-gleam-stores-keys).
+[threat-model/key-storage.md](threat-model/key-storage.md).
 
 | Use                         | Algorithm                                           | Implementation                  |
 | --------------------------- | --------------------------------------------------- | ------------------------------- |

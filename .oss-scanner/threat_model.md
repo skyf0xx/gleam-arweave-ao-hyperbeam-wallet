@@ -1,7 +1,7 @@
 # Threat model
 
 The full threat model is `docs/THREAT_MODEL.md`; its § Out of scope and
-§ By design list reports that are not findings. Severity rules are in
+`docs/threat-model/by-design.md` list reports that are not findings. Severity rules are in
 `SECURITY.md` § Severity.
 
 ## What this project does and where untrusted input enters
