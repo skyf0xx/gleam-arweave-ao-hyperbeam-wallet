@@ -69,7 +69,7 @@ For each PR that passes the screen:
 
 1. Read the code on `origin/master` around the change. Confirm the bug
    or gap is real there, and not already fixed.
-2. Check `docs/THREAT_MODEL.md` § By design. A PR that restates an entry
+2. Check `docs/threat-model/by-design.md`. A PR that restates an entry
    is closed with a link to it.
 3. Decide:
    - **Merge** when it fixes a real gap or makes an existing check

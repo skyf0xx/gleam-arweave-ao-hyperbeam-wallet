@@ -34,8 +34,8 @@ table with the columns `id`, `severity` (`critical`, `high`, `medium`, `low`,
 `info`), `summary` and `status` (`fixed`, `accepted`, `open`). **Notes** holds
 anything else a reader needs, such as why an accepted finding is acceptable.
 
-While reviewing the diff, check `docs/THREAT_MODEL.md`. Remove any By design
-or Known limitations entry the release made untrue, and list the removals in
+While reviewing the diff, check `docs/THREAT_MODEL.md` and `docs/threat-model/`. Remove any By
+design or Known limitations entry the release made untrue, and list the removals in
 **Notes**. Scan agents read that file in full, so stale entries cost every
 scan.
 
@@ -43,7 +43,7 @@ scan.
 
 An audit file is a record of one release and never changes after that
 release is tagged. The current accepted risk lives in one place:
-[Known limitations](../../docs/THREAT_MODEL.md#known-limitations).
+[Known limitations](../../docs/threat-model/known-limitations.md).
 
 Each audit lists only what it found. It doesn't restate findings from
 earlier audits.

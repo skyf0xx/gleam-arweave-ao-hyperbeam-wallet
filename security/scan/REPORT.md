@@ -136,7 +136,7 @@ High
 
 ### Attacker
 
-Malicious website or dApp
+Malicious websites or dApps
 
 ### Loss
 

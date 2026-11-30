@@ -22,7 +22,7 @@ pnpm audit:scope --budget 2000 --files
 | What                                        | Where                                                                                                        |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Threat model                                | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)                                                                 |
-| By design and known limitations             | [§ By design](docs/THREAT_MODEL.md#by-design), [§ Known limitations](docs/THREAT_MODEL.md#known-limitations) |
+| By design and known limitations             | [§ By design](docs/threat-model/by-design.md), [§ Known limitations](docs/threat-model/known-limitations.md) |
 | Security surface                            | [security/surface.txt](security/surface.txt)                                                                 |
 | Audit order, with the risk each path guards | [security/audit-scope.txt](security/audit-scope.txt)                                                         |
 | Severity and scope                          | [SECURITY.md](SECURITY.md#severity)                                                                          |

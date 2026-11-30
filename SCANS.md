@@ -366,7 +366,7 @@ entries are fixed trade-offs, each with its own reason. Only what an
 entry names is by design.
 
 The entries are in
-[`docs/THREAT_MODEL.md` § By design](docs/THREAT_MODEL.md#by-design).
+[`docs/threat-model/by-design.md`](docs/threat-model/by-design.md).
 Each gives the decision, why it was made, and a *Still a finding if*
 clause naming the harm a reporter must concretely demonstrate, by any
 path, for it to still count.
@@ -389,8 +389,8 @@ style and form sections of an advisory. In summary:
    `--area <id>` when the user names an area. It writes the round folder
    `.gleam-scan/rounds/<area>/` with the challenge, the area's files and
    a starter attestation.
-2. Read `docs/THREAT_MODEL.md` first. Its attackers, out-of-scope list
-   and By design entries are given. Where the docs and the code
+2. Read `docs/THREAT_MODEL.md` first, then `docs/threat-model/by-design.md`.
+   The attackers, out-of-scope list and By design entries are given. Where the docs and the code
    disagree, the code is right.
 3. Run the tests and `osv-scanner`.
 4. Review the area's files that changed since the last release, then

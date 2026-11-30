@@ -44,15 +44,21 @@ export function draftFields(markdown: string): Partial<Record<Field, string>> {
 
 const heading = (key: string) => `\`### ${key[0]!.toUpperCase()}${key.slice(1)}\``;
 
-/** The first cell of each row of THREAT_MODEL.md § Attackers. */
-export function attackerNames(threatModel: string): string[] {
-  const at = threatModel.search(/^## Attackers\s*$/m);
+/**
+ * Each attacker named under an Attackers heading: the first cell of a table
+ * row, or a numbered or bulleted item.
+ */
+export function attackerNames(markdown: string): string[] {
+  const at = markdown.search(/^#{1,2} Attackers\s*$/m);
   if (at === -1) return [];
-  const section = threatModel.slice(at).split(/\n## /)[0]!;
+  const section = markdown.slice(at).split(/\n#{1,2} /)[0]!;
   return section
     .split("\n")
-    .filter((line) => line.startsWith("|"))
-    .map((line) => line.split("|")[1]!.trim())
+    .flatMap((line) => {
+      const item = /^(?:\d+\.|-)\s+(.+)$/.exec(line);
+      if (item) return [item[1]!.trim()];
+      return line.startsWith("|") ? [line.split("|")[1]!.trim()] : [];
+    })
     .filter((cell) => cell !== "" && cell !== "Attacker" && !/^-+$/.test(cell));
 }
 
@@ -79,8 +85,10 @@ export async function draftProblems(deps: Deps, dir: string, commit: string): Pr
       message: `scans don't file PRs, since nothing below Medium earns; drop a Low finding, and delete ${file}.`,
     });
   }
-  const threatModel = await showAtCommit(deps, commit, "docs/THREAT_MODEL.md");
-  const attackers = threatModel === undefined ? [] : attackerNames(threatModel);
+  // Releases before the folder kept the table in the overview.
+  const source =
+    (await showAtCommit(deps, commit, "docs/threat-model/attackers.md")) ?? (await showAtCommit(deps, commit, "docs/THREAT_MODEL.md"));
+  const attackers = source === undefined ? [] : attackerNames(source);
   for (const file of await advisoryDrafts(deps, dir)) {
     const text = await readText(deps, file);
     if (text !== undefined) problems.push(...(await advisoryProblems(deps, commit, file, text, attackers)));
@@ -113,7 +121,7 @@ async function advisoryProblems(deps: Deps, commit: string, file: string, text: 
     push(`Requires must be one of ${list(REQUIRES)} (SECURITY.md § Severity).`);
   }
   if (f.attacker && attackers.length > 0 && !attackers.some((name) => name.toLowerCase() === f.attacker!.toLowerCase())) {
-    push(`Attacker must name a row of docs/THREAT_MODEL.md § Attackers: ${attackers.map((a) => `"${a}"`).join(", ")}.`);
+    push(`Attacker must name a row of docs/threat-model/attackers.md: ${attackers.map((a) => `"${a}"`).join(", ")}.`);
   }
 
   if (

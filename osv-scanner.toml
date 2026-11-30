@@ -1,6 +1,6 @@
 # Known advisories with no patched release, or with a fix only in a major
 # version their dependents don't accept. Each is listed with its reason in
-# docs/THREAT_MODEL.md (By design). Remove an entry once a fix its
+# docs/threat-model/by-design.md. Remove an entry once a fix its
 # dependents accept exists. ignoreUntil makes the scan fail again so the
 # entry is re-checked rather than forgotten.
 

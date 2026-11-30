@@ -90,7 +90,7 @@ full, then check each later one against it.
 4. **Duplicate?** Only the first report of a root cause earns. Close a
    later one with a link to the first. If the first was already
    published when the later one was filed, dock the later one (§ 4).
-5. **By design?** Check `docs/THREAT_MODEL.md` § By design and the entry's
+5. **By design?** Check `docs/threat-model/by-design.md` and the entry's
    *Still a finding if* clause. If the report doesn't show that harm,
    close it with a one-line reason and the link, and dock it (§ 4).
 6. **Rate** with the three questions in `SECURITY.md` § Severity, by

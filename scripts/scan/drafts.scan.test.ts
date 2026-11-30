@@ -40,6 +40,13 @@ describe("draft parsing", () => {
     expect(attackerNames(THREAT_MODEL)).toEqual(["Malicious website", "Someone at an unlocked browser"]);
   });
 
+  it("lists attackers written as a numbered list", () => {
+    expect(attackerNames("## Attackers\n\n1. Malicious website\n2. Someone at an unlocked browser\n\n## Next\n")).toEqual([
+      "Malicious website",
+      "Someone at an unlocked browser",
+    ]);
+  });
+
   it("finds a Vitest case only inside a fenced block", () => {
     expect(hasTestBlock('it("x", () => {})')).toBe(false);
     expect(hasTestBlock('```ts\ntest("x", () => {});\n```')).toBe(true);
@@ -81,7 +88,7 @@ describe("draftProblems", () => {
     expect(out).toEqual([
       expect.stringMatching(/Loss must be one of `key`/),
       expect.stringMatching(/Requires must be one of `none`, `one-click`, `unusual`, `rare`/),
-      expect.stringMatching(/Attacker must name a row of docs\/THREAT_MODEL\.md § Attackers: "Malicious website"/),
+      expect.stringMatching(/Attacker must name a row of docs\/threat-model\/attackers\.md: "Malicious website"/),
     ]);
   });
 
@@ -120,7 +127,7 @@ describe("the report form", () => {
   });
 
   it("offers the threat model's attackers", () => {
-    const threatModel = readFileSync(new URL("../../docs/THREAT_MODEL.md", import.meta.url), "utf8");
-    expect(options("attacker")).toEqual(attackerNames(threatModel));
+    const attackers = readFileSync(new URL("../../docs/threat-model/attackers.md", import.meta.url), "utf8");
+    expect(options("attacker")).toEqual(attackerNames(attackers));
   });
 });
