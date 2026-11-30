@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { addressFromOwner, bytesToBase64Url, type JWKInterface, type StoragePort, type Wallet } from "@gleam/core";
+import { addressFromOwner, airgapFingerprint, bytesToBase64Url, type JWKInterface, type StoragePort, type Wallet } from "@gleam/core";
 import { Keyring } from "@gleam/core/signer";
 import { WalletLifecycleHandler } from "./wallet-lifecycle";
 import { createKeySession, HardwareWalletSigningError } from "./key-session";
@@ -101,6 +101,17 @@ function addKeystone(fill = 7, name?: string) {
   });
 }
 
+/** A phone in Airgap mode: a Keystone-type wallet whose xfp is its key's fingerprint. */
+async function addAirgapWallet(fill = 9, name?: string) {
+  const publicKey = modulus(512, fill);
+  return handler.addHardwareWallet({
+    method: "keystone",
+    publicKey,
+    device: { kind: "keystone", xfp: await airgapFingerprint(publicKey) },
+    name,
+  });
+}
+
 describe("WalletLifecycleHandler: addHardwareWallet", () => {
   it("adds a keyless wallet whose address is the SHA-256 of the modulus, and makes it active", async () => {
     const summary = await addKeystone();
@@ -132,6 +143,17 @@ describe("WalletLifecycleHandler: addHardwareWallet", () => {
     expect(second.name).toBe("Keystone 2");
     expect(ledger.name).toBe("Ledger 1");
     expect(named.name).toBe("Cold storage");
+  });
+
+  it("names an air-gapped wallet apart from Keystones", async () => {
+    await addKeystone(1);
+    const first = await addAirgapWallet(2);
+    const second = await addAirgapWallet(3);
+    const keystone = await addKeystone(4);
+
+    expect(first.name).toBe("Air-gapped wallet 1");
+    expect(second.name).toBe("Air-gapped wallet 2");
+    expect(keystone.name).toBe("Keystone 2");
   });
 
   it("rejects a public key that isn't 512 bytes", async () => {
@@ -172,7 +194,8 @@ describe("WalletLifecycleHandler: addHardwareWallet", () => {
     await handler.importWallet({ jwk: validJWK(), name: "Main", password: PASSWORD });
     await handler.lockWallet();
 
-    await expect(addKeystone()).rejects.toThrow(/Unlock Gleam/);
+    await expect(addKeystone()).rejects.toThrow("Unlock Gleam before adding a hardware wallet.");
+    await expect(addAirgapWallet()).rejects.toThrow("Unlock Gleam before adding a wallet.");
   });
 
   it("joins an unlocked session in a vault that has a password", async () => {
@@ -338,6 +361,18 @@ describe("WalletLifecycleHandler: hardware wallets have no key", () => {
 
     await expect(handler.importWallet({ jwk, name: "Main", password: PASSWORD })).rejects.toThrow(
       `hardware wallet "${keystone.name}"`,
+    );
+  });
+
+  it("importing a keyfile for an air-gapped wallet's address names it without calling it hardware", async () => {
+    const jwk = validJWK();
+    const airgap = await addAirgapWallet();
+    const stored = (await storage.get<Wallet[]>("local:wallets"))!;
+    stored[0] = { ...stored[0]!, address: await addressFromOwner(jwk.n) };
+    await storage.set("local:wallets", stored);
+
+    await expect(handler.importWallet({ jwk, name: "Main", password: PASSWORD })).rejects.toThrow(
+      `This address is already added as "${airgap.name}".`,
     );
   });
 
