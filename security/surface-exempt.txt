@@ -228,6 +228,7 @@ packages/app/src/screens/connected-apps/src/useConnectedApps.ts A screen outside
 packages/app/src/screens/send/src/useKnownAddresses.ts The send form; transfer-review (listed) shows what is sent and the background checks it.
 packages/app/src/screens/main-screen/src/ActivityPanel.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/main-screen/src/HomeHeader.tsx A screen outside the key, signing and approval paths.
+packages/app/src/screens/main-screen/src/AccountPill.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/main-screen/src/TokensPanel.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/main-screen/src/activityLabels.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/main-screen/src/homeIcons.tsx A screen outside the key, signing and approval paths.
