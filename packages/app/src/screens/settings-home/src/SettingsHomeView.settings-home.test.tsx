@@ -127,6 +127,13 @@ describe("SettingsHomeView", () => {
     await waitFor(() => expect(within(screen.getByRole("button", { name: "Appearance" })).getByText("EUR · English")).toBeTruthy());
   });
 
+  it("shows only the language on Appearance in Airgap mode", async () => {
+    renderSettingsHome({ airgapped: true });
+
+    await waitFor(() => expect(within(screen.getByRole("button", { name: "Appearance" })).getByText("English")).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Appearance" }).textContent).not.toContain("EUR");
+  });
+
   it("Dark persists the choice and applies it at once", async () => {
     const send = successfulSend({ theme: "light" });
     renderSettingsHome({ runtime: fakeRuntime({ send }) });
@@ -223,5 +230,37 @@ describe("AppearanceView", () => {
     expect(onOpenDisplayCurrency).toHaveBeenCalledTimes(1);
     expect(onOpenLanguage).toHaveBeenCalledTimes(1);
     expect(onOpenHomeScreen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AppearanceView in Airgap mode", () => {
+  it("disables currency and home screen but keeps language", async () => {
+    const onOpenDisplayCurrency = vi.fn();
+    const onOpenLanguage = vi.fn();
+    const onOpenHomeScreen = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AppearanceView
+          runtime={fakeRuntime({ send: successfulSend() })}
+          onBack={vi.fn()}
+          onOpenDisplayCurrency={onOpenDisplayCurrency}
+          onOpenLanguage={onOpenLanguage}
+          onOpenHomeScreen={onOpenHomeScreen}
+          airgapped
+        />
+      </QueryClientProvider>,
+    );
+
+    const currency = screen.getByRole("button", { name: "Currency" });
+    const homeScreen = screen.getByRole("button", { name: "Home screen" });
+    for (const row of [currency, homeScreen]) {
+      expect((row as HTMLButtonElement).disabled).toBe(true);
+      expect(row.textContent).toContain("Disabled in Airgap mode");
+      fireEvent.click(row);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Language" }));
+    expect(onOpenDisplayCurrency).not.toHaveBeenCalled();
+    expect(onOpenHomeScreen).not.toHaveBeenCalled();
+    expect(onOpenLanguage).toHaveBeenCalledTimes(1);
   });
 });

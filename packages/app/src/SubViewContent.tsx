@@ -33,8 +33,6 @@ const AIRGAP_VIEWS = new Set<MainSubView["kind"]>([
   "settings-home",
   "appearance",
   "lock-settings",
-  "display-currency",
-  "home-screen",
   "language",
 ]);
 
@@ -223,6 +221,7 @@ export function SubViewContent({
         onOpenDisplayCurrency={() => setSubView({ kind: "display-currency" })}
         onOpenLanguage={() => setSubView({ kind: "language" })}
         onOpenHomeScreen={() => setSubView({ kind: "home-screen" })}
+        airgapped={airgapped}
       />
     );
   } else if (subView.kind === "backup") {
