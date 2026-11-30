@@ -23,9 +23,11 @@ export interface ExistingWalletOptionsProps {
   /** Pairs a phone in Airgap mode, which speaks the Keystone QR protocol. */
   onConnectAirgap: () => void;
   onWatch: () => void;
+  /** Airgap mode is on: only a keyfile or phrase can sign there, so the watch and device options are hidden. */
+  airgapped?: boolean;
 }
 
-export function ExistingWalletOptions({ onImport, onImportPhrase, onConnectKeystone, onConnectLedger, onConnectAirgap, onWatch }: ExistingWalletOptionsProps) {
+export function ExistingWalletOptions({ onImport, onImportPhrase, onConnectKeystone, onConnectLedger, onConnectAirgap, onWatch, airgapped = false }: ExistingWalletOptionsProps) {
   const t = useT();
   const { capabilities, buildInfo } = usePlatform();
   const { ledger, keystone } = capabilities.hardwareWallets;
@@ -34,9 +36,11 @@ export function ExistingWalletOptions({ onImport, onImportPhrase, onConnectKeyst
       <OptionSection title={t("onboarding.fromAnotherWallet")}>
         <OptionRow title={t("onboarding.phraseOption")} description={t("onboarding.phraseOptionHint")} onClick={onImportPhrase} />
         <OptionRow title={t("onboarding.keyfileOption")} description={t("onboarding.keyfileOptionHint")} onClick={onImport} />
-        <OptionRow title={t("onboarding.watchAddress")} description={t("onboarding.watchOptionHint")} onClick={onWatch} />
+        {airgapped ? null : (
+          <OptionRow title={t("onboarding.watchAddress")} description={t("onboarding.watchOptionHint")} onClick={onWatch} />
+        )}
       </OptionSection>
-      {hasHardwareWallet(capabilities) ? (
+      {!airgapped && hasHardwareWallet(capabilities) ? (
         <OptionSection title={t("onboarding.hardwareWallet")}>
           {ledger ? <OptionRow title="Ledger" description={t("onboarding.ledgerHint")} onClick={onConnectLedger} /> : null}
           {keystone ? (
@@ -45,7 +49,7 @@ export function ExistingWalletOptions({ onImport, onImportPhrase, onConnectKeyst
         </OptionSection>
       ) : null}
       {/* Not under the hardware heading: the phone isn't a hardware wallet. One row needs no heading. */}
-      {keystone ? (
+      {!airgapped && keystone ? (
         <section className="flex flex-col items-start">
           <OptionRow title={t("common.airgapWallet")} description={t("onboarding.airgapHint")} onClick={onConnectAirgap} />
           <Button
