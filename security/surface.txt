@@ -31,6 +31,7 @@
 1 packages/runtime/src/handlers/passkey.ts
 1 packages/runtime/src/handlers/backup.ts
 1 packages/runtime/src/handlers/backup-state.ts
+1 packages/runtime/src/handlers/airgap.ts
 1 packages/runtime/src/backup-sync.ts
 1 packages/runtime/src/stored-data.ts
 1 packages/runtime/src/guards.ts
@@ -63,6 +64,7 @@
 1 apps/extension/src/adapters/downloads.ts
 1 packages/app/src/screens/onboarding/src/
 1 packages/app/src/screens/lock-settings/src/
+1 packages/app/src/screens/airgap/
 1 packages/app/src/screens/backup/src/
 1 packages/app/src/screens/unlock/
 1 packages/core/src/models/wallet.ts

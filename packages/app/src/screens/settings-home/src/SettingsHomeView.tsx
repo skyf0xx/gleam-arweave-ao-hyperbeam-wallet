@@ -34,6 +34,8 @@ export interface SettingsHomeViewProps {
   onOpenAppearance: () => void;
   onOpenNetworkPeers: () => void;
   onOpenFeedback: () => void;
+  /** Airgap mode is on: rows that need the network are off. */
+  airgapped?: boolean;
 }
 
 export function SettingsHomeView({
@@ -44,6 +46,7 @@ export function SettingsHomeView({
   onOpenAppearance,
   onOpenNetworkPeers,
   onOpenFeedback,
+  airgapped = false,
 }: SettingsHomeViewProps) {
   const platform = usePlatform();
   const t = useT();
@@ -59,6 +62,7 @@ export function SettingsHomeView({
   const theme = useTheme(runtime);
   const { settings: display } = useDisplaySettings(runtime);
 
+  const offline = t("airgap.disabled");
   const languageName = LANGUAGES.find((entry) => entry.code === language)?.name;
 
   return (
@@ -109,7 +113,8 @@ export function SettingsHomeView({
           />
           <OptionRow
             title={t("settingsHome.networkTitle")}
-            value={loading ? undefined : networkSettings ? hostnameOf(networkSettings.gatewayUrl) : "—"}
+            value={airgapped ? offline : loading ? undefined : networkSettings ? hostnameOf(networkSettings.gatewayUrl) : "—"}
+            disabled={airgapped}
             onClick={onOpenNetworkPeers}
           />
         </div>
@@ -117,10 +122,18 @@ export function SettingsHomeView({
         <div className="flex flex-col">
           <OptionRow
             title={t("settingsHome.connectedApps")}
-            count={connectedApps ?? undefined}
+            value={airgapped ? offline : undefined}
+            count={airgapped ? undefined : (connectedApps ?? undefined)}
+            disabled={airgapped}
             onClick={onOpenConnectedApps}
           />
-          <OptionRow external title={t("settingsHome.sendFeedback")} onClick={onOpenFeedback} />
+          <OptionRow
+            external
+            title={t("settingsHome.sendFeedback")}
+            value={airgapped ? offline : undefined}
+            disabled={airgapped}
+            onClick={onOpenFeedback}
+          />
         </div>
 
         <AboutBuild runtime={runtime} version={version} />

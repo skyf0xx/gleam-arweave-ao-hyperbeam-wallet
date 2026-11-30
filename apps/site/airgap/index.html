@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#F7F7F7">
+  <title>Airgap mode: Gleam</title>
+  <meta name="description" content="Sign Gleam transactions with QR codes on a phone that stays offline.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-var-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/airgap/airgap.css">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="./"><img src="/favicon.svg" alt="" width="22" height="22">gleam</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page">
+      <div class="beam" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+      <h1 class="heading">Airgap mode</h1>
+      <p class="line">Airgap mode lets you create a wallet and sign transactions using QR codes. Your keys stay on a
+        separate device while another device handles network access.</p>
+      <p class="line">It's best to use a phone that will always stay offline. You can also try Airgap mode on an online
+        phone to see how it works.</p>
+
+      <h2 class="airgap-section">Signing a transaction</h2>
+      <ol class="steps">
+        <li><p>Gleam on your online device displays a QR code containing the transaction request.</p></li>
+        <li><p>Scan it with your airgapped phone.</p></li>
+        <li><p>Review the transaction and approve it.</p></li>
+        <li><p>Your phone displays a QR code containing the signature.</p></li>
+        <li><p>Scan that code with your online device to complete the process.</p></li>
+      </ol>
+      <p class="airgap-note">Your private keys stay on the airgapped phone. The online device receives the signed
+        transaction, not your keys.</p>
+
+      <h2 class="airgap-section">Setting up your airgapped phone</h2>
+      <p class="line">Before creating your wallet:</p>
+      <ol class="steps">
+        <li><p>Remove the SIM card.</p></li>
+        <li><p>Turn on airplane mode.</p></li>
+        <li><p>Turn off Wi-Fi, Bluetooth and NFC.</p></li>
+        <li><p>Open Gleam and create a wallet with Airgap mode enabled.</p></li>
+      </ol>
+      <p class="airgap-note">Keep the phone offline whenever you use it to sign.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span class="footer-mark">gleam</span>
+      <ul>
+        <li><a href="gleam.html">Gleam Points</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="terms.html">Terms</a></li>
+        <li><a href="https://github.com/skyf0xx/gleam-arweave-ao-hyperbeam-wallet">GitHub</a></li>
+        <li><a href="https://x.com/gleam_wallet">X</a></li>
+      </ul>
+      <span class="copy">© 2026 Gleam</span>
+    </div>
+  </footer>
+</body>
+
+</html>

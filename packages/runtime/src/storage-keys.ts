@@ -14,3 +14,5 @@ export const BACKUP_STATE_KEY = "local:backupState";
 export const ACTIVITY_LOG_KEY_PREFIX = "local:activityLog:";
 /** Per address. */
 export const WATCHED_PROCESS_IDS_KEY_PREFIX = "local:watchedProcessIds:";
+/** Read by the backup, which stops writing while the mode is on. */
+export const AIRGAP_MODE_KEY = "local:airgapMode";

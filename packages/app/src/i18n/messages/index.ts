@@ -1,5 +1,6 @@
 import type { MessageSet } from "../define";
 import { activity } from "./activity";
+import { airgap } from "./airgap";
 import { app } from "./app";
 import { approval } from "./approval";
 import { backup } from "./backup";
@@ -32,6 +33,7 @@ import { walletSwitcher } from "./wallet-switcher";
 /** One entry per screen folder, plus `common` for text several screens share. A key is `namespace.name`. */
 export const NAMESPACES = {
   activity,
+  airgap,
   app,
   approval,
   backup,
