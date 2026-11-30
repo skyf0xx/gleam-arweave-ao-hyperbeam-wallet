@@ -1,21 +1,24 @@
-import { useId, useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { WalletSummary } from "@gleam/core";
 import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
-import { ChevronIcon } from "@gleam/ui/src/primitives/chevron-icon.tsx";
+import { CameraIcon, LockIcon, MonitorIcon } from "@gleam/ui/src/primitives/icons.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
+import { Sheet } from "@gleam/ui/src/primitives/sheet.tsx";
 import type { AirgapSignerPort } from "../../../app-platform/types";
 import { useT } from "../../../i18n";
 
 export interface AirgapPairViewProps {
   wallet: WalletSummary;
   signer: AirgapSignerPort;
+  /** Where "How pairing works" opens its sheet. */
+  sheetContainer: HTMLElement | null;
   onDone: () => void;
 }
 
 /** The account's pairing QR, which a browser reads through its paired-signer flow. */
-export function AirgapPairView({ wallet, signer, onDone }: AirgapPairViewProps) {
+export function AirgapPairView({ wallet, signer, sheetContainer, onDone }: AirgapPairViewProps) {
   const t = useT();
   const title = t("airgap.pairTitle", { name: wallet.name });
   return (
@@ -42,7 +45,7 @@ export function AirgapPairView({ wallet, signer, onDone }: AirgapPairViewProps) 
             </ol>
           </div>
         </div>
-        <HowPairingWorks />
+        <HowPairingWorks container={sheetContainer} />
         <ScreenFooter className="mt-4">
           <Button type="button" onClick={onDone}>
             {t("airgap.done")}
@@ -54,33 +57,41 @@ export function AirgapPairView({ wallet, signer, onDone }: AirgapPairViewProps) 
 }
 
 /**
- * Folded, so the steps stay the screen's one instruction. In the page rather
- * than the footer: the phone pins the footer, and an open list there would
- * cover the steps on a short screen.
+ * A sheet, not a fold in the page: opened in place it made the page taller
+ * than the screen and scrolled the QR out of view.
  */
-function HowPairingWorks() {
+function HowPairingWorks({ container }: { container: HTMLElement | null }) {
   const t = useT();
-  const id = useId();
   const [open, setOpen] = useState(false);
+  const title = t("airgap.pairHowTitle");
   return (
-    <div className="mt-auto flex flex-col items-center gap-3 pt-10">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-1 text-label text-muted hover:text-foreground phone:min-h-11"
-      >
-        {t("airgap.pairHowTitle")}
-        <ChevronIcon open={open} />
+    <div className="mt-auto flex justify-center pt-10">
+      <button type="button" onClick={() => setOpen(true)} className="text-label text-muted hover:text-foreground phone:min-h-11">
+        {title}
       </button>
-      {open ? (
-        <ol id={id} className="flex list-decimal flex-col gap-1.5 pl-5 text-label text-muted marker:text-faint">
-          <li>{t("airgap.pairHowRequests")}</li>
-          <li>{t("airgap.pairHowSign")}</li>
-          <li>{t("airgap.pairHowKeys")}</li>
-        </ol>
-      ) : null}
+      <Sheet open={open} onOpenChange={setOpen} label={title} container={container}>
+        <div className="flex flex-col gap-5 px-6 pb-6 pt-4 phone:px-5">
+          <h2 className="text-h3 font-semibold text-foreground">{title}</h2>
+          {/* Facts, not steps: an icon per line rather than numbers, so it doesn't read as more to do. */}
+          <ul className="flex flex-col gap-4">
+            <Point icon={<MonitorIcon size={20} />}>{t("airgap.pairHowRequests")}</Point>
+            <Point icon={<CameraIcon size={20} />}>{t("airgap.pairHowSign")}</Point>
+            <Point icon={<LockIcon size={20} />}>{t("airgap.pairHowKeys")}</Point>
+          </ul>
+          <Button type="button" className="mt-2" onClick={() => setOpen(false)}>
+            {t("airgap.done")}
+          </Button>
+        </div>
+      </Sheet>
     </div>
+  );
+}
+
+function Point({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-3 text-body text-foreground">
+      <span className="mt-0.5 flex-shrink-0 text-muted">{icon}</span>
+      <span>{children}</span>
+    </li>
   );
 }

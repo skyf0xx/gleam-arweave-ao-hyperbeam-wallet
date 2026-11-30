@@ -88,7 +88,7 @@ export function SubViewContent({
     return <AirgapSignView runtime={runtime} wallet={wallet} signer={signer} onDone={home} />;
   }
   if (airgapped && signer && subView.kind === "airgap-pair") {
-    return <AirgapPairView wallet={wallet} signer={signer} onDone={home} />;
+    return <AirgapPairView wallet={wallet} signer={signer} sheetContainer={layoutRoot} onDone={home} />;
   }
   if (airgapped && !AIRGAP_VIEWS.has(subView.kind)) {
     return (
