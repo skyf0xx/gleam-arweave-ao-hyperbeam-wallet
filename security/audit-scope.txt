@@ -6,8 +6,10 @@
 # Every path in this list is part of the security surface.
 
 packages/core/src/signer/ Private key exposure or signing with the wrong key
-packages/core/src/vault/ Unauthorised vault access
+packages/core/src/vault/signing.ts A signature applied to other bytes than the prepared payload, or a device signature accepted unchecked
 packages/runtime/src/handlers/prepared-check.ts Unapproved transaction signing
+packages/runtime/src/handlers/airgap-sign.ts The phone signing other bytes than its review showed
+packages/core/src/vault/passkey.ts Vault password unwrapped without the passkey
 packages/runtime/src/dispatch/ Unauthorised dApp method calls
 packages/core/src/ao/transfer.ts Malformed transaction construction
 apps/extension/src/keyring/ Unlocked key exposure in memory
@@ -16,6 +18,25 @@ packages/runtime/src/handlers/key-session.ts Wrong wallet's signer used for a re
 packages/core/src/keys/ Incorrect key import or export
 packages/runtime/src/handlers/provider-params.ts Misread dApp request parameters
 packages/runtime/src/handlers/approval-prepared.ts Approval preview differing from the signed data
+packages/app/src/screens/airgap/src/AirgapReview.tsx The phone's review differing from the signed data
+packages/keystone/src/airgap-signer.ts A QR sign request misread, or a signature returned for the wrong request
+packages/core/src/vault/encryption.ts A dApp decrypting with the wrong key or algorithm
+packages/core/src/vault/message-signing.ts A message signature over other bytes than requested
 packages/runtime/src/handlers/approval.ts Approval granted or signed for the wrong request
 packages/runtime/src/handlers/provider.ts A page reaching a method it was not granted
 packages/runtime/src/handlers/backup.ts Backup written or restored with another install's data
+packages/core/src/arweave/data-item.ts Data item bytes that differ from what the preview decoded
+packages/core/src/arweave/transaction.ts A transaction's signature data that differs from the transaction sent
+apps/extension/src/sender.ts A page or content script taken for one of the wallet's own pages
+packages/runtime/src/create-runtime.ts A message run with a caller tier it doesn't hold
+packages/runtime/src/provider-dispatch.ts A page method run without its grant or over plain http
+packages/runtime/src/handlers/wallet-lifecycle.ts A wallet created, imported, unlocked or removed without the password
+packages/runtime/src/handlers/transfer.ts The wallet's own send signing another recipient or amount
+packages/keystone/src/sign-request.ts A Keystone signature accepted for another request
+packages/core/src/hardware/ A Ledger signing other bytes than the approved request
+packages/core/src/airgap/ A paired phone answering for another wallet
+packages/core/src/backup/ A backup readable without its key, or a restore importing tampered wallets
+packages/runtime/src/handlers/passkey.ts Passkey unlock set up or used without the password
+packages/runtime/src/handlers/approval-grants.ts A site keeping permissions it was never granted or that were revoked
+apps/mobile/src/adapters/dapp-bridge.ts A mobile dApp tab reaching the wallet outside the page methods
+packages/core/src/ao/tag-tiers.ts A tag left out of the preview headline's count
