@@ -591,24 +591,22 @@ then list what to flag under *Still a finding if*.
 
 ## Airgap mode
 
-The phone app signs offline. It reads requests from the extension's QR
-codes and answers with signature QRs in Keystone's Arweave format.
+Airgap mode lets users sign transactions on a phone kept offline. It is the user's responsibility to keep their device offline and airgapped.
 
-- **Users keep the phone offline.** The app warns when the OS reports a
-  connection. The site's airgap guide lists the steps.
-- **The phone shows what it decodes from the bytes it signs.** Message
-  requests show as raw text.
-- **The extension checks signed bytes against the approved request**
-  (`packages/runtime/src/handlers/prepared-check.ts`).
-- **Backup sync stops.** Users move the key off the phone themselves.
-- **The app suggests a new account** for a key that has been online.
-- **Turning airgap mode off needs an unlock.**
+- The app warns users if it detects an active network connection.
+- Users can inspect decoded requests before signing. Message requests appear as raw text.
+- The extension compares returned signed bytes with the original approved request (`packages/runtime/src/handlers/prepared-check.ts`).
+- Backup sync is disabled. Users must transfer their keys off the phone manually.
+- The app recommends creating a new account if a key has previously been used online
+- Disabling airgap mode requires the user to unlock the app.
 
-*Still a finding if* the phone signs bytes other than what it shows,
-backup sync runs in airgap mode, or the mode turns off without an unlock.
+A valid finding would be:
 
-*Out of scope:* a phone that goes online, and malware or physical access
-on it.
+- The phone signing different data from what it displayed.
+- Backup sync continueing while airgap mode is on.
+- Airgap mode beeing disabled without unlocking.
+
+The following are out of scope: the phone connecting to a network, malware running on the phone, and physical access to the device.
 
 ## Out of scope
 
