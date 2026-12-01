@@ -574,6 +574,26 @@ describe("MainScreenView token rows (AO-TOKEN-SEND-WALLET-CORE)", () => {
     await waitFor(() => expect(screen.getByText("1.5")).toBeTruthy());
     expect(screen.queryByText("1500000")).toBeNull();
   });
+
+  it("names a token by its name and falls back to its symbol only when it has none", async () => {
+    const base = { address: WALLET.address, denomination: 6, quantity: "1500000" };
+    const named: TokenBalance = { ...base, processId: "processNamed", ticker: "GTST", name: "Gleam Test Token" };
+    const unnamed: TokenBalance = { ...base, processId: "processUnnamed", ticker: "USDC", name: null };
+    const send = vi.fn(async ({ type }: { type: string }) => {
+      if (type === "getBalance") return BALANCE;
+      if (type === "getTokenBalances") return [named, unnamed];
+      if (type === "getActivity") return EMPTY_ACTIVITY;
+      if (type === "getPortfolioHistory") return PORTFOLIO_HISTORY_7D;
+      if (type === "getTokenPrices") return [];
+      if (type === "getNetworkSettings") return { gatewayUrl: "https://arweave.net", peers: [], activePeerUrl: null };
+      throw new Error(`Unexpected message type "${type}"`);
+    }) as RuntimePort["send"];
+    renderMainScreen({ runtime: fakeRuntime({ send }) });
+
+    await waitFor(() => expect(screen.getByText("Gleam Test Token")).toBeTruthy());
+    expect(screen.getByText("USDC")).toBeTruthy();
+    expect(screen.queryByText("GTST")).toBeNull();
+  });
 });
 
 describe("MainScreenView hidden token rows", () => {

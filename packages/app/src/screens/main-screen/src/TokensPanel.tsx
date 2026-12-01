@@ -121,9 +121,11 @@ export function TokensPanel({
       const amountNumber =
         token.available === false ? 0 : Number(formatAtomicAsDisplay(token.quantity, token.denomination, token.denomination));
       const value = discovered || token.available === false ? undefined : valueFor(tokenPrices, currency, token.processId, amountNumber);
+      // The token's name, and its symbol only when it has none.
+      const shownName = token.name?.trim() ? token.name : displayTicker(token.ticker);
       return {
         key: token.processId,
-        label: displayTicker(token.ticker),
+        label: shownName,
         processId: token.processId,
         // Anyone can send a token, so one the user didn't add starts hidden.
         defaultHidden: discovered,
@@ -134,7 +136,7 @@ export function TokensPanel({
               tone: 2,
               logoUrl: shownTokenLogo(token, rowVisibility, tokenLogos),
             }}
-            name={displayTicker(token.ticker)}
+            name={shownName}
             amount={
               token.available === false
                 ? unavailableBalanceLabel(t)
