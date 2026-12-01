@@ -5,7 +5,7 @@ Argon2id derives from the password (`packages/core/src/signer/envelope.ts`).
 Each ciphertext is bound to its wallet record.
 
 **While unlocked:** Gleam imports keyfiles as non-extractable WebCrypto
-keys. They exist only in memory, and nothing key-related reaches disk.
+keys. They exist only in memory. No key material reaches disk.
 JavaScript may keep parsed copies of the decrypted JWK until garbage
 collection.
 
@@ -16,8 +16,8 @@ collection.
     keyring's signatures and plaintexts. No Gleam page listens. A
     compromised one is the "Compromised npm dependency" case in
     [Attackers](attackers.md).
-- **App:** The runtime worker's heap holds the keys. The main thread can
-  ask the worker to sign or decrypt, and has no path to keys.
+- **App:** The runtime worker's heap holds the keys. The main thread
+  asks the worker to sign or decrypt and can't reach the keys.
 
 **Locking:** Lock, auto-lock, wallet removal and reset clear the keys, as
 does browser startup in the extension. Opening Gleam's screens or

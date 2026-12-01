@@ -2,18 +2,18 @@
 
 | Attacker | Defenses | Residual risk |
 | --- | --- | --- |
-| Malicious websites or dApps | Connecting and requests need approval. Pages reach only allowed methods. The browser supplies the origin from the top frame. | Users approving requests they don't understand. The preview is the defense. |
-| Phishing sites or fake approvals drawn in a page | Real requests open Gleam's approval UI. The security phrase shows on real unlocks and approvals. Gleam doesn't ask for the password in a page. | Users who haven't picked a phrase or don't know the rule. |
-| Other browser extensions | Storage and extension pages are per-extension. The keyring port accepts only Gleam's offscreen document. Calls made as a page still open Gleam's approval window. | Convincing fake approval windows. Extensions with the `debugger` permission read anything. |
-| Network attackers | The extension and app ship their code without `server.url` or live updates. All wallet traffic uses HTTPS. Plain `http://` sites can't connect, read or request a signature except on `localhost`, `127.0.0.1` and `[::1]`. | Loopback `http://` stays allowed for local development. |
-| Other apps on the phone | The OS sandbox keeps the database and WebViews private. Nothing outside the app reaches the worker. Gleam claims only verified https links on `open.gleamwallet.app`, registers no custom URL scheme and treats links as untrusted. Android hides overlays over the approval sheet. | Anyone can send a link. Apps with accessibility access are the malware case. |
+| Malicious websites or dApps | Users approve connections and requests. Pages reach only allowed methods. The browser supplies the origin from the top frame. | Users who approve requests they don't understand. The preview defends against this. |
+| Phishing sites or fake approvals drawn in a page | Real requests open Gleam's approval UI. The security phrase shows on real unlocks and approvals. Gleam asks for the password only in its own screens. | Users who skip the phrase or don't know the rule. |
+| Other browser extensions | Each extension has its own storage and pages. The keyring port accepts only Gleam's offscreen document. Calls that pose as a page still open Gleam's approval window. | Convincing fake approval windows, and extensions with the `debugger` permission, which read anything. |
+| Network attackers | The extension and app load only bundled code (no `server.url`, no live updates). All wallet traffic uses HTTPS. Only `localhost`, `127.0.0.1` and `[::1]` can use plain `http://` to connect, read or request a signature. | Loopback `http://` stays allowed for local development. |
+| Other apps on the phone | The OS sandbox keeps the database and WebViews private. Only the app reaches the worker. Gleam claims verified https links on `open.gleamwallet.app`, does not register a custom URL scheme and treats links as untrusted. Android hides overlays over the approval sheet. | Anyone can send a link. Apps with accessibility access are the malware case. |
 | Malware on the user's computer or phone | The vault is encrypted. Unlocked keys stay in memory and clear on lock. | Malware that reads process memory or keystrokes wins, as does a rooted or jailbroken phone. Stolen vaults can be attacked offline (see the password policy in [By design](by-design.md)). |
-| Someone at an unlocked browser | Export needs the password. Sends need confirmation. | Auto-lock is 1 hour by default. Users can choose "never" after a warning. |
-| Thief with the phone, or someone at an unlocked phone | The vault is encrypted at rest. Biometric unlock keeps the password behind the OS check. Leaving the app dismisses open approval sheets. Auto-lock. | Locking the phone or leaving the app doesn't lock Gleam. Until auto-lock, the risk matches an unlocked browser. |
-| Compromised npm dependency | The lockfile pins versions. pnpm waits 3 days before installing a new release and refuses provenance downgrades. CI reviews dependency PRs. | Code inside the extension or app can request signatures and decryptions while unlocked, and reach any https host. Non-extractable unlocked keys keep it from copying the key. The largest open risk. |
-| Hijacked GitHub account or token | Two-factor login. Protected `master`: signed commits, PR with passing CI, no force-push, no admin bypass. | Account takeovers can change the rules. |
-| Compromised cloud account | The backup body is encrypted under a key wrapped by the vault password. Files the password can't open aren't merged. Each restore checks the clear header against the encrypted copy. | Stolen backups and stolen vaults can be attacked offline. Deleting the file loses the backup. |
-| Lying gateway, AO unit, HyperBEAM peer or price API | Gleam builds signed transactions locally from users' input. Token decimals from spawn tags count only when other gateways agree. Otherwise amounts show unscaled. Legacy tokens' decimals are checked again at each send review. Discovered peers serve reads only and get no host permission. | Wrong balances or history on screen. Dishonest gateways can drop transactions. Anyone who published a Location record is a discovered peer. |
+| Someone at an unlocked browser | Users enter the password to export and confirm each send. | Auto-lock is 1 hour by default. Users can choose "never" after a warning. |
+| Thief with the phone, or someone at an unlocked phone | The vault is encrypted at rest. Biometric unlock keeps the password behind the OS check. Leaving the app dismisses open approval sheets. Auto-lock ends the session. | Keys stay unlocked until auto-lock, even after users lock the phone or leave the app. Until then, the risk matches an unlocked browser. |
+| Compromised npm dependency | The lockfile pins versions. pnpm waits 3 days before installing a new release and rejects provenance downgrades. CI reviews dependency PRs. | Code inside the extension or app can request signatures and decryptions while unlocked, and reach any https host. Non-extractable unlocked keys prevent copying the key. This is the largest open risk. |
+| Hijacked GitHub account or token | Two-factor login. Protected `master` requires signed commits and passing CI on every pull request, and blocks force pushes, admins included. | Account takeovers can change the rules. |
+| Compromised cloud account | The backup body is encrypted under a key wrapped by the vault password. Gleam merges only files the password can open. Each restore checks the clear header against the encrypted copy. | Stolen backups and stolen vaults can be attacked offline. Deleting the file deletes the backup. |
+| Lying gateway, AO unit, HyperBEAM peer or price API | Gleam builds signed transactions locally from users' input. Token decimals from spawn tags count only when other gateways agree. Otherwise amounts show unscaled. Legacy tokens' decimals are checked again at each send review. Discovered peers serve reads only and have no host permission. | Wrong balances or history on screen. Dishonest gateways can drop transactions. Anyone who published a Location record is a discovered peer. |
 
 ## Hijacked store account
 
@@ -22,11 +22,11 @@
 - Login protection.
 - Chrome Web Store: Gleam signs releases with an offline CRX key before upload.
 - Play: uploads need the upload key, held in a KeePassXC database.
-- App Store: login only.
+- App Store: login protection only.
 
 **Residual risk:**
 
-- Web Store takeovers can't publish tampered builds but can change the listing.
+- Web Store takeovers can change the listing but can't publish tampered builds.
 - Play takeovers can ask Google to reset the upload key.
 - App Store Connect takeovers can create distribution certificates and ship builds.
 
@@ -36,7 +36,7 @@
 
 - Keys stay in a KeePassXC database that unlocks only at the signing step.
 - CI builds and attests the release.
-- Signing scripts check the downloaded zip's hash and attestation. They run no npm code and sign only a zip that a local rebuild of the tag reproduced.
+- Signing scripts check the downloaded zip's hash and attestation. They do not run npm code and sign only a zip that a local rebuild of the tag reproduced.
 - The app's web bundle must match the release manifest's hash before any credential unlocks.
 
 **Residual risk:**
@@ -50,8 +50,8 @@
 **Defenses:**
 
 - Actions are pinned to commit SHAs.
-- Dependabot doesn't auto-merge Action bumps or production dependencies.
-- Release jobs block egress and hold no signing keys or store credentials.
+- Dependabot leaves Action bumps and production dependencies for review.
+- Release jobs block egress and do not hold signing keys or store credentials.
 - Gleam signs the CRX only for a zip a local rebuild reproduced.
 
 **Residual risk:** Malicious Actions merged after review run with the release job's write and OIDC tokens.

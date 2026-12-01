@@ -1,26 +1,26 @@
 # By design
 
-Gleam follows **informed security**. It defaults to the stronger guarantee
-that users can turn off after being aware of the risk.
+Gleam follows **informed security**. It defaults to the stronger
+guarantee, and users can turn it off once they know the risk.
 
-Flag an issue if users aren't told the risk, can't
-see the current setting, or the setting changes without them.
+Flag an issue when Gleam hides the risk, hides the current setting or
+changes the setting without users.
 
-## Design Choices
+## Design choices
 
-- **Auto-lock can be set to "never".**
+- **Users can set auto-lock to "never".**
   - _Still a finding if:_
     - pages, links, messages or content scripts change the timeout,
     - the timeout changes on update,
     - vaults with password-encrypted keys stay usable past the timeout, or
     - in the extension, such vaults stay usable past a screen lock with
       any timeout but "never".
-- **The password policy is 12 characters and a blocklist.**
+- **The password policy requires 12 characters and checks a blocklist.**
   - _Still a finding if:_
     - vaults end up protected by shorter or blocklisted passwords, or
     - new envelopes use weaker parameters than those in
       [How Gleam stores keys](key-storage.md).
-- **Key export saves an unencrypted keyfile once the password is given.**
+- **Key export saves an unencrypted keyfile after users enter the password.**
   - _Still a finding if:_
     - Gleam saves or returns the keyfile without the correct password,
     - the keyfile reaches the popup, content scripts, pages or the dApp
@@ -57,7 +57,7 @@ see the current setting, or the setting changes without them.
     - code from remote sources runs in extension pages, the service
       worker, the wallet WebView or the runtime worker, or
     - Gleam sends or receives wallet data over a non-https connection.
-- **Dependency advisories that touch only development tools** (`elliptic`,
+- **Dependency advisories that affect only development tools** (`elliptic`,
   `minimatch`, `glob`). `osv-scanner.toml` lists them.
   - _Still a finding if:_
     - `.output/chrome-mv3` or `apps/mobile/dist` contains code from them,

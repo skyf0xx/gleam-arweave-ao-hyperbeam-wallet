@@ -1,22 +1,20 @@
 # Security Policy
 
-Gleam is a wallet for Arweave and AO. It ships as a Chrome extension and
-an iOS and Android app, and it holds private keys. Report vulnerabilities
-privately.
+Gleam is a wallet for Arweave and AO on Chrome, iOS and Android, and it
+holds private keys. Report vulnerabilities privately.
 
-- How Gleam protects keys, and its trade-offs and limits:
-  [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)
-- Files auditors review:
-  [security/surface.txt](security/surface.txt)
-- How Gleam is built and released:
-  [docs/SECURITY_PRACTICES.md](docs/SECURITY_PRACTICES.md)
-- How reports and incidents are handled:
-  [docs/INCIDENT_RESPONSE.md](docs/INCIDENT_RESPONSE.md)
+- [Threat model](docs/THREAT_MODEL.md): how Gleam protects keys, with
+  its trade-offs and limits.
+- [Security surface](security/surface.txt): the files auditors review.
+- [Security practices](docs/SECURITY_PRACTICES.md): how Gleam is built
+  and released.
+- [Incident response](docs/INCIDENT_RESPONSE.md): how Gleam handles
+  reports and incidents.
 
 ## Reporting a vulnerability
 
 Use [private vulnerability reporting](https://github.com/skyf0xx/gleam-arweave-ao-hyperbeam-wallet/security/advisories/new)
-(Security tab → Report a vulnerability). Without GitHub, email
+(Security tab → Report a vulnerability). Without a GitHub account, email
 <kawess@gmail.com>.
 
 The [report form](.github/VULNERABILITY_REPORT.yml) accepts Medium and
@@ -30,11 +28,11 @@ If you signed a [community scan](SCANS.md), add its attestation id.
 Severity follows what reports show under realistic conditions. Reports
 answer three questions:
 
-1. **Attacker:** one row of
-   [THREAT_MODEL.md § Attackers](docs/THREAT_MODEL.md#attackers).
+1. **Attacker:** one row of the
+   [threat model's attackers](docs/THREAT_MODEL.md#attackers).
 2. **Loss:** pick one.
    - `key`: private keys or vault passwords leave the wallet.
-   - `unapproved`: signatures or transfers users never approved.
+   - `unapproved`: signatures or transfers that users didn't approve.
    - `mismatch`: the preview shows a different recipient, amount, asset
      or authority from the one signed, or leaves one out. A correct value
      that is easy to misread, such as a lookalike name, is `none`.
@@ -61,9 +59,9 @@ answer three questions:
 | `disclosure`, `lockout` | Medium | Medium | Low | Low |
 | `none` | Low | Low | Low | Low |
 
-A docs mismatch, missing defence in depth or disclosure of non-secret
-internals is `none`. Medium and above earns a share of the bounty pool
-([SCANS.md § Points](SCANS.md#points)).
+Docs mismatches, missing defence in depth and disclosure of non-secret
+internals are `none`. Reports rated Medium or above earn a share of the
+bounty pool (see [scan points](SCANS.md#points)).
 
 ## Scope
 
@@ -76,7 +74,7 @@ In scope:
 - Gleam's handling of hostile gateway or AO node responses.
 - The vault backup's encryption, key wrapping, passkey wrapping and
   password policy.
-- Dependency vulnerabilities the Security tab hasn't flagged.
+- Dependency vulnerabilities that the Security tab doesn't list.
 
 Out of scope:
 
@@ -84,8 +82,8 @@ Out of scope:
   to the vendor.
 - The gateways and AO nodes themselves, such as `arweave.net` and
   `ao-testnet.xyz`.
-- [THREAT_MODEL.md § Out of scope](docs/THREAT_MODEL.md#out-of-scope),
-  such as a compromised device.
+- Anything the [threat model](docs/THREAT_MODEL.md#out-of-scope) lists
+  as out of scope, such as a compromised device.
 - Traffic-volume denial of service, spam, social engineering and
   physical access.
 - Findings that appear only in a development build.
@@ -102,16 +100,16 @@ support legal action against you for it. Good faith means you:
 - keep gleamwallet.app and the Points server working for others.
 - keep the report private until its advisory is published.
 
-If someone else takes legal action against you for such research, we
+If someone else takes legal action against you for such research, Gleam
 will say publicly that it was authorized.
 
 ## Disclosure
 
-- Low findings are published once their fixes merge.
-- Medium and higher findings are published once the release with their
+- Gleam publishes Low findings once their fixes merge.
+- Gleam publishes Medium and higher findings once the release with their
   fixes is live.
-- If neither has happened 90 days after your report, you may publish.
-  Please give us a week's notice.
+- If a finding is still unpublished 90 days after your report, you may
+  publish it. Please give Gleam a week's notice.
 
 ## Response
 
@@ -124,6 +122,6 @@ will say publicly that it was authorized.
 | Fix released: Medium | 60 days |
 | Fix released: Low | The next release |
 
-We update you at least every two weeks until the advisory is published,
-and can ask you to check the fix before it ships. The advisory credits
-you unless you ask to stay anonymous.
+Gleam updates you at least every two weeks until the advisory is
+published, and may ask you to check the fix before it ships. The
+advisory credits you unless you ask to stay anonymous.

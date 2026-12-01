@@ -23,6 +23,6 @@ Gleam uses these external services:
 - **Vault backups (optional):** Google Drive on the extension and
   Android, CloudKit on iOS.
 
-Keys and passwords leave the device only in vault backups (encrypted) and
-in keyfiles users export (see [By design](by-design.md)). Gateways see the
-addresses they are asked about.
+Keys and passwords leave the device only inside encrypted vault backups
+and in keyfiles that users export (see [By design](by-design.md)).
+Gateways see the addresses users look up.

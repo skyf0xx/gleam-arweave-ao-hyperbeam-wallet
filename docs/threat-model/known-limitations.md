@@ -8,20 +8,21 @@ Accepted risks, ranked by risk within each group.
 
 ## Keys and devices
 
-- **Leaving the app or locking the phone doesn't lock Gleam.** Keys stay
-  in memory until auto-lock.
+- **Keys stay in memory until auto-lock,** even after users leave the
+  app or lock the phone.
 - **On Android, dApp pages share a renderer process with the wallet.**
   An exploit in a page can reach the wallet's memory.
 - **The stored query cache is plaintext.** It shows balances and activity
   without unlocking.
-- **Hardware wallets sign part of the API.** Some dApp calls fail on them.
+- **Hardware wallets support only part of the API.** Some dApp calls
+  fail.
 - **iOS allows screenshots of the import screens.**
-- **An APK install can't update to the Play Store build.** Moving over
-  means uninstalling, which deletes vaults that aren't backed up.
+- **An APK install moves to the Play Store build only by reinstalling.**
+  Uninstalling deletes vaults that aren't backed up.
 
 ## Network data
 
-- **Gleam doesn't vet failover peers.** They see the wallet address and
+- **Gleam trusts failover peers without vetting them.** They see the wallet address and
   can return wrong balances.
 - **Pending figures trust the nodes Gleam ships with.** Balances can show
   wrong pending amounts.
@@ -36,8 +37,8 @@ Accepted risks, ranked by risk within each group.
   prompt.**
 - **Attest links opened while the app is locked show as approval sheets
   after the next unlock.**
-- **The approval sheet doesn't wait for the native dApp view to hide.**
-  The view receives taps meant for the sheet.
+- **The approval sheet opens before the native dApp view hides.** The
+  view receives taps meant for the sheet.
 - **Invite links redeem their codes without a tap.**
 
 ## Translations and errors

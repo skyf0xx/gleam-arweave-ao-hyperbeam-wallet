@@ -7,13 +7,13 @@ Airgap mode lets users sign transactions on an offline phone.
   appear as raw text.
 - The extension compares the returned signed bytes with the approved
   request.
-- Backup sync is off. Users move keys off the phone manually.
-- The app recommends a new account if a key has been used online.
-- Disabling airgap mode requires unlocking the app.
+- Backup sync stays off. Users move keys off the phone by hand.
+- The app recommends a new account when a key has been used online.
+- Users unlock the app to disable airgap mode.
 
 _Still a finding if:_
 
-- The phone signs different data from what it displayed.
+- The phone signs data that differs from what it displayed.
 - Backup sync continues while airgap mode is on.
 - Airgap mode turns off without unlocking.
 

@@ -6,7 +6,7 @@
 [![OpenSSF Scorecard](docs/badges/scorecard.svg)](https://scorecard.dev/viewer/?uri=github.com/skyf0xx/gleam-arweave-ao-hyperbeam-wallet)
 [![License: MIT](https://img.shields.io/github/license/skyf0xx/gleam-arweave-ao-hyperbeam-wallet)](LICENSE)
 
-A wallet for Arweave and AO, for Chrome, Android and iOS.
+Gleam is a wallet for Arweave and AO on Chrome, Android and iOS.
 
 [![Add to Chrome](https://img.shields.io/badge/Add_to_Chrome-0A0A0A?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/gleam/einabcphdmlicabnjllaaallnebfkmki)
 [![Android](https://img.shields.io/badge/Android-0A0A0A?style=for-the-badge&logo=android&logoColor=white)](https://gleamwallet.app/android)
@@ -26,10 +26,10 @@ Code written for `window.arweaveWallet` works unchanged, except:
 - `signature` is deprecated and not supported. It signs whatever bytes a
   site passes. Use `signMessage` or `signDataItem`.
 
-### Keep a user's data private across devices
+### Keep users' data private across devices
 
-Use `encrypt` and `decrypt` to lock your app's data key to the user's
-wallet, so they can open their data on any device.
+Use `encrypt` and `decrypt` to lock your app's data key to users'
+wallets, so they can open their data on any device.
 
 <details>
 <summary>Example</summary>
@@ -52,7 +52,7 @@ const sameKey = await window.arweaveWallet.decrypt(locked, {
 Use `window.gleam` to open Gleam's connect approval window. It supports the
 same methods as `window.arweaveWallet`.
 
-If `window.gleam` is `undefined`, Gleam is not installed:
+If `window.gleam` is `undefined`, Gleam isn't installed:
 
 - On a computer, link to
   [gleamwallet.app/download](https://gleamwallet.app/download).
@@ -98,13 +98,12 @@ button.addEventListener("click", async (event) => {
 
 </details>
 
-## For Auditors
+## For auditors
 
-1. Start at [AUDIT.md](AUDIT.md) which links the threat model and the
+1. Start at [AUDIT.md](AUDIT.md), which links the threat model and the
    security surface.
-2. Vulnerabilities can be reported in any private channel or as an advisory
-   [SECURITY.md](SECURITY.md).
-3. We also run automated internal audits which are filed in [security/audits/](security/audits/).
+2. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+3. Gleam files its automated audits in [security/audits/](security/audits/).
 
 ## Development
 
@@ -214,7 +213,7 @@ Chrome's extension folder:
 - Windows: `%LOCALAPPDATA%\Google\Chrome\User Data\Default\Extensions\`
 - Linux: `~/.config/google-chrome/Default/Extensions/`
 
-The Web Store adds `_metadata/`, `key` and `update_url`, and the script
+The Web Store adds `_metadata/`, `key` and `update_url`. The script
 ignores them.
 
 </details>

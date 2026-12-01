@@ -10,12 +10,11 @@
   any signer runs.
 - **A security phrase marks Gleam's screens.** Pages can't read Gleam's
   storage, so fake approvals drawn in a page can't show it.
-- **On Android, other apps can't tap Approve through an overlay.** While
-  the approval sheet is up, Gleam hides other apps' overlays and drops
-  taps that start under other windows.
+- **On Android, Gleam hides other apps' overlays while the approval
+  sheet is up** and drops taps that start under other windows.
 - **Gleam rejects Gleam Points payloads from sites** before approvals open
   (`packages/runtime/src/dispatch/methods.ts`).
-- **No setting approves automatically.**
+- **Approvals are always manual.**
 - **Requests expire:**
   - 5 minutes (15 for hardware wallets).
   - 20 minutes for scan attestations from the Gleam site (30 for hardware
