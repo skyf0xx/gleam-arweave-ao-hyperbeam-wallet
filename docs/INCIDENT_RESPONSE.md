@@ -4,7 +4,7 @@ See [SECURITY.md](../SECURITY.md) for reporting and the
 [threat model](THREAT_MODEL.md#attackers) for the attackers behind each
 step.
 
-One maintainer handles every report and incident.
+One maintainer handles reports and incidents.
 
 ## Vulnerability reports
 
@@ -12,7 +12,7 @@ Reports stay private draft advisories in the repository's Security tab
 until publication. The steps below are comments or edits on the
 advisory.
 
-1. **Acknowledge** the report and say what happens next.
+1. **Acknowledge** the report and outline the next steps.
 2. **Reproduce** it against the current release and `master`. Ask the
    reporter for missing details.
 3. **Rate** it with the [severity levels](../SECURITY.md#severity).
@@ -22,19 +22,19 @@ advisory.
    the release ships, commit messages and the PR describe the behavior
    change and leave out the attack.
 5. **Verify** the fix with the reporter before release, if they agree.
-6. **Release** within the times in
-   the [response policy](../SECURITY.md#response). Low fixes ship with
+6. **Release** within the times in the
+   [response policy](../SECURITY.md#response). Low fixes ship with
    the next release. Higher fixes get their own release when the next one
    would miss the times.
 7. **Publish** the advisory with credit to the reporter. Low advisories
    publish once the fix merges, Medium and higher once the release is
-   live. The summary names who is affected, what they lose and which
-   version fixes it.
+   live. The summary names the affected users, their loss and the fixed
+   version.
 8. **Tell users** when they need to act, through the channels below.
 
 ## Incidents
 
-Incidents are compromises of something Gleam runs or ships through. Bugs
+Incidents are compromises of the systems Gleam runs or ships through. Bugs
 in Gleam's code are vulnerability reports. Start with the steps for the
 matching kind below, then follow [After incidents](#after-incidents).
 
@@ -42,27 +42,38 @@ matching kind below, then follow [After incidents](#after-incidents).
 
 A compromised dependency, Action or build reached users.
 
-1. Stop the rollout. Publish a fixed version to the Chrome Web Store, or
-   unpublish the item if the fix takes more than a few hours. Pull the
-   APK from the download page and set `apps/site/latest.json` to the
-   fixed version. Expire the TestFlight build.
+1. Stop the rollout:
+   - Chrome: publish a fixed version to the Web Store, or unpublish the
+     item if the fix takes more than a few hours.
+   - Android: pull the APK from the download page and set
+     `apps/site/latest.json` to the fixed version.
+   - iOS: expire the TestFlight build.
 2. Post a critical notice in `apps/site/announcements.json`. Open wallets
    pick it up within an hour.
 3. If the code could have asked the wallet to sign while unlocked, tell
    users to move their funds to a new wallet. Unlocked keys can't be
    copied but can be used.
-4. Find the entry point: the lockfile diff, the Dependabot PR, the
-   workflow run and its attestation.
+4. Find the entry point in:
+   - The lockfile diff.
+   - The Dependabot PR.
+   - The workflow run and its attestation.
 
 ### Leaked signing keys and store credentials
 
-This covers the CRX signing key, the App Store Connect API key, the Play
-service account key, the Android upload keystore and the gleam-triage App
-key.
+This covers:
 
-1. Revoke it where it was issued: the Chrome Web Store developer
-   dashboard, App Store Connect → Integrations, Google Cloud IAM, Play
-   Console's upload key reset or the GitHub App settings.
+- The CRX signing key.
+- The App Store Connect API key.
+- The Play service account key.
+- The Android upload keystore.
+- The gleam-triage App key.
+
+1. Revoke the key where it was issued:
+   - Chrome Web Store developer dashboard.
+   - App Store Connect → Integrations.
+   - Google Cloud IAM.
+   - Play Console's upload key reset.
+   - GitHub App settings.
 2. Check each store for builds or listing changes you didn't make.
 3. Issue a new key and store it in the KeePassXC database.
 4. Treat the machine it leaked from as compromised until an
@@ -92,9 +103,16 @@ messages listed in the threat model. It can't sign transactions.
 
 ### Points server or database breaches
 
-The database holds wallet addresses, public keys, device ids, invite
-codes, Points balances and scan attestations. It does not hold private
-keys, passwords, emails or names.
+The database holds:
+
+- Wallet addresses.
+- Public keys.
+- Device ids.
+- Invite codes.
+- Points balances.
+- Scan attestations.
+
+It does not hold private keys, passwords, emails or names.
 
 1. Rotate `DATABASE_URL` and the server's `GITHUB_TOKEN` in Railway.
 2. Read the Railway logs for the access. Check the tables for changed
@@ -111,14 +129,17 @@ keys, passwords, emails or names.
 | The GitHub Release notes of the fixed version | Users verifying or updating by hand |
 | [x.com/gleam_wallet](https://x.com/gleam_wallet) | Followers, and users when the site is down |
 
-Say what happened, who is affected, what they should do and which
-version fixes it. If the incident exposed personal information, check
+Notices name the incident, the affected users, the steps they take and
+the fixed version. If the incident exposed personal information, check
 whether the operator's privacy law requires reporting to a regulator.
 
 ## After incidents
 
-1. Publish a write-up as an advisory or release note: what happened, how
-   it was found, what was exposed and what changed.
+1. Publish a write-up as an advisory or release note. It covers:
+   - The incident.
+   - How it was found.
+   - The exposed data.
+   - The changes.
 2. Add a test or check that would have caught it.
 3. Update [THREAT_MODEL.md](THREAT_MODEL.md) if an attacker, defense or
    limitation changed.

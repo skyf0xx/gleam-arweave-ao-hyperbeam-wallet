@@ -14,7 +14,7 @@
   sheet is up** and drops taps that start under other windows.
 - **Gleam rejects Gleam Points payloads from sites** before approvals open
   (`packages/runtime/src/dispatch/methods.ts`).
-- **Approvals are always manual.**
+- **Approvals are manual.**
 - **Requests expire:**
   - 5 minutes (15 for hardware wallets).
   - 20 minutes for scan attestations from the Gleam site (30 for hardware

@@ -25,7 +25,7 @@ If you signed a [community scan](SCANS.md), add its attestation id.
 
 ## Severity
 
-Severity follows what reports show under realistic conditions. Reports
+Severity follows the impact a report shows under realistic conditions. Reports
 answer three questions:
 
 1. **Attacker:** one row of the
@@ -33,8 +33,8 @@ answer three questions:
 2. **Loss:** pick one.
    - `key`: private keys or vault passwords leave the wallet.
    - `unapproved`: signatures or transfers that users didn't approve.
-   - `mismatch`: the preview shows a different recipient, amount, asset
-     or authority from the one signed, or leaves one out. A correct value
+   - `mismatch`: the preview shows a recipient, amount, asset or
+     authority that differs from the signed transaction, or omits one. A correct value
      that is easy to misread, such as a lookalike name, is `none`.
    - `control`: a control users set stops holding, such as a revoked
      site, the auto-lock or a passkey removal.
@@ -42,12 +42,12 @@ answer three questions:
      users' consent.
    - `lockout`: the wallet can't sign or unlock until users act.
    - `none`: none of these.
-3. **Requires:** what has to happen beyond ordinary use.
+3. **Requires:** the conditions an attack needs beyond ordinary use.
    - `none`: nothing.
    - `one-click`: one approval of a prompt that looks normal.
    - `unusual`: a setting few users have, or a condition the attacker
-     doesn't control, such as a browser restart. A malicious site sends
-     any request shape it likes, so a request's shape is ordinary.
+     doesn't control, such as a browser restart. Malicious sites send
+     requests of any shape, so request shape counts as ordinary.
    - `rare`: a one-time coincidence the attacker can't cause or retry,
      such as the worker stopping between two steps.
 
@@ -68,10 +68,10 @@ bounty pool (see [scan points](SCANS.md#points)).
 In scope:
 
 - The extension (`apps/extension`), the iOS and Android app
-  (`apps/mobile`) and every package they ship (`packages/`).
+  (`apps/mobile`) and the packages they ship (`packages/`).
 - The release pipeline (`.github/workflows/release.yml` and the release
   scripts in `scripts/`).
-- Gleam's handling of hostile gateway or AO node responses.
+- How Gleam handles hostile gateway and AO node responses.
 - The vault backup's encryption, key wrapping, passkey wrapping and
   password policy.
 - Dependency vulnerabilities that the Security tab doesn't list.
@@ -82,7 +82,7 @@ Out of scope:
   to the vendor.
 - The gateways and AO nodes themselves, such as `arweave.net` and
   `ao-testnet.xyz`.
-- Anything the [threat model](docs/THREAT_MODEL.md#out-of-scope) lists
+- Threats the [threat model](docs/THREAT_MODEL.md#out-of-scope) lists
   as out of scope, such as a compromised device.
 - Traffic-volume denial of service, spam, social engineering and
   physical access.
