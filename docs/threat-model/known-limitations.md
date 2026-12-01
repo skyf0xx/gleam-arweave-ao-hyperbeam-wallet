@@ -43,8 +43,8 @@ Accepted risks, ranked by risk within each group.
 
 ## Translations and errors
 
-- **Translations are machine-written** and not reviewed by native
-  speakers.
+- **Translations come from machine translation.** Native speakers
+  haven't reviewed them.
 - **Translated errors match whole messages.** Some errors show in
   English.
 
@@ -54,8 +54,8 @@ Accepted risks, ranked by risk within each group.
 - **Anyone holding an invite link can use up its seats.**
 - **`GET /attestations` publishes owner keys, signatures, reports and
   answers.**
-- **`gleam-points:attest-status` tells `gleamwallet.app` whether a wallet
-  has joined Points on this install.**
+- **`gleam-points:attest-status` reveals to `gleamwallet.app` whether a
+  wallet has joined Points on this install.**
 - **`GET /scan/challenge` writes one row per call.**
 - **The scan CLI prints server-supplied error text into an agent's
   context.**

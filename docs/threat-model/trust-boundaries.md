@@ -20,7 +20,7 @@ The runtime holds unlocked keys and signs.
 | Unlocked keys | Keyring offscreen document | Runtime worker's heap |
 | Wallet UI | Popup, side panel, approval window, passkey window | Wallet WebView, which draws the approval sheet |
 
-- **Callers:** The dispatcher gives each caller a tier.
+- **Callers:** The dispatcher gives callers tiers.
   - Content scripts can send page calls and two read-only queries about
     their tab.
   - Gleam's own pages can export keys, create wallets and approve
@@ -34,5 +34,5 @@ The runtime holds unlocked keys and signs.
 - **Page methods:** Pages can call only page methods, a list separate from
   key and approval methods. The dispatcher checks it before handlers run
   (`PROVIDER_SURFACE_METHODS`).
-- **Connections:** Sites need an approved connection to read anything.
+- **Connections:** Sites need an approved connection to read wallet data.
   Users revoke connections in Settings → Connected apps.

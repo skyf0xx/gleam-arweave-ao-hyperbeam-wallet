@@ -7,7 +7,7 @@ releases.
 
 | Role | Who | Responsibilities |
 | --- | --- | --- |
-| Maintainer | [@skyf0xx](https://github.com/skyf0xx) | Sets the [roadmap](ROADMAP.md), reviews and merges changes, publishes releases, handles security reports, holds the project's accounts and keys |
+| Maintainer | [@skyf0xx](https://github.com/skyf0xx) | • Sets the [roadmap](ROADMAP.md)<br>• Reviews and merges changes<br>• Publishes releases<br>• Handles security reports<br>• Holds the project's accounts and keys |
 
 ## Continuity
 

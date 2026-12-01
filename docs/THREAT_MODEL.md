@@ -80,7 +80,11 @@ The five biggest risks. [All limitations](threat-model/known-limitations.md).
 ## Security surface
 
 [`security/surface.txt`](../security/surface.txt) lists the files
-auditors review, ranked by risk. `scripts/release-gate.mjs` blocks
-releases when listed files changed since the last audit. The
+auditors review, ranked by risk.
+
+`scripts/release-gate.mjs` blocks
+releases when listed files changed since the last audit.
+
+The
 [assurance case](threat-model/assurance-case.md) maps common weaknesses
 to their controls.

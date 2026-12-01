@@ -10,57 +10,57 @@ changes the setting without users.
 
 - **Users can set auto-lock to "never".**
   - _Still a finding if:_
-    - pages, links, messages or content scripts change the timeout,
-    - the timeout changes on update,
-    - vaults with password-encrypted keys stay usable past the timeout, or
-    - in the extension, such vaults stay usable past a screen lock with
+    - Pages, links, messages or content scripts change the timeout.
+    - The timeout changes on update.
+    - Vaults with password-encrypted keys stay usable past the timeout.
+    - In the extension, such vaults stay usable past a screen lock with
       any timeout but "never".
 - **The password policy requires 12 characters and checks a blocklist.**
   - _Still a finding if:_
-    - vaults end up protected by shorter or blocklisted passwords, or
-    - new envelopes use weaker parameters than those in
-      [How Gleam stores keys](key-storage.md).
+    - Vaults end up protected by shorter or blocklisted passwords.
+    - New envelopes use weaker parameters than the Argon2id and
+      AES-256-GCM settings in [How Gleam stores keys](key-storage.md).
 - **Key export saves an unencrypted keyfile after users enter the password.**
   - _Still a finding if:_
-    - Gleam saves or returns the keyfile without the correct password,
-    - the keyfile reaches the popup, content scripts, pages or the dApp
-      view, or pages can make Gleam save it,
-    - the extension's download history keeps the key after a download
-      ends, or
-    - the app's copy outlives the share sheet past the next start.
+    - Gleam saves or returns the keyfile without the correct password.
+    - The keyfile reaches the popup, content scripts, pages or the dApp
+      view, or pages can make Gleam save it.
+    - The extension's download history keeps the key after a download
+      ends.
+    - The app's copy outlives the share sheet past the next start.
 - **Gleam allows plain `http://` on loopback.**
   - _Still a finding if_ plain-http origins with other hostnames, such as
     `foo.localhost`, LAN addresses and public hosts, connect, read
     addresses or balances, or open approvals.
 - **Gleam rejects `privateHash` and `signature`.**
   - _Still a finding if:_
-    - either method resolves,
-    - methods return values derived from private key material, other than
-      signatures or decryptions users approved, or
-    - pages get RSA-PSS signatures over bytes they chose without Gleam
+    - Either method resolves.
+    - Methods return values derived from private key material, other than
+      signatures or decryptions users approved.
+    - Pages get RSA-PSS signatures over bytes they chose without Gleam
       hashing or encoding them.
 - **A site's connection follows the active wallet.**
   - _Still a finding if:_
-    - sites with only "See your address" learn the addresses of wallets
+    - Sites with only "See your address" learn the addresses of wallets
       that weren't active while they were connected, or the list that
-      "See all your wallets" covers, or
-    - approvals name different wallets from the ones that sign.
+      "See all your wallets" covers.
+    - Approvals name different wallets from the signing wallets.
 - **Signed transactions and data items include the signer's public key.**
   - _Still a finding if_ sites learn addresses without a signature users
-    approved, or signed results carry a different wallet's key from the
-    one the approval named.
+    approved, or signed results carry a different wallet's key than the
+    approval named.
 - **Connected sites can ask whether a token is in the wallet's list.**
-  - _Still a finding if_ sites without grants get answers, or any call
-    returns more than that one bit per process id.
+  - _Still a finding if_ sites without grants get answers, or calls
+    return more than that one bit per process id.
 - **The content security policy allows any https host.**
   - _Still a finding if:_
-    - code from remote sources runs in extension pages, the service
-      worker, the wallet WebView or the runtime worker, or
+    - Code from remote sources runs in extension pages, the service
+      worker, the wallet WebView or the runtime worker.
     - Gleam sends or receives wallet data over a non-https connection.
 - **Dependency advisories that affect only development tools** (`elliptic`,
   `minimatch`). `osv-scanner.toml` lists them.
   - _Still a finding if:_
-    - `.output/chrome-mv3` or `apps/mobile/dist` contains code from them,
-    - shipped code signs or verifies with ECDSA or PKCS#1 v1.5, or
-    - a patched version that the dependent accepts exists, which ends the
+    - `.output/chrome-mv3` or `apps/mobile/dist` contains code from them.
+    - Shipped code signs or verifies with ECDSA or PKCS#1 v1.5.
+    - A patched version that the dependent accepts exists, which ends the
       ignore.

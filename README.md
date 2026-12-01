@@ -21,10 +21,10 @@ Gleam is a wallet for Arweave and AO on Chrome, Android and iOS.
 Gleam implements the [ArConnect API](https://docs.arconnect.io/api/intro).
 Code written for `window.arweaveWallet` works unchanged, except:
 
-- `privateHash` is not supported. It needs the private key to stay
+- Gleam doesn't support `privateHash`. It needs private keys to stay
   readable while the wallet is unlocked.
-- `signature` is deprecated and not supported. It signs whatever bytes a
-  site passes. Use `signMessage` or `signDataItem`.
+- Gleam doesn't support the deprecated `signature`. It signs any bytes
+  that a site passes. Use `signMessage` or `signDataItem`.
 
 ### Keep users' data private across devices
 
@@ -58,8 +58,8 @@ If `window.gleam` is `undefined`, Gleam isn't installed:
   [gleamwallet.app/download](https://gleamwallet.app/download).
 - On a phone, label the button "Open in Gleam" and link to
   `https://open.gleamwallet.app/browse?url=<your page, URL-encoded>`. It
-  opens your dApp in the Gleam app, or the download page if the app is
-  not installed.
+  opens your dApp in the Gleam app, or the download page if the app isn't
+  installed.
 
 Put the [Gleam icon](apps/site/favicon.svg) next to the text, in `Inter`
 at medium weight:
@@ -103,7 +103,7 @@ button.addEventListener("click", async (event) => {
 1. Start at [AUDIT.md](AUDIT.md), which links the threat model and the
    security surface.
 2. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
-3. Gleam files its automated audits in [security/audits/](security/audits/).
+3. Find the automated audits in [security/audits/](security/audits/).
 
 ## Development
 
@@ -124,9 +124,9 @@ Extension        Mobile
 
 - [`packages/core`](packages/core): the domain logic: keys, signing, Arweave
   and AO, and the rules behind each feature.
-- [`packages/runtime`](packages/runtime): the background that checks and
-  handles every request.
-- [`packages/app`](packages/app): every screen the user sees.
+- [`packages/runtime`](packages/runtime): the background code that checks
+  and handles requests.
+- [`packages/app`](packages/app): the screens users see.
 - [`packages/ui`](packages/ui): the design system the screens are built
   from.
 - [`packages/messaging`](packages/messaging): the messages the wallet's
