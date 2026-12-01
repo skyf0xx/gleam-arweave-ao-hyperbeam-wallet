@@ -28,9 +28,9 @@ The runtime holds unlocked keys and signs.
     get the page tier.
 - **Origins:** The top frame supplies the page's origin.
   - Both platforms reject sandboxed documents with opaque origins.
-  - Extension: iframes get no content script.
-  - App: Gleam drops subframe messages and origins that aren't valid
-    http(s) origins.
+  - Extension: content scripts run in the top frame only.
+  - App: Gleam accepts only top-frame messages with valid http(s)
+    origins.
 - **Page methods:** Pages can call only page methods, a list separate from
   key and approval methods. The dispatcher checks it before handlers run
   (`PROVIDER_SURFACE_METHODS`).

@@ -1,7 +1,7 @@
 # Governance
 
-Gleam has one maintainer, who makes the final call on every change and
-release.
+Gleam has one maintainer. They make the final call on changes and
+releases.
 
 ## Roles
 
@@ -11,4 +11,5 @@ release.
 
 ## Continuity
 
-A named successor takes over through GitHub's account successor setting.
+If the maintainer can't continue, a named successor takes over through
+GitHub's account successor setting.

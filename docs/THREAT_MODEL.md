@@ -1,7 +1,7 @@
 # Gleam threat model
 
-Gleam is a Chrome extension and an iOS and Android app on one shared core
-and runtime.
+Gleam is a Chrome extension and an iOS and Android app. All three share
+the same core and runtime.
 
 To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
@@ -9,7 +9,8 @@ To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
 1. **Keyfiles:** Vault-encrypted RSA-4096 keyfiles that sign
    transactions.
-2. **User approval:** Gleam should only sign transactions that users approve in the UI.
+2. **User approval:** Gleam signs only transactions that users approve
+   in the UI.
 3. **Privacy:** The sites users connect to and the addresses linked to
    them. See [network connections](threat-model/network-connections.md).
 
@@ -25,8 +26,8 @@ To report a vulnerability, see [SECURITY.md](../SECURITY.md).
  wallet UI (trusted)
 ```
 
-The dispatcher checks each call's caller tier, origin and method before a
-handler runs (`packages/runtime/src/dispatch/methods.ts`). See
+Before a handler runs, the dispatcher checks each call's caller tier,
+origin and method (`packages/runtime/src/dispatch/methods.ts`). See
 [trust boundaries](threat-model/trust-boundaries.md).
 
 ## Keys and signing
@@ -37,8 +38,8 @@ handler runs (`packages/runtime/src/dispatch/methods.ts`). See
 - **Signing:** Site requests show a decoded preview in the approval UI.
   Gleam checks the bytes it signs against the approved request. See
   [signing and approvals](threat-model/signing-approvals.md).
-- **Airgap mode** signs on an offline phone. See
-  [airgap mode](threat-model/airgap.md).
+- **Airgap mode:** Sign transactions on an offline phone. See
+  [Airgap mode](threat-model/airgap.md).
 
 ## Attackers
 
@@ -48,7 +49,7 @@ Details and mitigations: [attackers](threat-model/attackers.md).
 2. Phishing sites or fake approvals drawn in a page
 3. Compromised npm dependency
 4. Malware on the user's computer or phone
-5. Thief with the phone or someone at an unlocked phone
+5. Thief with the phone, or someone at an unlocked phone
 6. Hijacked store account
 7. Lying gateway, AO unit, HyperBEAM peer or price API
 
@@ -59,22 +60,22 @@ risk. See [By design](threat-model/by-design.md).
 
 ## Known limitations
 
-Top five by risk. [All limitations](threat-model/known-limitations.md).
+The five biggest risks. [All limitations](threat-model/known-limitations.md).
 
 - **No independent audit.**
-- **Locking the phone or leaving the app doesn't lock Gleam.** Keys stay
-  unlocked until auto-lock.
+- **Keys stay unlocked until auto-lock,** even after the phone locks or
+  the app goes to the background.
 - **Android dApp pages share a renderer process with the wallet.**
-- **The query cache is plaintext.** It holds balances and activity.
-- **Hardware wallets sign part of the API.**
+- **The query cache is plaintext** and holds balances and activity.
+- **Hardware wallets support only part of the API.**
 
 ## Out of scope
 
 - Compromised operating systems or browsers, including rooted or
   jailbroken phones.
 - Users who give away their keyfiles or passwords.
-- The security of AO processes, tokens or dApps users choose to use.
-- Other extensions with broad permissions reading or changing pages.
+- AO processes, tokens and dApps that users choose to use.
+- Other extensions with broad permissions that read or change pages.
 
 ## Security surface
 

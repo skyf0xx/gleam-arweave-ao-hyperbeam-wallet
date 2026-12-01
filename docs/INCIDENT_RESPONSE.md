@@ -1,27 +1,29 @@
 # Incident response
 
-Reporting is in [SECURITY.md](../SECURITY.md). The attackers behind each
-step are in [THREAT_MODEL.md § Attackers](THREAT_MODEL.md#attackers).
+See [SECURITY.md](../SECURITY.md) for reporting and the
+[threat model](THREAT_MODEL.md#attackers) for the attackers behind each
+step.
 
 One maintainer handles every report and incident.
 
 ## Vulnerability reports
 
-Each report stays a private draft advisory in the repository's Security
-tab until publication. Every step below is a comment or edit on it.
+Reports stay private draft advisories in the repository's Security tab
+until publication. The steps below are comments or edits on the
+advisory.
 
 1. **Acknowledge** the report and say what happens next.
 2. **Reproduce** it against the current release and `master`. Ask the
    reporter for missing details.
-3. **Rate** it with [SECURITY.md § Severity](../SECURITY.md#severity).
-   Tell the reporter the rating and why. Close reports that don't
-   reproduce or rate `none`, with the reason.
+3. **Rate** it with the [severity levels](../SECURITY.md#severity).
+   Tell the reporter the rating and why. Close reports that fail
+   to reproduce or rate `none`, and give the reason.
 4. **Fix** it on a branch, with a test that fails before the fix. Until
    the release ships, commit messages and the PR describe the behavior
-   change, not the attack.
+   change and leave out the attack.
 5. **Verify** the fix with the reporter before release, if they agree.
 6. **Release** within the times in
-   [SECURITY.md § Response](../SECURITY.md#response). Low fixes ship with
+   the [response policy](../SECURITY.md#response). Low fixes ship with
    the next release. Higher fixes get their own release when the next one
    would miss the times.
 7. **Publish** the advisory with credit to the reporter. Low advisories
@@ -32,11 +34,11 @@ tab until publication. Every step below is a comment or edit on it.
 
 ## Incidents
 
-Incidents are compromises of something Gleam runs or ships through, not
-bugs in its code. Take the first moves for the kind below, then follow
-[After an incident](#after-an-incident).
+Incidents are compromises of something Gleam runs or ships through. Bugs
+in Gleam's code are vulnerability reports. Start with the steps for the
+matching kind below, then follow [After incidents](#after-incidents).
 
-### Malicious code in a release
+### Malicious code in releases
 
 A compromised dependency, Action or build reached users.
 
@@ -52,20 +54,21 @@ A compromised dependency, Action or build reached users.
 4. Find the entry point: the lockfile diff, the Dependabot PR, the
    workflow run and its attestation.
 
-### A leaked signing key or store credential
+### Leaked signing keys and store credentials
 
-The CRX signing key, the App Store Connect API key, the Play service
-account key, the Android upload keystore or the gleam-triage App key.
+This covers the CRX signing key, the App Store Connect API key, the Play
+service account key, the Android upload keystore and the gleam-triage App
+key.
 
 1. Revoke it where it was issued: the Chrome Web Store developer
    dashboard, App Store Connect → Integrations, Google Cloud IAM, Play
    Console's upload key reset or the GitHub App settings.
 2. Check each store for builds or listing changes you didn't make.
-3. Issue a new key and store it only in the KeePassXC database.
-4. Treat the machine it leaked from as compromised until shown
-   otherwise.
+3. Issue a new key and store it in the KeePassXC database.
+4. Treat the machine it leaked from as compromised until an
+   investigation clears it.
 
-### A compromised GitHub account, repository or CI
+### Compromised GitHub accounts, repositories and CI
 
 1. Revoke the account's sessions, SSH keys and tokens. Check its
    security log.
@@ -75,7 +78,7 @@ account key, the Android upload keystore or the gleam-triage App key.
    match their attestations (`gh attestation verify`). Delete releases
    that fail, and warn users who installed them.
 
-### A compromised website or DNS
+### Compromised website or DNS
 
 gleamwallet.app can show announcements and send the wallet the site
 messages listed in the threat model. It can't sign transactions.
@@ -84,20 +87,20 @@ messages listed in the threat model. It can't sign transactions.
 2. Check Cloudflare for DNS changes and the Vercel project for deploys,
    members and environment changes.
 3. Post on [x.com/gleam_wallet](https://x.com/gleam_wallet) that the
-   site is untrusted until further notice. The in-wallet notice comes
-   from the site itself.
+   site is untrusted until further notice. The site serves the in-wallet
+   notice, so it can't carry this warning.
 
-### A breach of the Points server or database
+### Points server or database breaches
 
 The database holds wallet addresses, public keys, device ids, invite
-codes, Points balances and scan attestations. It holds no private keys,
-passwords, emails or names.
+codes, Points balances and scan attestations. It does not hold private
+keys, passwords, emails or names.
 
 1. Rotate `DATABASE_URL` and the server's `GITHUB_TOKEN` in Railway.
 2. Read the Railway logs for the access. Check the tables for changed
    balances or awards.
-3. Tell users which addresses and device ids were exposed. They link a
-   person's wallets together.
+3. Tell users which addresses and device ids were exposed. Both link a
+   person's wallets.
 
 ## Telling people
 
@@ -112,7 +115,7 @@ Say what happened, who is affected, what they should do and which
 version fixes it. If the incident exposed personal information, check
 whether the operator's privacy law requires reporting to a regulator.
 
-## After an incident
+## After incidents
 
 1. Publish a write-up as an advisory or release note: what happened, how
    it was found, what was exposed and what changed.

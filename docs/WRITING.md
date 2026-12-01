@@ -54,6 +54,9 @@ simplest words that keep the facts right.
 | A severity set above the draft's answers loses the attestation's points. | A report rated higher than it should be loses its scan points. |
 | Adds an `android-lint` CI job that runs `lintRelease` only when `apps/mobile/` changes, as a report (`continue-on-error`) until findings are cleared. | Runs Android Lint in CI when `apps/mobile/` changes. It reports issues but won't block builds until the existing issues are fixed. |
 | Ranks three handlers after the existing rows, which now cover approval, provider and backup. | Adds `approval.ts`, `provider.ts` and `backup.ts` to `security/audit-scope.txt`. |
+| A private key never leaves the wallet. | Private keys remain within the wallet. |
+| An offline phone signs. | Sign transactions on an offline phone. |
+| `master` accepts changes only through pull requests. | Changes to `master` go through pull requests. |
 
 ## Technical documentation
 
@@ -65,6 +68,11 @@ like an engineer explaining a boundary to another engineer in a review.
 - **Lead with the rule or the condition.** Write "Flag this if…", "Users
   can…", "The wallet rejects…". Skip "X isn't a problem in itself. It
   becomes one if…".
+- **Lead with context, then the object.** Open with what the reader can
+  do or what happens, so a noun never arrives without its role. Write
+  "Sign transactions on an offline phone", not "An offline phone signs".
+- **Keep list items parallel.** Give the items in a list or table column
+  the same grammatical form: all plural noun phrases, or all verbs.
 - **One paragraph, one subject.** Split paragraphs longer than three
   sentences. Use bullets for platform differences and UI states. Group
   details by subject (Ledger, Keystone, mobile app).
@@ -102,8 +110,10 @@ like an engineer explaining a boundary to another engineer in a review.
 **Words**
 
 - **Use plurals for general behaviour.** Write "blocks releases", "when
-  users connect", "if files change". Use singular for one specific thing.
-  Cut "each", "every", "any", "one" and "own" unless they set a scope.
+  users connect", "if files change", "Private keys remain within the
+  wallet". Use singular for one specific thing, not for a general rule
+  ("A private key never leaves the wallet"). Cut "each", "every", "any",
+  "one" and "own" unless they set a scope.
 - **Use active verbs and name the actor.** Write "Gleam encrypts the
   vault", "Chrome provides the sender". Skip "is kept", "is refused" and
   "the platform learns".
@@ -118,6 +128,10 @@ like an engineer explaining a boundary to another engineer in a review.
 - **Write "without", not "with no".** Write "addresses without keys", not "addresses with no keys".
 - **Don't give objects human actions.** Signatures don't "tell", sheets
   don't "warn", nodes don't "answer".
+- **Skip corporate phrasing.** Write "Changes go through pull requests",
+  not "`master` accepts changes only through pull requests". Write
+  "CODEOWNERS defines code ownership", not "CODEOWNERS documents
+  code-owner review". Say it the way an engineer says it aloud.
 - **Use direct verbs.** Write "blocks", "pins Actions", "checks
   dependencies". Skip "performs a check" and "refuses to tag".
 - **Skip dramatic contrasts and emphasis.** Cut "never from", "only named
