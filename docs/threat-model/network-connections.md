@@ -1,7 +1,5 @@
 # Network connections and data sharing
 
-Gleam uses these external services:
-
 - **Arweave gateways:** `arweave.net` by default, plus fallback gateways
   and gateways users set. They provide balances and history and accept
   posted transactions.
@@ -25,4 +23,3 @@ Gleam uses these external services:
 
 Keys and passwords leave the device only inside encrypted vault backups
 and in keyfiles that users export (see [By design](by-design.md)).
-Gateways see the addresses users look up.

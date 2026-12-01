@@ -62,5 +62,4 @@ changes the setting without users.
   - _Still a finding if:_
     - `.output/chrome-mv3` or `apps/mobile/dist` contains code from them.
     - Shipped code signs or verifies with ECDSA or PKCS#1 v1.5.
-    - A patched version that the dependent accepts exists, which ends the
-      ignore.
+    - A patched version that the dependent accepts exists.

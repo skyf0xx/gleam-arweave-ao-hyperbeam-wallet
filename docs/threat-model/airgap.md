@@ -2,7 +2,7 @@
 
 Airgap mode lets users sign transactions on an offline phone.
 
-- The app warns users if it detects an active network connection.
+- The app warns users about an active network connection.
 - Users can inspect decoded requests before signing. Message requests
   appear as raw text.
 - The extension compares the returned signed bytes with the approved

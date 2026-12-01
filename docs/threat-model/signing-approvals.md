@@ -5,9 +5,8 @@
   separate window. The app uses a sheet with the dApp view hidden, and
   requests that arrive meanwhile wait their turn.
 - **The runtime signs its stored copy of the request.** The preview and
-  the signed bytes come from the same object, and
-  `packages/runtime/src/handlers/prepared-check.ts` compares them before
-  any signer runs.
+  the signed bytes come from the same object. A check compares them before
+  any signer runs (`packages/runtime/src/handlers/prepared-check.ts`).
 - **A security phrase marks Gleam's screens.** Pages can't read Gleam's
   storage, so fake approvals drawn in a page can't show it.
 - **On Android, Gleam hides other apps' overlays while the approval
