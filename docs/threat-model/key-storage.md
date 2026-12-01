@@ -25,11 +25,13 @@ approving requests resets the timeout. Activity from connected sites
 leaves the timeout running.
 
 **Passkey (extension) and biometric (app) unlock** recover the vault
-password, then follow the same flow as typing it.
+password, then use the same password-based flow.
 
 **Hardware wallets** keep keys on the device. Gleam stores only public
-keys and addresses. **Watch wallets** are addresses without keys, and Gleam rejects
-their signing calls.
+keys and addresses.
+
+**Watch wallets** are addresses without keys. Gleam rejects their signing
+calls.
 
 **Vault backup** is off until users turn it on. One file in the user's
 cloud account holds:
