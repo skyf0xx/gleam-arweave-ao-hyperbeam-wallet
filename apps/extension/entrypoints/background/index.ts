@@ -8,7 +8,7 @@ import { listenForKeyringConnections, sessionKeyStore } from "@/src/adapters/ses
 import { WindowApprovalPresenter } from "@/src/adapters/windows";
 import { restrictSessionStorageToTrustedContexts } from "@/src/adapters/session-access";
 import { deviceKeyPort } from "@gleam/runtime/src/device-key-store.ts";
-import { actionBadge, actionLockIcon } from "@/src/adapters/badge";
+import { actionBadge, actionLockIcon, actionPriceTicker } from "@/src/adapters/badge";
 import { alarmTimer } from "@/src/adapters/timer";
 import { browserDownloads, watchDownloadHistory } from "@/src/adapters/downloads";
 import { createBrowserTabs } from "@/src/adapters/tabs";
@@ -37,6 +37,7 @@ const platform: Platform = {
   deviceKey: deviceKeyPort,
   badge: actionBadge,
   lockIndicator: actionLockIcon,
+  priceTicker: actionPriceTicker,
   downloads: browserDownloads,
   cloudFile: createGoogleDriveFile(createGoogleAuth({ storage })),
   tabs: createBrowserTabs(messenger),
