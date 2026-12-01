@@ -12,17 +12,17 @@ collection.
 - **Extension:** The keyring, an offscreen document, holds the keys.
   `chrome.storage.session` holds only addresses, public keys and which
   wallets are unlocked.
-  - What the keyring posts back (signatures and plaintexts) reaches every
-    extension page listening for connections. No Gleam page listens. A
+  - An extension page that listens for connections receives the
+    keyring's signatures and plaintexts. No Gleam page listens. A
     compromised one is the "Compromised npm dependency" case in
     [Attackers](attackers.md).
 - **App:** The runtime worker's heap holds the keys. The main thread can
   ask the worker to sign or decrypt, and has no path to keys.
 
-**Locking:** Lock, auto-lock, wallet removal and reset clear the keys. So
-does browser startup in the extension, as does a screen lock. Opening
-Gleam's screens or approving requests resets the timeout, and activity
-from connected sites doesn't.
+**Locking:** Lock, auto-lock, wallet removal and reset clear the keys, as
+does browser startup in the extension. Opening Gleam's screens or
+approving requests resets the timeout. Activity from connected sites
+leaves it running.
 
 **Passkey (extension) and biometric (app) unlock** recover the vault
 password, then unlock as typing it does.

@@ -1,7 +1,7 @@
 # By design
 
-Gleam follows **informed security** for choices it leaves to users. It
-defaults to the stronger guarantee that users can turn off after being aware of the risk.
+Gleam follows **informed security**. It defaults to the stronger guarantee
+that users can turn off after being aware of the risk.
 
 Flag an issue if users aren't told the risk, can't
 see the current setting, or the setting changes without them.

@@ -3,13 +3,13 @@
 The runtime holds unlocked keys and signs.
 
 ```text
- dApp page (untrusted)      provider script (window.arweaveWallet)
-        │ top frame supplies the origin
- relay                      forwards page calls
+ dApp page (untrusted)
         │
- runtime (trusted)          dispatcher, handlers, approvals, keys
+ relay
         │
- wallet UI (trusted)        Gleam's screens and approval UI
+ runtime (trusted)
+        │
+ wallet UI (trusted)
 ```
 
 | Layer | Extension | App (iOS, Android) |

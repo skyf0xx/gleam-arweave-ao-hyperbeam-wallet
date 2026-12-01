@@ -1,7 +1,6 @@
 # Airgap mode
 
-Airgap mode lets users sign transactions on a phone kept offline. Users
-keep the phone offline.
+Airgap mode lets users sign transactions on an offline phone.
 
 - The app warns users if it detects an active network connection.
 - Users can inspect decoded requests before signing. Message requests
@@ -12,11 +11,11 @@ keep the phone offline.
 - The app recommends a new account if a key has been used online.
 - Disabling airgap mode requires unlocking the app.
 
-A valid finding would be:
+_Still a finding if:_
 
-- The phone signing different data from what it displayed.
-- Backup sync continuing while airgap mode is on.
-- Airgap mode being disabled without unlocking.
+- The phone signs different data from what it displayed.
+- Backup sync continues while airgap mode is on.
+- Airgap mode turns off without unlocking.
 
 Out of scope: the phone connecting to a network, malware on the phone and
 physical access to the device.
