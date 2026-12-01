@@ -109,9 +109,6 @@ button.addEventListener("click", async (event) => {
 
 ### Repository layout
 
-The wallet is split into shared packages that both apps are built from.
-Each folder has a README with more detail.
-
 ```text
 Extension        Mobile
     └──────┬───────┘
@@ -213,8 +210,8 @@ Chrome's extension folder:
 - Windows: `%LOCALAPPDATA%\Google\Chrome\User Data\Default\Extensions\`
 - Linux: `~/.config/google-chrome/Default/Extensions/`
 
-The Web Store adds `_metadata/`, `key` and `update_url`. The script
-ignores them.
+The script ignores `_metadata/`, `key` and `update_url`, which the Web Store
+adds.
 
 </details>
 
