@@ -52,6 +52,7 @@ export function fakeAppPlatform(overrides: FakeAppPlatformOverrides = {}): AppPl
       lockOnSystemLock: true,
       cloudBackup: null,
       airgapMode: false,
+      priceTicker: false,
       hostPermissions: true,
       ...overrides.capabilities,
       hardwareWallets: { ledger: true, keystone: true, ...overrides.capabilities?.hardwareWallets },
