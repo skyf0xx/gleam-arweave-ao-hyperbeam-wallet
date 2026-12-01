@@ -64,7 +64,7 @@ export function SelectRow<T extends string>({
         </select>
         <span
           aria-hidden="true"
-          className="block rounded-md py-1 pl-2 pr-5 text-right text-label text-muted peer-enabled:peer-hover:bg-hover peer-enabled:peer-hover:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-foreground peer-disabled:opacity-60"
+          className="block rounded-md py-1 pl-2 pr-5 text-right text-label text-muted peer-enabled:peer-hover:bg-hover peer-enabled:peer-hover:text-foreground peer-focus-visible:bg-hover peer-disabled:opacity-60"
         >
           {options.find((option) => option.value === value)?.label}
         </span>
