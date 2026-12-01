@@ -27,6 +27,7 @@ import type {
   PasskeyStatus,
   DisplayCurrency,
   DisplaySettings,
+  PriceTicker,
   NetworkSettings,
   PermissionType,
   PointsMembership,
@@ -223,6 +224,8 @@ export interface ProtocolMap {
   getThemePreference(): ThemeSettings;
   /** Currency, headline and chart choices for the main screen; same tier as `getThemePreference`. */
   getDisplaySettings(): DisplaySettings;
+  /** Which price, if any, the extension's toolbar icon shows; same tier as `getDisplaySettings`. */
+  getPriceTicker(): PriceTicker;
   /** Read while locked: the unlock screen shows it before the password is typed. */
   getSecurityPhrase(): SecurityPhrase | null;
   /** One list for the whole vault, most-recently-saved first. */
@@ -306,6 +309,7 @@ export interface ProtocolMap {
   discardAirgapRequest(req: { id: string }): void;
   setThemePreference(req: ThemeSettings): void;
   setDisplaySettings(req: DisplaySettings): void;
+  setPriceTicker(req: { ticker: PriceTicker }): void;
   /** Rejects a phrase `readSecurityPhrase` doesn't accept. */
   setSecurityPhrase(req: SecurityPhrase): void;
   revokeGrant(req: { origin: string }): void;
