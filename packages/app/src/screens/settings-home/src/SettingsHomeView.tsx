@@ -112,20 +112,20 @@ export function SettingsHomeView({
             onClick={onOpenAppearance}
           />
           <OptionRow
-            title={t("settingsHome.networkTitle")}
-            value={airgapped ? offline : loading ? undefined : networkSettings ? hostnameOf(networkSettings.gatewayUrl) : "—"}
-            disabled={airgapped}
-            onClick={onOpenNetworkPeers}
-          />
-        </div>
-
-        <div className="flex flex-col">
-          <OptionRow
             title={t("settingsHome.connectedApps")}
             value={airgapped ? offline : undefined}
             count={airgapped ? undefined : (connectedApps ?? undefined)}
             disabled={airgapped}
             onClick={onOpenConnectedApps}
+          />
+        </div>
+
+        <div className="flex flex-col">
+          <OptionRow
+            title={t("settingsHome.networkTitle")}
+            value={airgapped ? offline : loading ? undefined : networkSettings ? hostnameOf(networkSettings.gatewayUrl) : "—"}
+            disabled={airgapped}
+            onClick={onOpenNetworkPeers}
           />
           <OptionRow
             external
