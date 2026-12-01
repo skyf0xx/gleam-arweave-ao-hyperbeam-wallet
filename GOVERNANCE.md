@@ -11,5 +11,6 @@ releases.
 
 ## Continuity
 
-If the maintainer can't continue, a named successor takes over through
-GitHub's account successor setting.
+If the maintainer can't continue, the fallback maintainer,
+[@dcgikandi](https://github.com/dcgikandi), takes over through GitHub's
+account successor setting.
