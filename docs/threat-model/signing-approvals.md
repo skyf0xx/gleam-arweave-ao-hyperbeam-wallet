@@ -16,5 +16,7 @@
 - **Gleam rejects Gleam Points payloads from sites** before approvals open
   (`packages/runtime/src/dispatch/methods.ts`).
 - **No setting approves automatically.**
-- **Requests expire** after 5 minutes, 15 for hardware wallets, and 20 and
-  30 for scan attestations from the Gleam site.
+- **Requests expire:**
+  - 5 minutes (15 for hardware wallets).
+  - 20 minutes for scan attestations from the Gleam site (30 for hardware
+    wallets).
