@@ -46,15 +46,24 @@ const heading = (key: string) => `\`### ${key[0]!.toUpperCase()}${key.slice(1)}\
 
 /**
  * Each attacker named under an Attackers heading: the first cell of a table
- * row, or a numbered or bulleted item.
+ * row, or a numbered or bulleted item. In a file whose title is "Attackers",
+ * each `##` section after the table names one too.
  */
 export function attackerNames(markdown: string): string[] {
-  const at = markdown.search(/^#{1,2} Attackers\s*$/m);
-  if (at === -1) return [];
-  const section = markdown.slice(at).split(/\n#{1,2} /)[0]!;
+  const at = /^(#{1,2}) Attackers\s*$/m.exec(markdown);
+  if (at === null) return [];
+  const ownFile = at[1] === "#";
+  const section = markdown.slice(at.index + at[0].length).split(ownFile ? /\n# / : /\n#{1,2} /)[0]!;
+  let inSubsection = false;
   return section
     .split("\n")
     .flatMap((line) => {
+      const sub = ownFile ? /^## (.+)$/.exec(line) : null;
+      if (sub) {
+        inSubsection = true;
+        return [sub[1]!.trim()];
+      }
+      if (inSubsection) return [];
       const item = /^(?:\d+\.|-)\s+(.+)$/.exec(line);
       if (item) return [item[1]!.trim()];
       return line.startsWith("|") ? [line.split("|")[1]!.trim()] : [];

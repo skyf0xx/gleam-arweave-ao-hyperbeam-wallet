@@ -47,6 +47,11 @@ describe("draft parsing", () => {
     ]);
   });
 
+  it("lists the sections of a file titled Attackers beside its table, without their bullets", () => {
+    const file = "# Attackers\n\n| Attacker | Defenses |\n| --- | --- |\n| Malicious website | Approval. |\n\n## Hijacked store account\n\n**Defenses:**\n\n- Login protection.\n";
+    expect(attackerNames(file)).toEqual(["Malicious website", "Hijacked store account"]);
+  });
+
   it("finds a Vitest case only inside a fenced block", () => {
     expect(hasTestBlock('it("x", () => {})')).toBe(false);
     expect(hasTestBlock('```ts\ntest("x", () => {});\n```')).toBe(true);
