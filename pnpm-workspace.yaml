@@ -19,6 +19,8 @@ overrides:
   cross-spawn: ^7.1.0
   # @capacitor/cli asks for ^7.5.3; every 7.x advisory is fixed in 8.0.2 or later.
   tar: ^8.0.2
+  # Stryker core pins minimatch 10.2.6 exactly; the fix (GHSA-c859-jr93-m5j4) is 11.0.8.
+  "@stryker-mutator/core>minimatch": ^11.0.8
   pbkdf2: ^3.1.7
   "@keystonehq/bc-ur-registry-arweave>uuid": ^11.1.1
   xcode>uuid: ^11.1.1
