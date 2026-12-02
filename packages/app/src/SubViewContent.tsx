@@ -263,7 +263,6 @@ export function SubViewContent({
         initialUrl={subView.url}
         onBack={() => setSubView({ kind: "home" })}
         onOpenConnectedApp={(origin, url) => setSubView({ kind: "connected-apps", origin, returnToUrl: url })}
-        onLocked={() => void refresh(runtime)}
         sheetContainer={layoutRoot}
       />
     );

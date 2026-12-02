@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import type { RuntimePort, WalletState } from "@gleam/core";
+import type { RuntimePort } from "@gleam/core";
 import { Beam } from "@gleam/ui/src/primitives/beam.tsx";
 import { useBackHandler } from "@gleam/ui/src/primitives/back-stack.tsx";
 import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
@@ -24,8 +24,6 @@ export interface BrowserViewProps {
   initialUrl?: string;
   /** The connected-site chip: opens `origin`'s entry in Connected apps. `url` is the page to return to. */
   onOpenConnectedApp: (origin: string, url: string) => void;
-  /** The wallet locked or was reset while the browser was open. */
-  onLocked: () => void;
   /** Where the address sheet mounts (see `Sheet`'s `container`). */
   sheetContainer?: HTMLElement | null;
 }
@@ -36,7 +34,6 @@ interface Navigation {
   loading: boolean;
 }
 
-const LOCK_POLL_MS = 10_000;
 // A shortener (t.co, bit.ly) finishes loading and then redirects by meta
 // refresh or script, so an origin counts as visited only once its page has
 // loaded and stayed this long.
@@ -63,7 +60,7 @@ function originOf(url: string): string | null {
  * draws over the page (the address suggestions, a load error) has to hide
  * the page first.
  */
-export function BrowserView({ runtime, onBack, initialUrl, onOpenConnectedApp, onLocked, sheetContainer = null }: BrowserViewProps) {
+export function BrowserView({ runtime, onBack, initialUrl, onOpenConnectedApp, sheetContainer = null }: BrowserViewProps) {
   const t = useT();
   const platform = usePlatform();
   const browser = platform.dappBrowser;
@@ -83,10 +80,6 @@ export function BrowserView({ runtime, onBack, initialUrl, onOpenConnectedApp, o
   // Native calls run in order behind `open`, so a move or a hide never reaches a view that isn't there yet.
   const opening = useRef<Promise<unknown>>(Promise.resolve());
   const recorded = useRef<string | null>(null);
-  const lockedRef = useRef(onLocked);
-  useEffect(() => {
-    lockedRef.current = onLocked;
-  });
 
   const afterOpen = useCallback((run: () => Promise<void>) => {
     opening.current = opening.current.then(run).catch(() => undefined);
@@ -194,21 +187,6 @@ export function BrowserView({ runtime, onBack, initialUrl, onOpenConnectedApp, o
       }),
     [subscribeSheet, loadGrants],
   );
-
-  // Auto-lock fires in the background with nothing telling the screen, and
-  // the page sits above the lock screen, so the screen asks. Asking isn't
-  // activity, or it would keep the wallet awake.
-  useEffect(() => {
-    const timer = setInterval(() => {
-      runtime
-        .send<{ recordActivity: boolean }, WalletState>({ type: "getState", payload: { recordActivity: false } })
-        .then((state) => {
-          if (state.session === null || state.session.unlockedWalletIds.length === 0) lockedRef.current();
-        })
-        .catch(() => undefined);
-    }, LOCK_POLL_MS);
-    return () => clearInterval(timer);
-  }, [runtime]);
 
   const startEditing = () => {
     setText(currentUrl ?? "");

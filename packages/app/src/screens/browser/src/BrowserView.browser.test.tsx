@@ -64,7 +64,7 @@ function mount(options: { dappBrowser?: boolean; browser?: DappBrowserPort; runt
   const browser = options.browser ?? fakeBrowser().port;
   const runtime = options.runtime ?? fakeRuntime().runtime;
   const stack = createBackStack();
-  const props = { onBack: options.onBack ?? vi.fn(), onOpenConnectedApp: vi.fn(), onLocked: vi.fn() };
+  const props = { onBack: options.onBack ?? vi.fn(), onOpenConnectedApp: vi.fn() };
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <PlatformProvider platform={fakeAppPlatform({ dappBrowser: browser, runtime, capabilities: { dappBrowser: options.dappBrowser ?? true } })}>
@@ -448,21 +448,6 @@ describe("BrowserView with a page", () => {
     mount({ browser: browser.port, initialUrl: "https://a.example/" });
     cleanup();
     expect(browser.port.close).toHaveBeenCalled();
-  });
-
-  it("tells the app when a state read finds the wallet locked, without counting as activity", async () => {
-    vi.useFakeTimers();
-    const send = vi.fn(async ({ type }: { type: string }) => {
-      if (type === "getState") return { wallets: [{}], session: null };
-      return type === "listBrowserSites" ? { saved: [], recent: [], icons: {} } : [];
-    });
-    const runtime = { send, onMessage: () => () => {} } as unknown as RuntimePort;
-    const view = mount({ runtime, initialUrl: "https://a.example/" });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000);
-    });
-    expect(send).toHaveBeenCalledWith({ type: "getState", payload: { recordActivity: false } });
-    expect(view.onLocked).toHaveBeenCalled();
   });
 });
 
