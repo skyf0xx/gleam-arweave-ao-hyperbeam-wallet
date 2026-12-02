@@ -127,7 +127,10 @@ tests check Gleam's ANS-104 bytes against it.
   that key, signing and page-boundary code depends on.
   `security/surface-closure.security.test.ts` fails on a file the entry
   points import that is neither listed nor exempted, with a reason, in
-  `security/surface-exempt.txt`. The keyring page loads only key code,
+  `security/surface-exempt.txt`. A new file goes in at the tier of the
+  worst outcome a bug in it could cause (the tiers head `surface.txt`),
+  judged on its own rather than copied from a neighbour, with a
+  matching line in `.github/CODEOWNERS`. The keyring page loads only key code,
   which `pnpm check:bundles` checks in the build.
 - **Signing keys** are decrypted on unlock and imported, by wallet id,
   as non-extractable WebCrypto keys into the keyring offscreen document

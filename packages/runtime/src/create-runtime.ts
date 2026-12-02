@@ -103,12 +103,14 @@ export function createRuntime(platform: Platform): Runtime {
   const lifecycle = new WalletLifecycleHandler(storage, keySession, { downloads: platform.downloads });
   const airgapSign = new AirgapSignHandler(storage, keySession);
   const passkey = new PasskeyHandler(storage, lifecycle);
+  const { lockVault, lockOnScreenLock } = createVaultLock(lifecycle, platform.lockIndicator);
   const backup = new BackupHandler({
     storage,
     sessionKeys: platform.sessionKeys,
     cloudFile: platform.cloudFile,
     vault: lifecycle,
     session: keySession,
+    lock: lockVault,
   });
   if (platform.cloudFile) registerBackupSync(storage, platform.timer, backup);
   // An unlock brings the backup key back: it writes a change made while locked and pulls other devices' additions.
@@ -209,8 +211,6 @@ export function createRuntime(platform: Platform): Runtime {
   });
 
   const dispatchProviderCall = createProviderDispatch({ lifecycle, approval, handlers: providerHandlers });
-
-  const { lockVault, lockOnScreenLock } = createVaultLock(lifecycle, platform.lockIndicator);
 
   // A new wallet becomes the active one. Connected dApps follow the active
   // wallet, so they hear about it; with no earlier wallet there is nothing

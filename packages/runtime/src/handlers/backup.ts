@@ -7,12 +7,10 @@ import {
   decodeBackupFile,
   encodeBackupBody,
   encodeBackupFile,
-  isValidWallet,
   MAX_BACKUP_DEVICES,
   mergeBackupDevices,
   newBackupId,
   planPull,
-  pulledItemId,
   readBackupData,
   unwrapWithPasskey,
   writeBackupData,
@@ -42,8 +40,8 @@ import {
 } from "@gleam/core/signer";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { dappError } from "../dapp-error";
-import { updateStored } from "../storage-update";
 import { BACKUP_KEY, BACKUP_STATE_KEY, WALLETS_KEY } from "../storage-keys";
+import { mergePulled } from "./backup-merge";
 import { loadWallets } from "../stored-data";
 import { loadAirgapMode } from "./airgap";
 import { loadBackupKey, loadBackupState, updateBackupState, type BackupState, type StoredBackupKey } from "./backup-state";
@@ -70,6 +68,8 @@ export interface BackupHandlerDeps {
   vault: BackupVault;
   /** A pull writes the wallets under the session lock, as every other wallet write does. */
   session: Pick<KeySession, "withSessionLock" | "isVaultLocked">;
+  /** Locks Gleam, so the next unlock loads the keys of wallets a pull added. */
+  lock: () => Promise<void>;
   now?: () => number;
 }
 
@@ -89,6 +89,8 @@ interface WriteOptions {
   interactive: boolean;
   /** Write this install's vault alone, dropping every other device's copy. */
   alone?: boolean;
+  /** The vault password, when the person just typed it: a pulled wallet's key is then loaded with it instead of locking. */
+  password?: string;
 }
 
 /**
@@ -103,18 +105,25 @@ export class BackupHandler {
   private readonly cloudFile: CloudFilePort | undefined;
   private readonly vault: BackupVault;
   private readonly session: BackupHandlerDeps["session"];
+  private readonly lock: () => Promise<void>;
   private readonly now: () => number;
   /** In memory: a stopped worker pulls on its first tick back. */
   private lastPullAt = Number.NEGATIVE_INFINITY;
   /** One cloud operation at a time: two writes racing would each drop what the other read. */
   private readonly inTurn = createSerializer();
+  /**
+   * Set when a pull adds a wallet with a key. Keys load only at unlock, so
+   * that wallet can't sign until the next one. Read under `inTurn`.
+   */
+  private pulledKeyfileWallet = false;
 
-  constructor({ storage, sessionKeys, cloudFile, vault, session, now = Date.now }: BackupHandlerDeps) {
+  constructor({ storage, sessionKeys, cloudFile, vault, session, lock, now = Date.now }: BackupHandlerDeps) {
     this.storage = storage;
     this.sessionKeys = sessionKeys;
     this.cloudFile = cloudFile;
     this.vault = vault;
     this.session = session;
+    this.lock = lock;
     this.now = now;
   }
 
@@ -154,7 +163,7 @@ export class BackupHandler {
         } satisfies BackupState,
       });
     });
-    await this.write({ interactive: true });
+    await this.write({ interactive: true, password: req.password });
     return this.status();
   }
 
@@ -362,42 +371,60 @@ export class BackupHandler {
    * conditional write, so another install writing at the same moment can
    * replace this one's copy: each write reads the file back, and merges
    * and writes again when its copy isn't there.
+   *
+   * A wallet a pull added has no key loaded, so Gleam then locks, or
+   * unlocks again with `password`. That waits for the write, which seals
+   * with the backup key a lock drops, and runs when the write fails too.
    */
-  private write({ interactive, alone = false }: WriteOptions): Promise<WriteOutcome> {
-    return this.inTurn(async () => {
-      const cloud = this.cloudFile;
-      const stored = await loadBackupKey(this.storage);
-      const state = await loadBackupState(this.storage);
-      // Airgap mode pauses the backup, or the vault would upload the next time the phone is online.
-      if (!cloud || !stored || !state || (await loadAirgapMode(this.storage)).enabled) return "off";
-
-      for (let attempt = 1; ; attempt += 1) {
-        const startedAt = this.now();
-        const retry = attempt > 1;
-        let outcome: WriteOutcome;
-        let kept: boolean;
+  private async write({ password, ...options }: WriteOptions): Promise<WriteOutcome> {
+    let pulledKeyfileWallet = false;
+    try {
+      return await this.inTurn(async () => {
+        this.pulledKeyfileWallet = false;
         try {
-          // A retry keeps the other installs' copies it finds, even after a restore.
-          outcome = await this.writeOnce(cloud, stored, state, { interactive, alone: alone && !retry, force: retry, startedAt });
-          kept = outcome !== "written" || (await this.ownCopyKept(cloud, stored, state.writer, startedAt));
-        } catch (error) {
-          if (error instanceof KeyringLockedError) return "locked";
-          throw error;
+          return await this.writeInTurn(options);
+        } finally {
+          pulledKeyfileWallet = this.pulledKeyfileWallet;
         }
-        if (outcome !== "written") return outcome;
-        if (!kept && attempt < MAX_WRITE_ATTEMPTS) continue;
+      });
+    } finally {
+      if (pulledKeyfileWallet) await (password === undefined ? this.lock() : this.vault.unlockWallet({ password }));
+    }
+  }
 
-        await updateBackupState(this.storage, (current) => ({
-          ...current,
-          lastWriteAt: startedAt,
-          problem: null,
-          // A change that landed during the write is not in the file yet,
-          // and a copy another install replaced each time is written again.
-          dirtyAt: !kept ? this.now() : current.dirtyAt !== null && current.dirtyAt > startedAt ? current.dirtyAt : null,
-        }));
-        return "written";
+  private async writeInTurn({ interactive, alone = false }: Omit<WriteOptions, "password">): Promise<WriteOutcome> {
+    const cloud = this.cloudFile;
+    const stored = await loadBackupKey(this.storage);
+    const state = await loadBackupState(this.storage);
+    // Airgap mode pauses the backup, or the vault would upload the next time the phone is online.
+    if (!cloud || !stored || !state || (await loadAirgapMode(this.storage)).enabled) return "off";
+
+    for (let attempt = 1; ; attempt += 1) {
+      const startedAt = this.now();
+      const retry = attempt > 1;
+      let outcome: WriteOutcome;
+      let kept: boolean;
+      try {
+        // A retry keeps the other installs' copies it finds, even after a restore.
+        outcome = await this.writeOnce(cloud, stored, state, { interactive, alone: alone && !retry, force: retry, startedAt });
+        kept = outcome !== "written" || (await this.ownCopyKept(cloud, stored, state.writer, startedAt));
+      } catch (error) {
+        if (error instanceof KeyringLockedError) return "locked";
+        throw error;
       }
-    });
+      if (outcome !== "written") return outcome;
+      if (!kept && attempt < MAX_WRITE_ATTEMPTS) continue;
+
+      await updateBackupState(this.storage, (current) => ({
+        ...current,
+        lastWriteAt: startedAt,
+        problem: null,
+        // A change that landed during the write is not in the file yet,
+        // and a copy another install replaced each time is written again.
+        dirtyAt: !kept ? this.now() : current.dirtyAt !== null && current.dirtyAt > startedAt ? current.dirtyAt : null,
+      }));
+      return "written";
+    }
   }
 
   private async writeOnce(
@@ -462,25 +489,10 @@ export class BackupHandler {
     return this.session.withSessionLock(async () => {
       const current = await loadBackupKey(this.storage);
       if (current?.backupId !== backupId) return null;
-      return this.mergePulled(add);
+      const merged = await mergePulled(this.storage, add);
+      if (merged.keyfileWallet) this.pulledKeyfileWallet = true;
+      return merged.added;
     });
-  }
-
-  private async mergePulled(add: BackupData): Promise<boolean> {
-    let added = false;
-    const merge = async (key: string, items: unknown[]) => {
-      const written = await updateStored<unknown[]>(this.storage, key, (current) => {
-        const existing = Array.isArray(current) ? current : [];
-        const known = new Set(existing.map((item) => pulledItemId(key, item)));
-        const fresh = items.filter((item) => !known.has(pulledItemId(key, item)));
-        return fresh.length > 0 ? [...existing, ...fresh] : undefined;
-      });
-      if (written !== undefined) added = true;
-    };
-    const { [WALLETS_KEY]: wallets, ...rest } = add;
-    if (Array.isArray(wallets)) await merge(WALLETS_KEY, wallets.filter(isValidWallet));
-    for (const [key, items] of Object.entries(rest)) if (Array.isArray(items)) await merge(key, items);
-    return added;
   }
 
   /**

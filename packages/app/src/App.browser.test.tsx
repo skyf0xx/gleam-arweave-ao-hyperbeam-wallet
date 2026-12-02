@@ -68,6 +68,7 @@ function setup(dappBrowser: boolean, { startLocked = false } = {}) {
   };
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   return {
+    send: runtime.send,
     close,
     open,
     browseLinks,
@@ -113,6 +114,20 @@ describe("App browser", () => {
     });
     expect(harness.close).toHaveBeenCalled();
     expect(screen.queryByLabelText("Address")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("shows the lock screen when the wallet locks on the main screen, without the check counting as activity", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const harness = setup(false);
+    await harness.mount();
+    await screen.findByRole("button", { name: "Settings" });
+    harness.lock();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(await screen.findByPlaceholderText("Enter your password")).toBeTruthy();
+    expect(harness.send).toHaveBeenCalledWith({ type: "getState", payload: { recordActivity: false } });
     vi.useRealTimers();
   });
 

@@ -25,6 +25,7 @@ import { applyStoredTheme, Sky, ThemeContext, themeAttribute } from "./theme";
 import { releasePointerFocusOnBlur } from "./pointer-focus";
 import { resolveActiveWallet, resolveTopView, type MainSubView, type TopView } from "./app-views";
 import { SubViewContent } from "./SubViewContent";
+import { useLockWatch } from "./lock-watch";
 
 /**
  * The one shared shell mounted from the popup and the side panel (the
@@ -145,6 +146,8 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
     setWallet(resolveActiveWallet(state));
     setWallets(state.wallets);
   };
+
+  useLockWatch(runtime, view === "main-screen", () => void refresh(runtime));
 
   /**
    * Applies the stored theme before the first substantive paint. No

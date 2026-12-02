@@ -38,6 +38,7 @@ function device(account: InMemoryCloudAccount, seed: Record<string, unknown> = {
     cloudFile: cloud,
     vault: lifecycle,
     session: keySession,
+    lock: () => lifecycle.lockWallet(),
     now: () => (clock.now += 1_000),
   });
   return { storage, keySession, lifecycle, backup, cloud, clock };
@@ -124,7 +125,7 @@ describe("BackupHandler: set up", () => {
 
   it("is unavailable on a shell with nowhere to keep a backup", async () => {
     const { storage, lifecycle, keySession } = await unlocked(new InMemoryCloudAccount());
-    const backup = new BackupHandler({ storage, sessionKeys: new Keyring(), cloudFile: undefined, vault: lifecycle, session: keySession });
+    const backup = new BackupHandler({ storage, sessionKeys: new Keyring(), cloudFile: undefined, vault: lifecycle, session: keySession, lock: () => lifecycle.lockWallet() });
     expect((await backup.status()).provider).toBeNull();
     await expect(backup.setUp({ password: PASSWORD })).rejects.toThrow(userErrorMessage("backupUnavailable"));
   });
@@ -145,6 +146,7 @@ describe("BackupHandler: set up", () => {
       cloudFile: new InMemoryCloudFile(new InMemoryCloudAccount()),
       vault: lifecycle,
       session: keySession,
+      lock: () => lifecycle.lockWallet(),
       now: () => 1_700_000_000_000,
     });
     await lifecycle.createWallet({ name: "Main", password: PASSWORD });
@@ -171,6 +173,7 @@ describe("BackupHandler: set up", () => {
       cloudFile: new InMemoryCloudFile(new InMemoryCloudAccount()),
       vault: lifecycle,
       session: keySession,
+      lock: () => lifecycle.lockWallet(),
       now: () => 1_700_000_000_000,
     });
     await lifecycle.createWallet({ name: "Main", password: PASSWORD });
@@ -591,15 +594,37 @@ describe("BackupHandler: sync between devices", () => {
     expect(first.storage.entries.get("local:activeWalletId")).toBe(active);
   });
 
-  it("shows a pulled keyfile wallet locked until the next unlock", async () => {
+  it("locks after a pull adds a keyfile wallet, and the next unlock can sign with it", async () => {
     const { first } = await pair();
+    const writes = first.cloud.account.writes;
     await first.backup.sync({ pull: true });
-    const travel = walletsOf(first).find((wallet) => wallet.name === "Travel")!;
-    expect(await first.keySession.getSigner(travel.id)).toBeNull();
+    expect(await first.keySession.isVaultLocked()).toBe(true);
+    // The write sealed with the backup key before the lock dropped it.
+    expect(first.cloud.account.writes).toBe(writes + 1);
 
-    await first.lifecycle.lockWallet();
     await first.lifecycle.unlockWallet({ password: PASSWORD });
+    const travel = walletsOf(first).find((wallet) => wallet.name === "Travel")!;
     expect(await first.keySession.getSigner(travel.id)).not.toBeNull();
+  });
+
+  it("stays unlocked when joining pulls keyfile wallets, with their keys loaded", async () => {
+    const { second } = await pair();
+    expect(await second.keySession.isVaultLocked()).toBe(false);
+    const main = walletsOf(second).find((wallet) => wallet.name === "Main")!;
+    expect(await second.keySession.getSigner(main.id)).not.toBeNull();
+  });
+
+  it("stays unlocked when a pull adds only a watch wallet", async () => {
+    const { first, second } = await pair();
+    await first.backup.sync({ pull: true });
+    await first.lifecycle.unlockWallet({ password: PASSWORD });
+    await second.lifecycle.addWatchWallet({ address: "d".repeat(43), name: "Spy" });
+    await second.backup.markChanged();
+    await second.backup.sync();
+
+    await first.backup.sync({ pull: true });
+    expect(names(first)).toContain("Spy");
+    expect(await first.keySession.isVaultLocked()).toBe(false);
   });
 
   it("adds nothing to a vault reset while a pull was under way", async () => {
@@ -640,6 +665,7 @@ describe("BackupHandler: sync between devices", () => {
   it("pulls again on its own every few minutes, and not between", async () => {
     const { first, second } = await pair();
     await first.backup.sync({ pull: true });
+    await first.lifecycle.unlockWallet({ password: PASSWORD });
     await new ContactsHandler(second.storage).saveContact({ address: "e".repeat(43), name: "Lin" });
     await second.backup.markChanged();
     await second.backup.sync();
