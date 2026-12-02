@@ -54,6 +54,7 @@ export function createExtensionAppPlatform(
       lockOnSystemLock: true,
       cloudBackup: "google",
       airgapMode: false,
+      priceTicker: true,
     },
     hostPermissions: {
       contains: (origins) => browser.permissions.contains({ origins: [...origins] }),

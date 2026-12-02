@@ -30,6 +30,7 @@ import {
   type ExtensionMethodSpec,
 } from "./dispatch/methods";
 import { registerPeerDiscoveryAlarm, saveNetworkSettings } from "./peers";
+import { PriceTickerHandler, registerPriceTickerAlarm } from "./price-ticker";
 import type { Platform } from "./platform";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { requireWallet } from "./stored-data";
@@ -147,6 +148,8 @@ export function createRuntime(platform: Platform): Runtime {
   registerActivityPromotionAlarm(reads, platform.timer);
   registerPeerDiscoveryAlarm(storage, platform.timer, async () => (await reads.getNetworkSettings()).gatewayUrl);
 
+  const priceTicker = platform.priceTicker ? new PriceTickerHandler(storage, platform.priceTicker, reads) : null;
+  if (priceTicker) registerPriceTickerAlarm(priceTicker, platform.timer);
   const points = new PointsHandler({
     storage,
     deviceKey: platform.deviceKey,
@@ -394,7 +397,10 @@ export function createRuntime(platform: Platform): Runtime {
     getThemePreference: () => lifecycle.getThemePreference(),
     setThemePreference: (data) => lifecycle.setThemePreference(data),
     getDisplaySettings: () => lifecycle.getDisplaySettings(),
-    setDisplaySettings: (data) => lifecycle.setDisplaySettings(data),
+    // The ticker is priced in the display currency.
+    setDisplaySettings: (data) => lifecycle.setDisplaySettings(data).then(() => void priceTicker?.refresh()),
+    getPriceTicker: async () => (await priceTicker?.get()) ?? "none",
+    setPriceTicker: async (data) => void (await priceTicker?.set(data)),
     getSecurityPhrase: () => securityPhrase.get(),
     setSecurityPhrase: async (data) => {
       await requireUnlocked();

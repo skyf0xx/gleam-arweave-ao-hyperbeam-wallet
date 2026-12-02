@@ -3,6 +3,24 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.1.0 (2026-12-02)
+
+### Added
+
+- In the browser, show the AR price, the AO price or your total value on the Gleam icon. Pick one in Settings, under Appearance.
+
+### Changed
+
+- Settings lists Network below Connected apps.
+
+### Fixed
+
+- Home shows a token's name, or its symbol when it has no name.
+
+### Security
+
+- Security fixes.
+
 ## v2.0.1 (2026-12-01)
 
 ### Changed

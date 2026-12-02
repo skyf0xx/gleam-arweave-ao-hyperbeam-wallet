@@ -39,6 +39,7 @@ export {
   type RegisteredToken,
   type TokenPriceSource,
   type TokenPrice,
+  formatTickerText,
 } from "./pricing/index";
 export type { ScanStats } from "./scan/count";
 export { PAID_SCANS_PER_RELEASE } from "./scan/rewards";

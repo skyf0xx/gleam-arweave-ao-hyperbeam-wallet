@@ -356,6 +356,8 @@ export const BACKGROUND_MESSAGES = {
   setThemePreference: EXTENSION,
   getDisplaySettings: EXTENSION,
   setDisplaySettings: EXTENSION,
+  getPriceTicker: EXTENSION,
+  setPriceTicker: EXTENSION,
   getSecurityPhrase: EXTENSION,
   setSecurityPhrase: EXTENSION,
   revokeGrant: EXTENSION,

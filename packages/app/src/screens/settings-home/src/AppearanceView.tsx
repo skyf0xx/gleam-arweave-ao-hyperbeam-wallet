@@ -1,6 +1,9 @@
 import type { RuntimePort } from "@gleam/core";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { OptionRow } from "@gleam/ui/src/primitives/option-list.tsx";
+import { SelectRow } from "@gleam/ui/src/primitives/setting-rows.tsx";
+import { usePlatform } from "../../../app-platform/context";
+import { usePriceTicker } from "../../../price-ticker";
 import { useDisplaySettings } from "../../../display-settings";
 import { LANGUAGES, useLanguage, useT } from "../../../i18n";
 
@@ -14,7 +17,7 @@ export interface AppearanceViewProps {
   airgapped?: boolean;
 }
 
-/** How Gleam looks and reads: currency, language and the home screen's layout. The theme toggle is on the settings screen. */
+/** How Gleam looks and reads: currency, language, the home screen's layout and, in the extension, the toolbar price. The theme toggle is on the settings screen. */
 export function AppearanceView({
   runtime,
   onBack,
@@ -26,6 +29,8 @@ export function AppearanceView({
   const t = useT();
   const language = useLanguage();
   const { settings: display } = useDisplaySettings(runtime);
+  const showPriceTicker = usePlatform().capabilities.priceTicker;
+  const { ticker, update: updateTicker } = usePriceTicker(runtime, showPriceTicker);
 
   return (
     <div className="flex min-h-full flex-col">
@@ -48,6 +53,21 @@ export function AppearanceView({
           disabled={airgapped}
           onClick={onOpenHomeScreen}
         />
+        {showPriceTicker ? (
+          <SelectRow
+            // The badge shows a bare number, so the row names the currency it is in.
+            title={display ? `${t("settingsHome.priceTicker")} (${display.currency})` : t("settingsHome.priceTicker")}
+            value={ticker ?? "none"}
+            options={[
+              { value: "none", label: t("settingsHome.tickerNone") },
+              { value: "AO", label: t("settingsHome.tickerAo") },
+              { value: "AR", label: t("settingsHome.tickerAr") },
+              { value: "portfolio", label: t("settingsHome.tickerPortfolio") },
+            ]}
+            disabled={!ticker}
+            onChange={(next) => void updateTicker(next)}
+          />
+        ) : null}
       </div>
     </div>
   );

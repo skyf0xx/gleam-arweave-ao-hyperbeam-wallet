@@ -34,3 +34,4 @@ export {
   type PriceSnapshots,
 } from "./snapshots";
 export { impersonatesRegisteredToken, normalizeTokenLabel } from "./impersonation";
+export { formatTickerText } from "./ticker-text";

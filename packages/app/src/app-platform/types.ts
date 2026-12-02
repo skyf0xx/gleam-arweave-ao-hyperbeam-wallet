@@ -25,6 +25,8 @@ export interface AppCapabilities {
   cloudBackup: BackupProvider | null;
   /** The device can work as an offline signer (Airgap mode). */
   airgapMode: boolean;
+  /** The shell can show a price on its icon (the extension's toolbar badge). */
+  priceTicker: boolean;
 }
 
 export interface HostPermissionsPort {

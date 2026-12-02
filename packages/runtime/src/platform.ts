@@ -11,6 +11,7 @@ import type {
 import type { ProtocolMap } from "@gleam/messaging/src/protocol.ts";
 import type { AnnouncementTarget } from "./handlers/announcements";
 import type { SiteTab } from "./handlers/site-wallet";
+import type { PriceTickerPort } from "./price-ticker";
 
 /** `ProtocolMap` messages the runtime pushes to a site's open pages. */
 export type TabPush = "providerEvent" | "siteWalletMode";
@@ -48,6 +49,8 @@ export interface Platform {
   deviceKey: DeviceKeyPort;
   badge: BadgePort;
   lockIndicator: LockIndicatorPort;
+  /** Where the price ticker shows. Absent on a shell with no icon to put it on. */
+  priceTicker?: PriceTickerPort;
   downloads: DownloadPort;
   /** Where the vault backup is kept. Absent on a shell that has nowhere to keep one. */
   cloudFile?: CloudFilePort;

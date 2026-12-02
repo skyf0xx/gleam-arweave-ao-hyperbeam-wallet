@@ -110,6 +110,8 @@ export {
   isHeadlineBalance,
   isTokenRowDetail,
 } from "./display";
+export type { PriceTicker } from "./price-ticker";
+export { DEFAULT_PRICE_TICKER, isPriceTicker } from "./price-ticker";
 export type { SecurityPhrase } from "./security-phrase";
 export {
   SECURITY_PHRASE_WORD_MAX_LENGTH,
