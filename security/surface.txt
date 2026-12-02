@@ -31,6 +31,7 @@
 1 packages/runtime/src/handlers/passkey.ts
 1 packages/runtime/src/handlers/backup.ts
 1 packages/runtime/src/handlers/backup-state.ts
+1 packages/runtime/src/handlers/backup-merge.ts
 1 packages/runtime/src/handlers/airgap.ts
 1 packages/runtime/src/backup-sync.ts
 1 packages/runtime/src/stored-data.ts

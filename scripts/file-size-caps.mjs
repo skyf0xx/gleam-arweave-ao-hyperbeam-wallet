@@ -13,5 +13,5 @@ export const FILE_SIZE_CAPS = {
   // What is left handles key material, which stays in the one file the signer fence allows.
   "packages/runtime/src/handlers/wallet-lifecycle.ts": 532,
   // One function: it builds the handlers, then maps every protocol method onto them, so the map closes over them.
-  "packages/runtime/src/create-runtime.ts": 428,
+  "packages/runtime/src/create-runtime.ts": 429,
 };
