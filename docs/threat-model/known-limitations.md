@@ -14,8 +14,7 @@ Accepted risks, ranked by risk within each group.
   An exploit in a page can reach the wallet's memory.
 - **The stored query cache is plaintext.** It shows balances and activity
   without unlocking.
-- **Hardware wallets support only part of the API.** Some dApp calls
-  fail.
+- **Hardware wallets support part of the API.**
 - **iOS allows screenshots of the import screens.**
 - **An APK install moves to the Play Store build only by reinstalling.**
   Uninstalling deletes vaults that aren't backed up.
