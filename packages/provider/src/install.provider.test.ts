@@ -389,7 +389,7 @@ describe("installProvider routes window.arweaveWallet", () => {
   // As PermawebOS's injected.js installs it: defined unconditionally,
   // configurable and read-only.
   function permawebOS() {
-    const permaweb = { walletName: "ArConnect", connect: vi.fn().mockResolvedValue("permaweb-connected") };
+    const permaweb = { walletName: "ArConnect", walletVersion: "0.1.3", connect: vi.fn().mockResolvedValue("permaweb-connected") };
     Object.defineProperty(window, "permawebConnect", { value: permaweb, configurable: true, writable: false });
     return permaweb;
   }
@@ -469,12 +469,6 @@ describe("installProvider routes window.arweaveWallet", () => {
       void pending.catch(() => undefined);
     });
 
-    it("leaves a slot PermawebOS already filled", () => {
-      const permaweb = permawebOS();
-      teardown = install();
-      expect(permawebSlot()).toBe(permaweb);
-    });
-
     it("announces the shim with permawebConnectLoaded once other wallets have had the chance to install", async () => {
       vi.useFakeTimers();
       const onLoaded = listen("permawebConnectLoaded");
@@ -492,16 +486,6 @@ describe("installProvider routes window.arweaveWallet", () => {
       permawebOS();
       await vi.advanceTimersByTimeAsync(150);
       expect(onLoaded).not.toHaveBeenCalled();
-    });
-
-    it("hands the slot to PermawebOS when it loads, and the router then forwards to it", async () => {
-      teardown = install();
-      const permaweb = permawebOS();
-      window.dispatchEvent(new CustomEvent("permawebConnectLoaded"));
-      expect(permawebSlot()).toBe(permaweb);
-      sendSiteMode(false);
-      await expect(current()!.connect!()).resolves.toBe("permaweb-connected");
-      expect(gleamRequests()).toHaveLength(0);
     });
 
     // What `GleamProvider` dispatches for a pushed event.
@@ -544,6 +528,76 @@ describe("installProvider routes window.arweaveWallet", () => {
         (window as unknown as { permawebConnect: unknown }).permawebConnect = { walletName: "Imposter" };
       }).toThrow();
       expect(permawebSlot()).toBe(shim);
+    });
+  });
+
+  describe("window.permawebConnect when PermawebOS is installed", () => {
+    it("keeps a slot PermawebOS filled first, and forwards to PermawebOS on a site that doesn't use Gleam", async () => {
+      const permaweb = permawebOS();
+      teardown = install();
+      const slot = permawebSlot();
+      expect(slot).not.toBe(permaweb);
+      const pending = slot.connect!(["ACCESS_ADDRESS"], { name: "Rune Realm" }) as Promise<unknown>;
+      sendSiteMode(false);
+
+      await expect(pending).resolves.toBe("permaweb-connected");
+      expect(permaweb.connect).toHaveBeenCalledWith(["ACCESS_ADDRESS"], { name: "Rune Realm" });
+      expect(permawebSlot().walletName).toBe("ArConnect");
+      expect(permawebSlot().walletVersion).toBe("0.1.3");
+      expect(gleamRequests()).toHaveLength(0);
+    });
+
+    it("takes the slot back when PermawebOS loads, and answers through Gleam once the user picked Gleam", async () => {
+      teardown = install();
+      const permaweb = permawebOS();
+      window.dispatchEvent(new CustomEvent("permawebConnectLoaded"));
+      const slot = permawebSlot();
+      expect(slot).not.toBe(permaweb);
+      const pending = slot.connect!(["ACCESS_ADDRESS"]) as Promise<unknown>;
+      sendSiteMode(true);
+
+      await vi.waitFor(() => expect(gleamRequests()).toHaveLength(1));
+      expect(permaweb.connect).not.toHaveBeenCalled();
+      expect(permawebSlot().walletName).toBe("Gleam");
+      void pending.catch(() => undefined);
+    });
+
+    it("takes back a slot PermawebOS defined without announcing it yet, once the page settles", async () => {
+      vi.useFakeTimers();
+      teardown = install();
+      const permaweb = permawebOS();
+      await vi.advanceTimersByTimeAsync(150);
+      expect(permawebSlot()).not.toBe(permaweb);
+    });
+
+    it("passes PermawebOS's other members through while the site uses it", async () => {
+      const permaweb = Object.assign(permawebOS(), { open: vi.fn().mockResolvedValue("opened") });
+      teardown = install();
+      sendSiteMode(false);
+      await expect((permawebSlot().open as () => Promise<unknown>)()).resolves.toBe("opened");
+      expect(permaweb.open).toHaveBeenCalled();
+    });
+
+    it("passes the SDK's listeners PermawebOS's events while the site uses it, and Gleam's once it uses Gleam", () => {
+      let relay: ((payload: unknown) => void) | undefined;
+      const off = vi.fn();
+      Object.assign(permawebOS(), {
+        events: { on: (_name: string, listener: (payload: unknown) => void) => (relay = listener), off },
+      });
+      teardown = install();
+      const onAddress = vi.fn();
+      permawebSlot().events.on("activeAddress", onAddress);
+
+      sendSiteMode(false);
+      relay!("permaweb-addr");
+      window.dispatchEvent(new CustomEvent("walletSwitch", { detail: { address: "gleam-addr" } }));
+      sendSiteMode(true);
+      relay!("permaweb-addr-2");
+      window.dispatchEvent(new CustomEvent("walletSwitch", { detail: { address: "gleam-addr-2" } }));
+      expect(onAddress.mock.calls).toEqual([["permaweb-addr"], ["gleam-addr-2"]]);
+
+      permawebSlot().events.off("activeAddress", onAddress);
+      expect(off).toHaveBeenCalledWith("activeAddress", relay);
     });
   });
 
