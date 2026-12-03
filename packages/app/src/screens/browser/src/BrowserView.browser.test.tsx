@@ -144,6 +144,7 @@ describe("BrowserView start screen", () => {
       "ao.arweave.net",
       "bazar.arweave.net",
       "iwashere.ar.io",
+      "paralithmarkets.com",
       "www.permatell.xyz",
     ]);
     const saved = screen.getByRole("region", { name: "Saved" });

@@ -12,6 +12,7 @@ export const BUILT_IN_SITES: readonly string[] = [
   "https://ao.arweave.net/",
   "https://www.permatell.xyz/",
   "https://iwashere.ar.io/",
+  "https://paralithmarkets.com/",
 ].sort((a, b) => sortName(a).localeCompare(sortName(b)));
 
 export interface SiteHost {
