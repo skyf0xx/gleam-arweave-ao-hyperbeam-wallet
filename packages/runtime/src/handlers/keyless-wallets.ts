@@ -25,7 +25,7 @@ const HARDWARE_METHOD_NAME: Record<HardwareWalletMethod, string> = {
   keystone: "Keystone",
   ledger: "Ledger",
 };
-const AIRGAP_WALLET_NAME = "Air-gapped wallet";
+const AIRGAP_WALLET_NAME = "Air-gapped phone";
 
 /**
  * Adds a wallet whose key lives on a Keystone or Ledger. Only the public

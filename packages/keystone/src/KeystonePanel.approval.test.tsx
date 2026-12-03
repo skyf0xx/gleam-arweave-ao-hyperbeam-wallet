@@ -193,8 +193,8 @@ describe("KeystonePanel for an air-gapped wallet", () => {
   });
 
   it.each([
-    ["wrong-type", "This isn't a signature QR code. Approve the request on your air-gapped wallet, then scan the QR code it displays."],
-    ["invalid", "Gleam couldn't read the QR code. Hold your air-gapped wallet steady and try again."],
+    ["wrong-type", "This isn't a signature QR code. Approve the request on your air-gapped phone, then scan the QR code it displays."],
+    ["invalid", "Gleam couldn't read the QR code. Hold your air-gapped phone steady and try again."],
   ] as const)("explains a %s scan error in its own words", async (error, text) => {
     await renderPanel({ wallet: await airgapWallet() });
     fireEvent.click(screen.getByRole("button", { name: "I've signed on my phone" }));
@@ -207,7 +207,7 @@ describe("KeystonePanel for an air-gapped wallet", () => {
     fireEvent.click(screen.getByRole("button", { name: "I've signed on my phone" }));
     act(() => lastScanner!.onComplete(signatureUr(9, IDS[1])));
     expect(screen.getByRole("alert").textContent).toBe(
-      "This signature belongs to a different request. Scan the current request with your air-gapped wallet and try again.",
+      "This signature belongs to a different request. Scan the current request with your air-gapped phone and try again.",
     );
   });
 });

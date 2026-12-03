@@ -400,7 +400,7 @@ describe("ApprovalRoot: a device request the surface can't reach", () => {
 
     render(<ApprovalRoot armDelayMs={0} requestId="req-1" runtime={fakeRuntime({ send: send as never })} />, noPanels);
 
-    expect(await screen.findByText("You can't connect an air-gapped wallet from this window.")).toBeTruthy();
+    expect(await screen.findByText("You can't connect an air-gapped phone from this window.")).toBeTruthy();
   });
 });
 

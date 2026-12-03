@@ -491,7 +491,7 @@ describe("OnboardingView: a device the app connects itself", () => {
     );
     openHardwareChoice();
     fireEvent.click(screen.getByRole("button", { name: "Air-gapped phone" }));
-    expect(screen.getByText("Add air-gapped wallet")).toBeTruthy();
+    expect(screen.getByText("Add air-gapped phone")).toBeTruthy();
     expect(screen.getByText("fake-connect")).toBeTruthy();
     expect(openConnectPage).not.toHaveBeenCalled();
   });

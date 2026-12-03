@@ -18,7 +18,7 @@ export function DeviceRow({ device, onConnect }: DeviceRowProps) {
       ? ["Ledger", t("onboarding.ledgerHint")]
       : device === "keystone"
         ? ["Keystone", t("onboarding.keystoneHint")]
-        : [t("onboarding.airgapPhone"), t("onboarding.airgapPhoneHint")];
+        : [t("common.airgapWallet"), t("onboarding.airgapPhoneHint")];
   return <OptionRow title={title} description={description} onClick={() => onConnect(device)} />;
 }
 
