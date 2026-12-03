@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { readSecurityPhrase, type RuntimePort, type WalletSummary } from "@gleam/core";
 import type { ConnectTarget } from "../../../app-platform/types";
 import {
@@ -13,6 +13,9 @@ import { Import } from "./Import";
 import { ImportPhrase } from "./ImportPhrase";
 import { AddWalletStart } from "./AddWalletStart";
 import { ExistingWallet } from "./ExistingWallet";
+import { ImportChoice } from "./ImportChoice";
+import { HardwareChoice } from "./HardwareChoice";
+import { hardwareChoices } from "../../../app-platform/hardware";
 import { RestoreBackup } from "./RestoreBackup";
 import { backupAccountName } from "../../backup/index.tsx";
 import { ConnectDevice } from "./ConnectDevice";
@@ -25,7 +28,7 @@ import { FoundingRevealScreen } from "./FoundingReveal";
 import { SecurityPhraseStep } from "./SecurityPhraseStep";
 import { t as translate, useT } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
-import { PasskeyError, passkeysAvailable, readAnyPasskeyPrf } from "../../../passkey/webauthn";
+import { useBackupRestore } from "./useBackupRestore";
 import { useAirgapMode } from "../../airgap/index.tsx";
 
 /**
@@ -40,6 +43,8 @@ import { useAirgapMode } from "../../airgap/index.tsx";
 type Step =
   | { kind: "welcome" }
   | { kind: "existing" }
+  | { kind: "choose-import" }
+  | { kind: "choose-hardware" }
   // `passkeys` are the ones the backup lists that this device can prompt for.
   | { kind: "restore"; account: string; passkeys: { credentialId: string; prfSalt: string }[] }
   | { kind: "create-password" }
@@ -86,13 +91,11 @@ export interface OnboardingViewProps {
   requestDownloadPermission?: RequestDownloadsPermission;
 }
 
-/** Set while a restore is between finding the backup and finishing it. */
-const RESTORE_PENDING_KEY = "session:onboardingRestorePending";
 
 
 export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultHasPassword = true, onCancel, claim: claimPhase, onConnectKeystone, onConnectLedger, requestDownloadPermission }: OnboardingViewProps) {
   const t = useT();
-  const { hardwareWallets, downloads, capabilities, ephemeralState } = usePlatform();
+  const { hardwareWallets, downloads, capabilities } = usePlatform();
   const [step, setStep] = useState<Step>({ kind: "welcome" });
   const connectDevice = (device: ConnectTarget) => {
     if (hardwareWallets.connectViews[device]) setStep({ kind: "connect-device", device });
@@ -100,16 +103,21 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
   };
   const connectKeystone = onConnectKeystone ?? (() => connectDevice("keystone"));
   const connectLedger = onConnectLedger ?? (() => connectDevice("ledger"));
-  const connectAirgap = () => connectDevice("airgap");
+  const connect = (device: ConnectTarget) => {
+    if (device === "keystone") connectKeystone();
+    else if (device === "ledger") connectLedger();
+    else connectDevice(device);
+  };
   const requestPermission = requestDownloadPermission ?? downloads.requestPermission;
   const addingWallet = mode === "add-wallet";
+  // The list of ways in: the add-wallet start, or first run's "I already have a wallet".
+  const start: Step = { kind: addingWallet ? "welcome" : "existing" };
   // Airgap mode hides every step that needs the network or a device that can't sign here.
   // Until the setting loads it counts as on, so nothing that fetches is offered.
   const airgapped = useAirgapMode(runtime, capabilities.airgapMode) !== false;
   const claim = airgapped ? undefined : claimPhase;
   const askVaultPassword = addingWallet && vaultHasPassword;
   const [submitting, setSubmitting] = useState(false);
-  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [serverError, setServerError] = useState<string>();
   const [backup, setBackup] = useState<{ downloading: boolean; savedAs: string | null; error: string | null }>({
     downloading: false,
@@ -119,82 +127,13 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
 
   // A first run can restore from wherever this shell keeps a vault backup.
   const restoreAccount = !addingWallet && capabilities.cloudBackup ? backupAccountName(capabilities.cloudBackup) : null;
-
-  // The Google sign-in window closes the action popup. The background
-  // carries on, so a popup reopened mid-restore picks it up where it was.
-  const [resuming, setResuming] = useState(restoreAccount !== null);
-
-  const findBackup = async (account: string) => {
-    setSubmitting(true);
-    setServerError(undefined);
-    await ephemeralState.set(RESTORE_PENDING_KEY, true).catch(() => {});
-    try {
-      const { found, passkeys } = await runtime.send<void, { found: boolean; passkeys?: { credentialId: string; prfSalt: string }[] }>({
-        type: "findBackup",
-        payload: undefined,
-      });
-      if (found) {
-        setStep({ kind: "restore", account, passkeys: capabilities.passkey && passkeysAvailable() ? (passkeys ?? []) : [] });
-        return;
-      }
-      setServerError(t("errors.backupFileMissing"));
-    } catch (error) {
-      setServerError(errorText(error));
-    } finally {
-      setSubmitting(false);
-    }
-    await ephemeralState.remove(RESTORE_PENDING_KEY).catch(() => {});
-  };
-
-  useEffect(() => {
-    if (restoreAccount === null) return;
-    let cancelled = false;
-    void ephemeralState
-      .get(RESTORE_PENDING_KEY)
-      .catch(() => undefined)
-      .then((pending) => {
-        if (cancelled) return;
-        setResuming(false);
-        if (pending !== true) return;
-        setStep({ kind: "existing" });
-        void findBackup(restoreAccount);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // Once, on mount: a later render must not restart a restore the user backed out of.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const leaveRestore = () => {
-    void ephemeralState.remove(RESTORE_PENDING_KEY).catch(() => {});
-    setServerError(undefined);
-    setStep({ kind: "existing" });
-  };
-
-  const restoreWith = async (open: () => Promise<{ password: string } | { credentialId: string; prfOutput: string }>) => {
-    setSubmitting(true);
-    setServerError(undefined);
-    try {
-      const payload = await open();
-      setPasskeyBusy(false);
-      await runtime.send<typeof payload, { unlockedWalletIds: string[] }>({ type: "restoreBackup", payload });
-      await ephemeralState.remove(RESTORE_PENDING_KEY).catch(() => {});
-      onComplete();
-    } catch (error) {
-      setServerError(error instanceof PasskeyError ? error.message : errorText(error));
-    } finally {
-      setPasskeyBusy(false);
-      setSubmitting(false);
-    }
-  };
-
-  const handleRestore = (password: string) => restoreWith(async () => ({ password }));
-  const handleRestorePasskey = (passkeys: { credentialId: string; prfSalt: string }[]) =>
-    restoreWith(() => {
-      setPasskeyBusy(true);
-      return readAnyPasskeyPrf(passkeys);
-    });
+  const restore = useBackupRestore({
+    runtime,
+    account: restoreAccount,
+    onFound: (passkeys) => setStep({ kind: "restore", account: restoreAccount!, passkeys }),
+    onResume: () => setStep({ kind: "existing" }),
+    onComplete,
+  });
 
   const proceed = (wallet: WalletSummary) => {
     if (claim) setStep({ kind: "claim", wallet });
@@ -284,7 +223,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
   };
 
   // Blank for the moment it takes to read, rather than flashing Welcome before the restore step.
-  if (resuming) return null;
+  if (restore.resuming) return null;
 
   switch (step.kind) {
     case "welcome":
@@ -293,11 +232,9 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
           <AddWalletStart
             onBack={() => onCancel?.()}
             onCreate={() => setStep({ kind: "create-password" })}
-            onImport={() => setStep({ kind: "import" })}
-            onImportPhrase={() => setStep({ kind: "import-phrase" })}
-            onConnectKeystone={connectKeystone}
-            onConnectLedger={connectLedger}
-            onConnectAirgap={connectAirgap}
+            onChooseImport={() => setStep({ kind: "choose-import" })}
+            onChooseHardware={() => setStep({ kind: "choose-hardware" })}
+            onConnect={connect}
             onWatch={() => setStep({ kind: "watch" })}
             airgapped={airgapped}
           />
@@ -314,36 +251,49 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       return (
         <ExistingWallet
           onBack={() => setStep({ kind: "welcome" })}
-          onImport={() => setStep({ kind: "import" })}
-          onImportPhrase={() => setStep({ kind: "import-phrase" })}
-          onConnectKeystone={connectKeystone}
-          onConnectLedger={connectLedger}
-          onConnectAirgap={connectAirgap}
+          onChooseImport={() => setStep({ kind: "choose-import" })}
+          onChooseHardware={() => setStep({ kind: "choose-hardware" })}
+          onConnect={connect}
           onWatch={() => setStep({ kind: "watch" })}
           airgapped={airgapped}
           restore={
             restoreAccount && !airgapped
               ? {
                   account: restoreAccount,
-                  onRestore: () => void findBackup(restoreAccount),
-                  busy: submitting,
-                  error: serverError,
+                  onRestore: restore.find,
+                  busy: restore.busy,
+                  error: restore.error,
                 }
               : undefined
           }
         />
       );
 
+    case "choose-import":
+      return (
+        <ImportChoice
+          onBack={() => setStep(start)}
+          onImportPhrase={() => setStep({ kind: "import-phrase" })}
+          onImport={() => setStep({ kind: "import" })}
+        />
+      );
+
+    case "choose-hardware":
+      return <HardwareChoice onBack={() => setStep(start)} onConnect={connect} />;
+
     case "restore":
       return (
         <RestoreBackup
           account={step.account}
-          onBack={leaveRestore}
-          onSubmit={(password) => void handleRestore(password)}
-          onUsePasskey={step.passkeys.length > 0 ? () => void handleRestorePasskey(step.passkeys) : undefined}
-          passkeyBusy={passkeyBusy}
-          submitting={submitting}
-          serverError={serverError}
+          onBack={() => {
+            restore.leave();
+            setStep({ kind: "existing" });
+          }}
+          onSubmit={restore.withPassword}
+          onUsePasskey={step.passkeys.length > 0 ? () => restore.withPasskey(step.passkeys) : undefined}
+          passkeyBusy={restore.passkeyBusy}
+          submitting={restore.busy}
+          serverError={restore.error}
         />
       );
 
@@ -351,7 +301,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       return (
         <WatchAddress
           runtime={runtime}
-          onBack={() => setStep({ kind: addingWallet ? "welcome" : "existing" })}
+          onBack={() => setStep(start)}
           // A watch wallet can't sign, so it skips the Points claim, which needs a signature.
           onAdded={onComplete}
         />
@@ -399,9 +349,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
     case "import":
       return (
         <Import
-          // Add-wallet mode lists the keyfile option on its first screen;
-          // first run reaches it through "I already have a wallet".
-          onBack={() => setStep({ kind: addingWallet ? "welcome" : "existing" })}
+          onBack={() => setStep({ kind: "choose-import" })}
           onValidJWK={(jwk) => setStep({ kind: "import-password", jwk, from: "import" })}
         />
       );
@@ -409,7 +357,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
     case "import-phrase":
       return (
         <ImportPhrase
-          onBack={() => setStep({ kind: addingWallet ? "welcome" : "existing" })}
+          onBack={() => setStep({ kind: "choose-import" })}
           onValidJWK={(jwk) => setStep({ kind: "import-password", jwk, from: "import-phrase" })}
         />
       );
@@ -419,9 +367,8 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
         <ConnectDevice
           device={step.device}
           runtime={runtime}
-          // Both ways in list the devices: the add-wallet start, or first
-          // run's "I already have a wallet".
-          onBack={() => setStep({ kind: addingWallet ? "welcome" : "existing" })}
+          // A shell with one device lists it on the start screen, not its own.
+          onBack={() => setStep(hardwareChoices(capabilities).length > 1 ? { kind: "choose-hardware" } : start)}
           onConnected={onComplete}
         />
       );

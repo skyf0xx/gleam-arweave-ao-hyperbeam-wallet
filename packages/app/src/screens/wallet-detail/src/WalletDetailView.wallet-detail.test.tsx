@@ -72,12 +72,12 @@ describe("WalletDetailView", () => {
       <WalletDetailView runtime={fakeRuntime({ send })} wallet={airgap} onBack={vi.fn()} onRenamed={vi.fn()} onRemoved={onRemoved} />,
     );
 
-    expect(await screen.findByText("Air-gapped wallet · Signs with QR code")).toBeTruthy();
+    expect(await screen.findByText("Air-gapped phone · Signs with QR code")).toBeTruthy();
     expect(screen.queryByText(/Keystone/)).toBeNull();
     expect(screen.queryByText("Back up keyfile")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove air-gapped wallet" }));
-    expect(await screen.findByText("This browser will stop showing Starlight. Your key stays on your air-gapped wallet.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove air-gapped phone" }));
+    expect(await screen.findByText("This browser will stop showing Starlight. Your key stays on your air-gapped phone.")).toBeTruthy();
     expect(screen.getByText("You can pair it again any time by scanning its pairing code.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove wallet" }));
 

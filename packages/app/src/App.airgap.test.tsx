@@ -112,7 +112,7 @@ describe("Airgap mode", () => {
     await act(async () => {
       fireEvent.click(await screen.findByRole("button", { name: "Add wallet" }));
     });
-    expect(await screen.findByRole("heading", { name: "Add a wallet" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Import a wallet" })).toBeTruthy();
     expect(screen.queryByText("Watch an address")).toBeNull();
   });
 

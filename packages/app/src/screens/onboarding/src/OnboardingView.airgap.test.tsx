@@ -28,7 +28,7 @@ function runtimeFor(airgap: boolean) {
 // The phone shell: Keystone over the camera and a cloud account to restore from.
 const phone = () => fakeAppPlatform({ capabilities: { airgapMode: true, cloudBackup: "google", hardwareWallets: { ledger: false, keystone: true } } });
 
-const NETWORK_OPTIONS = ["Restore from Google", "Watch an address", "Keystone", "Air-gapped wallet"];
+const NETWORK_OPTIONS = ["Restore from Google", "Watch an address", "Hardware wallet"];
 
 describe("OnboardingView in Airgap mode", () => {
   it.each([
@@ -37,8 +37,7 @@ describe("OnboardingView in Airgap mode", () => {
   ] as const)("offers only the ways in that work offline when %s", async (_name, mode, open) => {
     render(<OnboardingView runtime={runtimeFor(true).runtime} onComplete={vi.fn()} mode={mode} />, phone());
     if (open) fireEvent.click(await screen.findByRole("button", { name: open }));
-    expect(await screen.findByText("Recovery phrase")).toBeTruthy();
-    expect(screen.getByText("Keyfile")).toBeTruthy();
+    expect(await screen.findByText("Import a wallet")).toBeTruthy();
     for (const option of NETWORK_OPTIONS) expect(screen.queryByText(option)).toBeNull();
   });
 

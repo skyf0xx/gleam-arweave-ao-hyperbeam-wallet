@@ -64,7 +64,7 @@ describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
     const send = vi.fn().mockResolvedValue({ ...STATE, wallets });
     render(<WalletSwitcherView runtime={fakeRuntime({ send })} onSwitched={vi.fn()} onBack={vi.fn()} onAddWallet={vi.fn()} onManage={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText("Trading").closest("button")?.textContent).toContain("Air-gapped wallet"));
+    await waitFor(() => expect(screen.getByText("Trading").closest("button")?.textContent).toContain("Air-gapped phone"));
     await waitFor(() => expect(screen.getByText("Wallet One").closest("button")?.textContent).toContain("Keystone"));
     expect(screen.getByText("Trading").closest("button")?.textContent).not.toContain("Keystone");
   });

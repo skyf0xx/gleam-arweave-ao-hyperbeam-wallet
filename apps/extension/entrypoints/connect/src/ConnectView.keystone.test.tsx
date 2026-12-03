@@ -43,10 +43,10 @@ describe("ConnectView for an air-gapped wallet", () => {
   it("titles the page, adds the wallet and says the tab can close", async () => {
     const send = vi.fn().mockResolvedValue({ id: "w1" });
     render(<ConnectView runtime={{ send, onMessage: vi.fn(() => () => {}) }} Scanner={FakeScanner} onClose={vi.fn()} airgap />);
-    expect(screen.getByRole("heading", { name: "Add air-gapped wallet" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Add air-gapped phone" })).toBeTruthy();
     fireEvent.click(screen.getByText("fake-scan"));
     fireEvent.click(await screen.findByRole("button", { name: "Add wallet" }, WAIT));
-    await screen.findByText("Air-gapped wallet connected. You can close this tab.", {}, WAIT);
+    await screen.findByText("Air-gapped phone connected. You can close this tab.", {}, WAIT);
   });
 
   it("shows the background's locked message as it is, without the Keystone's Connect button", async () => {

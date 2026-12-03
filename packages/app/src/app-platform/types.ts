@@ -12,7 +12,7 @@ export type HardwareWalletCapabilities = Record<HardwareWalletMethod, boolean>;
 export interface AppCapabilities {
   passkey: boolean;
   biometrics: boolean;
-  /** Which hardware wallets the shell can reach. Use `hasHardwareWallet` for "any". */
+  /** Which hardware wallets the shell can reach. `hardwareChoices` lists what they offer. */
   hardwareWallets: HardwareWalletCapabilities;
   dappBrowser: boolean;
   /** The camera can read a QR code into a field. */

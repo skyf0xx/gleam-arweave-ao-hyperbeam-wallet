@@ -47,7 +47,7 @@ describe("OnboardingView: restore from a backup", () => {
     await openExisting(runtime);
     fireEvent.click(screen.getByText("Restore from Google"));
     expect(await screen.findByText("No backup found in this account.")).toBeTruthy();
-    expect(screen.getByText("Recovery phrase")).toBeTruthy();
+    expect(screen.getByText("Import a wallet")).toBeTruthy();
   });
 
   it("shows a wrong password on the field and finishes nothing", async () => {

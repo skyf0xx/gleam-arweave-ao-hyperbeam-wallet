@@ -151,8 +151,8 @@ describe("WalletLifecycleHandler: addHardwareWallet", () => {
     const second = await addAirgapWallet(3);
     const keystone = await addKeystone(4);
 
-    expect(first.name).toBe("Air-gapped wallet 1");
-    expect(second.name).toBe("Air-gapped wallet 2");
+    expect(first.name).toBe("Air-gapped phone 1");
+    expect(second.name).toBe("Air-gapped phone 2");
     expect(keystone.name).toBe("Keystone 2");
   });
 

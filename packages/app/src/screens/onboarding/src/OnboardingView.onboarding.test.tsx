@@ -21,6 +21,7 @@ const GOOD_PASSWORD = "correct horse battery staple";
 
 function openKeyfileImport() {
   fireEvent.click(screen.getByRole("button", { name: "I already have a wallet" }));
+  fireEvent.click(screen.getByRole("button", { name: "Import a wallet" }));
   fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
 }
 
@@ -268,7 +269,7 @@ describe("OnboardingView: add-wallet mode", () => {
       <OnboardingView runtime={fakeRuntime()} mode="add-wallet" onComplete={vi.fn()} onCancel={onCancel} />,
     );
 
-    expect(screen.getByText("Add a wallet")).toBeTruthy();
+    expect(screen.getByText("Add wallet")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onCancel).toHaveBeenCalledOnce();
   });
@@ -326,6 +327,7 @@ describe("OnboardingView: add-wallet mode", () => {
       <OnboardingView runtime={fakeRuntime({ send })} mode="add-wallet" onComplete={onComplete} />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Import a wallet" }));
     fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText(/kty/), {
       target: { value: JSON.stringify(VALID_JWK) },
@@ -354,6 +356,7 @@ describe("OnboardingView: add-wallet mode", () => {
       <OnboardingView runtime={fakeRuntime({ send })} mode="add-wallet" vaultHasPassword={false} onComplete={onComplete} />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Import a wallet" }));
     fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText(/kty/), {
       target: { value: JSON.stringify(VALID_JWK) },
@@ -388,27 +391,32 @@ describe("OnboardingView: start screens", () => {
     ]);
   });
 
-  it("returns from the existing-wallet screen to Welcome, and from import to the existing-wallet screen", () => {
+  it("steps back from import through its own screen and the existing-wallet screen to Welcome", () => {
     render(<OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} />);
 
     openKeyfileImport();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "Recovery phrase" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByText("Use an existing wallet")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("button", { name: "I already have a wallet" })).toBeTruthy();
   });
 
-  it("returns from import straight to the add-wallet list in add-wallet mode", () => {
+  it("steps back from import through its own screen to the add-wallet list in add-wallet mode", () => {
     render(<OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} mode="add-wallet" />);
 
+    fireEvent.click(screen.getByRole("button", { name: "Import a wallet" }));
     fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByText("Add a wallet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText("Add wallet")).toBeTruthy();
   });
 });
 
-function openHardwareStart(mode: "first-run" | "add-wallet") {
+function openHardwareChoice(mode: "first-run" | "add-wallet" = "add-wallet") {
   if (mode === "first-run") fireEvent.click(screen.getByRole("button", { name: "I already have a wallet" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hardware wallet" }));
 }
 
 describe("OnboardingView: Connect Keystone", () => {
@@ -417,7 +425,7 @@ describe("OnboardingView: Connect Keystone", () => {
     render(
       <OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} mode={mode} onConnectKeystone={onConnectKeystone} />,
     );
-    openHardwareStart(mode);
+    openHardwareChoice(mode);
     fireEvent.click(screen.getByRole("button", { name: "Keystone" }));
     expect(onConnectKeystone).toHaveBeenCalledOnce();
   });
@@ -437,7 +445,7 @@ describe("OnboardingView: a device the app connects itself", () => {
     (mode) => {
       const openConnectPage = vi.fn();
       render(<OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} mode={mode} />, platform(openConnectPage));
-      openHardwareStart(mode);
+      openHardwareChoice(mode);
       fireEvent.click(screen.getByRole("button", { name: "Keystone" }));
       expect(screen.getByText("Connect Keystone")).toBeTruthy();
       expect(screen.getByText("fake-connect")).toBeTruthy();
@@ -451,6 +459,7 @@ describe("OnboardingView: a device the app connects itself", () => {
   it("completes onboarding once the device's wallet is added", () => {
     const onComplete = vi.fn();
     render(<OnboardingView runtime={fakeRuntime()} onComplete={onComplete} mode="add-wallet" />, platform());
+    openHardwareChoice();
     fireEvent.click(screen.getByRole("button", { name: "Keystone" }));
     connectedWith!.onConnected({ id: "w1" } as WalletSummary);
     expect(onComplete).toHaveBeenCalledOnce();
@@ -459,14 +468,16 @@ describe("OnboardingView: a device the app connects itself", () => {
   it("opens the connect page for a device without a view", () => {
     const openConnectPage = vi.fn();
     render(<OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} mode="add-wallet" />, platform(openConnectPage));
+    openHardwareChoice();
     fireEvent.click(screen.getByRole("button", { name: "Ledger" }));
     expect(openConnectPage).toHaveBeenCalledWith("ledger");
   });
 
-  it("opens the connect page for an air-gapped wallet where the shell has no view for it", () => {
+  it("opens the connect page for an air-gapped phone where the shell has no view for it", () => {
     const openConnectPage = vi.fn();
     render(<OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} mode="add-wallet" />, platform(openConnectPage));
-    fireEvent.click(screen.getByRole("button", { name: "Air-gapped wallet" }));
+    openHardwareChoice();
+    fireEvent.click(screen.getByRole("button", { name: "Air-gapped phone" }));
     expect(openConnectPage).toHaveBeenCalledWith("airgap");
   });
 
@@ -478,10 +489,31 @@ describe("OnboardingView: a device the app connects itself", () => {
         hardwareWallets: { openConnectPage, connectViews: { keystone: FakeConnectView, airgap: FakeConnectView }, signPanels: null },
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Air-gapped wallet" }));
-    expect(screen.getByText("Add air-gapped wallet")).toBeTruthy();
+    openHardwareChoice();
+    fireEvent.click(screen.getByRole("button", { name: "Air-gapped phone" }));
+    expect(screen.getByText("Add air-gapped phone")).toBeTruthy();
     expect(screen.getByText("fake-connect")).toBeTruthy();
     expect(openConnectPage).not.toHaveBeenCalled();
+  });
+});
+
+describe("OnboardingView: a shell with one device", () => {
+  it.each(["first-run", "add-wallet"] as const)("offers it on the %s start and returns there from its connect view", (mode) => {
+    function LedgerView() {
+      return <p>fake-ledger</p>;
+    }
+    render(
+      <OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} mode={mode} />,
+      fakeAppPlatform({
+        capabilities: { hardwareWallets: { ledger: true, keystone: false } },
+        hardwareWallets: { openConnectPage: vi.fn(), connectViews: { ledger: LedgerView }, signPanels: null },
+      }),
+    );
+    if (mode === "first-run") fireEvent.click(screen.getByRole("button", { name: "I already have a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ledger" }));
+    expect(screen.getByText("fake-ledger")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "Watch an address" })).toBeTruthy();
   });
 });
 
@@ -491,7 +523,7 @@ describe("OnboardingView: Connect Ledger", () => {
     render(
       <OnboardingView runtime={fakeRuntime()} onComplete={vi.fn()} mode={mode} onConnectLedger={onConnectLedger} />,
     );
-    openHardwareStart(mode);
+    openHardwareChoice(mode);
     fireEvent.click(screen.getByRole("button", { name: "Ledger" }));
     expect(onConnectLedger).toHaveBeenCalledOnce();
   });
