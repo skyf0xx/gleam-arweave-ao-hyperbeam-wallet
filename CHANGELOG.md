@@ -3,6 +3,28 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.2.0 (2026-12-04)
+
+### Added
+
+- "Use Gleam here" now covers the whole site, so a dApp's game, trading and other pages use Gleam too.
+- The first time a site's wallet button connects Gleam after you switch it, a small window says so. You can disconnect from there.
+- Paralith Markets is in the dApp browser's list.
+
+### Changed
+
+- Importing a key and adding a hardware wallet each open on their own screen.
+- Gleam calls an air-gapped wallet an air-gapped phone.
+- Sites show their name without a leading "www.".
+
+### Fixed
+
+- On a site you switched to Gleam, a PermawebOS button now connects Gleam too.
+- Home shows each token's change over the chart's time range.
+- An AO token send shows as done only once the token confirms it.
+- When Gleam locks, every screen shows the lock screen.
+- A wallet a backup sync adds can sign after you unlock again.
+
 ## v2.1.0 (2026-12-02)
 
 ### Added
