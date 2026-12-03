@@ -6,9 +6,11 @@ import type {
   ActivityPage,
   DisplaySettings,
   PortfolioHistory,
+  PortfolioHistoryRange,
   RuntimePort,
   TokenBalance,
   TokenPrice,
+  TokenPriceHistory,
   WalletSummary,
   Winston,
 } from "@gleam/core";
@@ -203,13 +205,17 @@ describe("MainScreenView account avatar (main-screen-chart-wallet-core)", () => 
 });
 
 describe("MainScreenView display settings", () => {
-  function sendWithDisplay(settings: Partial<DisplaySettings>, prices: TokenPrice[] = []) {
+  function sendWithDisplay(settings: Partial<DisplaySettings>, prices: TokenPrice[] = [], arHistory: TokenPriceHistory["series"] = []) {
     const base = successfulSend();
     const display: DisplaySettings = { currency: "USD", header: "full", tokenLogos: true, tokenRows: "detailed", headline: "total", balancesHidden: false, ...settings };
     return vi.fn(async (message: { type: string; payload: unknown }) => {
       if (message.type === "getDisplaySettings") return display;
       if (message.type === "setDisplaySettings") return undefined;
       if (message.type === "getTokenPrices") return prices;
+      if (message.type === "getTokenPriceHistory") {
+        const { processId, range } = message.payload as { processId: string | null; range: PortfolioHistoryRange };
+        return { range, series: processId === null ? arHistory : [] };
+      }
       return base(message as never);
     }) as unknown as RuntimePort["send"] & ReturnType<typeof vi.fn>;
   }
@@ -281,14 +287,23 @@ describe("MainScreenView display settings", () => {
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
 
-  it("shows the unit price and 24h change on a token row, and hides the price with the balances", async () => {
-    const send = sendWithDisplay({}, [{ processId: null, price: 3, change24h: -0.024 }]);
+  it("shows the unit price and the chart range's change on a token row, and hides the price with the balances", async () => {
+    const arWeek = [
+      { timestamp: 1000, value: 2.4 },
+      { timestamp: 2000, value: 3 },
+    ];
+    const send = sendWithDisplay({}, [{ processId: null, price: 3, change24h: -0.024 }], arWeek);
     renderMainScreen({ runtime: fakeRuntime({ send }) });
 
-    await waitFor(() => expect(screen.getByText("-2.40%")).toBeTruthy());
+    // 7D, the default range: the row's change is AR's over the week, not the spot read's 24h move.
+    await waitFor(() => expect(screen.getByText("+25.00%")).toBeTruthy());
+    expect(screen.queryByText("-2.40%")).toBeNull();
     expect(screen.getByText(/@ \$3\.00/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Hide balances" }));
+    fireEvent.click(screen.getByRole("tab", { name: "24H" }));
+    await waitFor(() => expect(screen.getByText("-2.40%")).toBeTruthy());
+
+    fireEvent.click(await screen.findByRole("button", { name: "Hide balances" }));
     await waitFor(() => expect(screen.queryByText(/@ \$3\.00/)).toBeNull());
   });
 
@@ -986,8 +1001,7 @@ describe("MainScreenView default AR/AO token rows (DEFAULT-TOKEN-LIST-WALLET-COR
     }) as unknown as RuntimePort["send"];
     renderMainScreen({ runtime: fakeRuntime({ send }) });
 
-    await waitFor(() => expect(screen.getByText("+10.00%")).toBeTruthy());
-    expect(screen.getByText("$1,000.00")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("$1,000.00")).toBeTruthy());
     expect(screen.getByText(/@ \$2\.00/)).toBeTruthy();
     expect(screen.getByText("NOPE")).toBeTruthy();
     // AR and the priced token only: the unpriced row shows its amount and nothing else.
@@ -996,6 +1010,10 @@ describe("MainScreenView default AR/AO token rows (DEFAULT-TOKEN-LIST-WALLET-COR
     // The priced token's $1,000 joins the chart's total, so it matches the rows.
     const total = screen.getByRole("button", { name: "Hide balances" }).textContent;
     expect(total).toBe(new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(PORTFOLIO_HISTORY_7D.currentValue + 1000));
+    // The orderbook has only a 24h move, so the token shows it on 24H and no change on the default 7D.
+    expect(screen.queryByText("+10.00%")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "24H" }));
+    await waitFor(() => expect(screen.getByText("+10.00%")).toBeTruthy());
   });
 
   it("opens an AR send when the AR default row is clicked", async () => {
