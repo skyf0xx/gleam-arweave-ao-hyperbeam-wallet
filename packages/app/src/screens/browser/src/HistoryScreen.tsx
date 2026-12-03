@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { SettingsSectionTitle } from "@gleam/ui/src/primitives/setting-rows.tsx";
 import { useLocale, useT } from "../../../i18n";
 import { siteHost } from "./address";
+import { shownHost } from "../../../hostname";
 import { dayOf, groupHistory, matchHistory, trailText, type BrowserVisit, type HistoryRow } from "./history";
 import { SiteAvatar } from "./StartScreen";
 import { useVisitTime } from "./useVisitTime";
@@ -37,7 +38,7 @@ export function HistoryScreen({ history, onOpen }: { history: readonly BrowserVi
     if (row.kind === "page") {
       return <PageRow key={`${row.visit.at}:${row.visit.url}`} visit={row.visit} time={visitTime(row.visit.at)} onOpen={onOpen} />;
     }
-    const host = siteHost(row.origin)?.host ?? row.origin;
+    const host = shownHost(siteHost(row.origin)?.host ?? row.origin);
     const expanded = open.has(row.key);
     const newest = row.visits[0];
     return (
@@ -119,7 +120,7 @@ export function HistoryScreen({ history, onOpen }: { history: readonly BrowserVi
 }
 
 function PageRow({ visit, time, onOpen }: { visit: BrowserVisit; time: string; onOpen: (url: string) => void }) {
-  const host = siteHost(visit.url)?.host ?? visit.url;
+  const host = shownHost(siteHost(visit.url)?.host ?? visit.url);
   const trail = trailText(visit.url);
   return (
     <button

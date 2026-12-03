@@ -118,6 +118,7 @@ export function buildDefaultTokenRows(
   data: WalletBalances | undefined,
   prices: TokenPrice[] | undefined,
   currency: DisplayCurrency | undefined,
+  changeOf: (processId: string | null) => number | undefined,
 ): DefaultTokenRow[] {
   const aoBalance = data?.tokenBalances.find((token) => token.processId === DEFAULT_AO_TOKEN.processId);
   const aoAvailable = aoBalance !== undefined && aoBalance.available !== false;
@@ -135,7 +136,7 @@ export function buildDefaultTokenRows(
       amountNumber: data?.arBalance !== undefined ? arAmount : undefined,
       value: data?.arBalance !== undefined ? valueFor(prices, currency, null, arAmount) : undefined,
       unitPrice: data?.arBalance !== undefined ? unitPriceFor(prices, currency, null, DEFAULT_AR_TOKEN.ticker, arAmount) : undefined,
-      change: data?.arBalance !== undefined ? changeFor(prices, null) : undefined,
+      change: data?.arBalance !== undefined ? changeOf(null) : undefined,
       send: "ar",
     },
     {
@@ -152,7 +153,7 @@ export function buildDefaultTokenRows(
       amountNumber: aoAvailable ? aoAmount : undefined,
       value: aoAvailable ? valueFor(prices, currency, DEFAULT_AO_TOKEN.processId, aoAmount) : undefined,
       unitPrice: aoAvailable ? unitPriceFor(prices, currency, DEFAULT_AO_TOKEN.processId, DEFAULT_AO_TOKEN.ticker, aoAmount) : undefined,
-      change: aoAvailable ? changeFor(prices, DEFAULT_AO_TOKEN.processId) : undefined,
+      change: aoAvailable ? changeOf(DEFAULT_AO_TOKEN.processId) : undefined,
       send: aoAvailable ? (aoBalance ?? null) : null,
     },
   ];

@@ -26,6 +26,7 @@ import { HomeHeader } from "./HomeHeader";
 import { readPortfolioRange, readPortfolioScope, writePortfolioRange, writePortfolioScope } from "./portfolioPrefs";
 import { buildDefaultTokenRows, orderbookHoldingsValue, pricedTokenIds, restoredCache, unavailableBalanceLabel, waiting } from "./tokenRows";
 import { TokensPanel } from "./TokensPanel";
+import { useRangeChanges } from "./useRangeChanges";
 import { useTokenRowControls } from "./useTokenRowControls";
 
 /**
@@ -218,7 +219,8 @@ export function MainScreenView({
       ]),
   });
 
-  const defaultTokenRows = buildDefaultTokenRows(t, locale, balancesQuery.data, tokenPrices, currency);
+  const changeOf = useRangeChanges(runtime, selectedRange, currency, tokenPrices);
+  const defaultTokenRows = buildDefaultTokenRows(t, locale, balancesQuery.data, tokenPrices, currency, changeOf);
   const tokensCached = restoredCache(balancesQuery, openedAt) || restoredCache(tokenPricesQuery, openedAt);
   const collectiblesCached = restoredCache(collectiblesQuery, openedAt);
   const activityCached = restoredCache(activityQuery, openedAt);
@@ -460,6 +462,7 @@ export function MainScreenView({
                   balancesWaiting={waiting(balancesQuery)}
                   defaultTokenRows={defaultTokenRows}
                   tokenPrices={tokenPrices}
+                  changeOf={changeOf}
                   currency={currency}
                   masked={masked}
                   simpleRows={simpleRows}

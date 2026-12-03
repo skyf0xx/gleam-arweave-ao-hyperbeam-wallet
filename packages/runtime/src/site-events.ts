@@ -9,6 +9,7 @@ import {
 } from "@gleam/messaging/src/page-protocol.ts";
 import type { ApprovalHandler } from "./handlers/approval";
 import { webOrigin, type SiteWalletHandler } from "./handlers/site-wallet";
+import { sameSite } from "./same-site";
 import type { TabsPort } from "./platform";
 
 interface SiteEventsDeps {
@@ -79,11 +80,26 @@ export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: S
     );
   }
 
-  async function pushSiteWalletMode(origin: string, useGleam: boolean): Promise<void> {
-    const tabIds = await findTabsForOrigin(origin);
-    await Promise.all(
-      tabIds.map((tabId) => tabs.send(tabId, "siteWalletMode", { origin, useGleam }).catch(() => undefined)),
-    );
+  /**
+   * Tells every open tab on `origin`'s site which wallet it now uses. The
+   * choice covers the whole site but a grant only its origin, so each tab
+   * gets its own origin's answer, under its own origin for the content
+   * script's navigation check.
+   */
+  async function pushSiteWalletMode(origin: string): Promise<void> {
+    const sends: Array<Promise<unknown>> = [];
+    for (const tab of await tabs.webTabs()) {
+      const tabOrigin = webOrigin(tab.url);
+      if (typeof tab.id !== "number" || !tabOrigin || !sameSite(tabOrigin, origin)) continue;
+      const tabId = tab.id;
+      sends.push(
+        siteWallet
+          .mode(tabOrigin)
+          .then(({ useGleam }) => tabs.send(tabId, "siteWalletMode", { origin: tabOrigin, useGleam }))
+          .catch(() => undefined),
+      );
+    }
+    await Promise.all(sends);
   }
 
   /**
@@ -95,7 +111,7 @@ export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: S
   async function announceAccessEnded(origin: string): Promise<void> {
     await siteWallet.setUseGleam(origin, false);
     await emitProviderEventToOrigin(origin, PROVIDER_EVENT.DISCONNECT, {});
-    await pushSiteWalletMode(origin, false);
+    await pushSiteWalletMode(origin);
   }
 
   /**
@@ -106,7 +122,7 @@ export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: S
     const forgotten = await siteWallet.forgetGleamSites();
     for (const origin of revoked) void announceAccessEnded(origin);
     for (const origin of forgotten) {
-      if (!revoked.includes(origin)) void pushSiteWalletMode(origin, false);
+      if (!revoked.includes(origin)) void pushSiteWalletMode(origin);
     }
   }
 

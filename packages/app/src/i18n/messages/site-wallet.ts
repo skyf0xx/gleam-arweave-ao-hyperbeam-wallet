@@ -24,6 +24,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "Using your key",
     groupWallets: "See all your wallets",
     groupWalletsDetail: "Every address you've added",
+    noticeTitle: "Connected with Gleam",
+    noticeBody: "You chose Gleam for {site}, so its wallet buttons connect Gleam.",
+    noticeContinue: "Continue",
   },
   es: {
     thisSite: "Este sitio",
@@ -48,6 +51,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "Con tu clave",
     groupWallets: "Ver todas tus billeteras",
     groupWalletsDetail: "Cada dirección que agregaste",
+    noticeTitle: "Conectado con Gleam",
+    noticeBody: "Elegiste Gleam para {site}, así que sus botones de billetera conectan Gleam.",
+    noticeContinue: "Continuar",
   },
   id: {
     thisSite: "Situs ini",
@@ -72,6 +78,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "Dengan kunci Anda",
     groupWallets: "Melihat semua dompet Anda",
     groupWalletsDetail: "Semua alamat yang Anda tambahkan",
+    noticeTitle: "Terhubung dengan Gleam",
+    noticeBody: "Anda memilih Gleam untuk {site}, jadi tombol dompetnya menghubungkan Gleam.",
+    noticeContinue: "Lanjutkan",
   },
   "pt-BR": {
     thisSite: "Este site",
@@ -96,6 +105,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "Usando sua chave",
     groupWallets: "Ver todas as suas carteiras",
     groupWalletsDetail: "Todos os endereços que você adicionou",
+    noticeTitle: "Conectado com o Gleam",
+    noticeBody: "Você escolheu o Gleam para {site}, então os botões de carteira dele conectam o Gleam.",
+    noticeContinue: "Continuar",
   },
   vi: {
     thisSite: "Trang này",
@@ -120,6 +132,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "Bằng khóa của bạn",
     groupWallets: "Xem tất cả ví của bạn",
     groupWalletsDetail: "Mọi địa chỉ bạn đã thêm",
+    noticeTitle: "Đã kết nối với Gleam",
+    noticeBody: "Bạn đã chọn Gleam cho {site}, nên các nút ví của trang này sẽ kết nối Gleam.",
+    noticeContinue: "Tiếp tục",
   },
   tr: {
     thisSite: "Bu site",
@@ -144,6 +159,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "Anahtarınızı kullanarak",
     groupWallets: "Tüm cüzdanlarınızı görme",
     groupWalletsDetail: "Eklediğiniz tüm adresler",
+    noticeTitle: "Gleam ile bağlandı",
+    noticeBody: "{site} için Gleam'i seçtiniz, bu yüzden sitenin cüzdan düğmeleri Gleam'i bağlar.",
+    noticeContinue: "Devam et",
   },
   ru: {
     thisSite: "Этот сайт",
@@ -168,6 +186,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "Вашим ключом",
     groupWallets: "Видеть все ваши кошельки",
     groupWalletsDetail: "Все добавленные адреса",
+    noticeTitle: "Подключено через Gleam",
+    noticeBody: "Вы выбрали Gleam для {site}, поэтому кнопки кошелька на нём подключают Gleam.",
+    noticeContinue: "Продолжить",
   },
   ja: {
     thisSite: "このサイト",
@@ -192,6 +213,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "あなたの鍵を使用",
     groupWallets: "すべてのウォレットの参照",
     groupWalletsDetail: "追加したすべてのアドレス",
+    noticeTitle: "Gleam で接続しました",
+    noticeBody: "{site} に Gleam を選んだため、このサイトのウォレットボタンは Gleam に接続します。",
+    noticeContinue: "続ける",
   },
   ko: {
     thisSite: "이 사이트",
@@ -216,6 +240,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "내 키 사용",
     groupWallets: "모든 지갑 보기",
     groupWalletsDetail: "추가한 모든 주소",
+    noticeTitle: "Gleam으로 연결됨",
+    noticeBody: "{site}에 Gleam을 선택했으므로 이 사이트의 지갑 버튼은 Gleam에 연결됩니다.",
+    noticeContinue: "계속",
   },
   "zh-CN": {
     thisSite: "当前网站",
@@ -240,6 +267,9 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "使用你的密钥",
     groupWallets: "查看你的所有钱包",
     groupWalletsDetail: "你添加过的每一个地址",
+    noticeTitle: "已通过 Gleam 连接",
+    noticeBody: "你已为 {site} 选择 Gleam，因此该网站的钱包按钮会连接 Gleam。",
+    noticeContinue: "继续",
   },
   "zh-TW": {
     thisSite: "目前網站",
@@ -264,5 +294,8 @@ export const siteWallet = defineMessages({
     groupEncryptDetail: "使用你的金鑰",
     groupWallets: "檢視你的所有錢包",
     groupWalletsDetail: "你新增過的每一個地址",
+    noticeTitle: "已透過 Gleam 連線",
+    noticeBody: "你已為 {site} 選擇 Gleam，因此該網站的錢包按鈕會連線 Gleam。",
+    noticeContinue: "繼續",
   },
 });

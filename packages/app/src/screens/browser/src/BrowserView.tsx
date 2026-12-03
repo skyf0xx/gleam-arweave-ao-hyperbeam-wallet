@@ -6,6 +6,7 @@ import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
 import { usePlatform } from "../../../app-platform/context";
 import type { DappBrowserFrame } from "../../../app-platform/types";
 import { resolveInput, knownSite, BUILT_IN_SITES, pageTrail, siteHost } from "./address";
+import { shownHost } from "../../../hostname";
 import { useT } from "../../../i18n";
 import { useConnectedApps } from "../../connected-apps/src/useConnectedApps";
 import { StartScreen } from "./StartScreen";
@@ -342,7 +343,7 @@ export function BrowserView({ runtime, onBack, initialUrl, onOpenConnectedApp, s
         {failedUrl !== null && !showingStart && !historyOpen ? (
           <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-background px-8 text-center">
             <p className="text-body text-foreground">
-              {t("browser.loadFailed", { host: siteHost(failedUrl)?.host ?? t("browser.thisPage") })}
+              {t("browser.loadFailed", { host: shownHost(siteHost(failedUrl)?.host ?? t("browser.thisPage")) })}
             </p>
             <button
               type="button"

@@ -1,6 +1,7 @@
 import aoIcon from "../icons/ao.svg?url";
 import bazarIcon from "../icons/bazar.svg?url";
 import iwashereIcon from "../icons/iwashere.svg?url";
+import paralithIcon from "../icons/paralith.svg?url";
 import permatellIcon from "../icons/permatell.svg?url";
 
 /**
@@ -11,6 +12,7 @@ export const BUILT_IN_ICONS: Readonly<Record<string, string>> = {
   "https://ao.arweave.net/": aoIcon,
   "https://bazar.arweave.net/": bazarIcon,
   "https://iwashere.ar.io/": iwashereIcon,
+  "https://paralithmarkets.com/": paralithIcon,
   "https://www.permatell.xyz/": permatellIcon,
 };
 

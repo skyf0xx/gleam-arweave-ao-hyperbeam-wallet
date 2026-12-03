@@ -29,6 +29,19 @@ describe("GleamProvider over a ProviderTransport", () => {
     for (const value of Object.values(provider)) expect(value).not.toBe(fake.transport);
   });
 
+  it("tells the wallet whether a click led to connect", () => {
+    void provider.connect(["ACCESS_ADDRESS"]);
+    expect(fake.lastRequest().params).toMatchObject({ permissions: ["ACCESS_ADDRESS"], userGesture: false });
+
+    Object.defineProperty(navigator, "userActivation", { value: { isActive: true }, configurable: true });
+    try {
+      void provider.connect(["ACCESS_ADDRESS"]);
+      expect(fake.lastRequest().params).toMatchObject({ userGesture: true });
+    } finally {
+      delete (navigator as { userActivation?: unknown }).userActivation;
+    }
+  });
+
   it("sends each call through the transport and resolves with its result", async () => {
     const callPromise = provider.getActiveAddress();
     expect(fake.lastRequest()).toMatchObject({ method: "getActiveAddress", params: {} });

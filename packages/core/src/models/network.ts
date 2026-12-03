@@ -74,6 +74,7 @@ export const COMMUNITY_HYPERBEAM_PEER_URLS: readonly string[] = [
   "https://rng-hb.tylerw.ai",
   "https://hyperbeam.paralithmarkets.com",
   "https://hyperbeam.lldex.com:8443",
+  "https://freetunnel.mystical.computer",
 ];
 
 /**

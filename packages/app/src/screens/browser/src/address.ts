@@ -1,6 +1,7 @@
-/** The name a site sorts by: its host without a leading `www.`. */
+import { shownHost } from "../../../hostname";
+
 function sortName(url: string): string {
-  return new URL(url).host.replace(/^www\./, "");
+  return shownHost(new URL(url).host);
 }
 
 /**
@@ -12,6 +13,7 @@ export const BUILT_IN_SITES: readonly string[] = [
   "https://ao.arweave.net/",
   "https://www.permatell.xyz/",
   "https://iwashere.ar.io/",
+  "https://paralithmarkets.com/",
 ].sort((a, b) => sortName(a).localeCompare(sortName(b)));
 
 export interface SiteHost {

@@ -29,6 +29,7 @@ packages/app/src/screens/activity/src/useOtherWallets.ts A screen outside the ke
 packages/app/src/screens/contacts/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/contacts/src/ContactsView.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/main-screen/src/useTokenPrices.ts A screen outside the key, signing and approval paths.
+packages/app/src/screens/main-screen/src/useRangeChanges.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/main-screen/src/useUndockPull.ts A home screen gesture; touches no data.
 packages/app/src/screens/backup/index.tsx Route entry; mounts backup/src, which is listed.
 packages/app/src/screens/onboarding/index.tsx Route entry; mounts onboarding/src, which is listed.
@@ -38,7 +39,7 @@ packages/app/src/screens/points/src/usePoints.ts A screen outside the key, signi
 packages/app/src/screens/send/src/SendView.tsx The send form; transfer-review (listed) shows what is sent and the background checks it.
 packages/app/src/screens/send/src/TokenInfoPanel.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/send/src/TokenPriceChart.tsx A screen outside the key, signing and approval paths.
-packages/app/src/screens/send/src/useTokenPriceHistory.ts A screen outside the key, signing and approval paths.
+packages/app/src/token-price-history.ts Price chart reads: a bug shows a wrong number, it doesn't sign.
 packages/app/src/screens/send/src/useArTotalSupply.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/send/src/useLookalikeOf.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/send/src/useSendQuotes.ts A screen outside the key, signing and approval paths.
@@ -101,6 +102,7 @@ packages/core/src/pricing/timeout.ts Fiat prices: display only, never part of wh
 packages/core/src/pricing/token-sources.ts Fiat prices: display only, never part of what is signed.
 packages/core/src/recipients/index.ts A barrel: re-exports only.
 packages/runtime/src/handlers/browser-sites.ts User settings and lists: no keys, no signing, no page access.
+packages/runtime/src/handlers/connected-notice.ts Decides when the "connected with Gleam" notice shows, after a connect the grant already covered; it grants and revokes nothing.
 packages/runtime/src/handlers/contacts.ts User settings and lists: no keys, no signing, no page access.
 packages/runtime/src/handlers/review-prompt.ts User settings and lists: no keys, no signing, no page access.
 packages/runtime/src/handlers/terms.ts User settings and lists: no keys, no signing, no page access.
@@ -131,6 +133,7 @@ packages/ui/src/tokens/default-token-icons.ts Barrel, labels, fiat formatting an
 packages/ui/src/tokens/default-tokens.ts Barrel, labels, fiat formatting and token defaults; display only.
 apps/extension/src/adapters/runtime.ts Popup-to-background message transport; the dispatcher checks the caller tier and params, not this adapter.
 apps/extension/src/adapters/side-panel.ts Opens the side panel; takes no page input.
+apps/extension/src/adapters/site-notice.ts Opens the notice window on a URL the background builds; the window grants nothing.
 packages/app/src/app-platform/dapp-browser.ts Stub for hosts without a dApp browser; every call throws.
 packages/app/src/app.css Styles only.
 packages/runtime/src/dapp-error.ts Identity function that marks English-by-design error text for the lint.
@@ -144,6 +147,7 @@ packages/app/src/screens/browser/index.tsx A screen outside the key, signing and
 packages/app/src/screens/browser/icons/ao.svg A bundled image the start screen draws; no script.
 packages/app/src/screens/browser/icons/bazar.svg A bundled image the start screen draws; no script.
 packages/app/src/screens/browser/icons/iwashere.svg A bundled image the start screen draws; no script.
+packages/app/src/screens/browser/icons/paralith.svg A bundled image the start screen draws; no script.
 packages/app/src/screens/browser/icons/permatell.svg A bundled image the start screen draws; no script.
 packages/app/src/screens/browser/src/built-in-icons.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/browser/src/HistoryScreen.tsx A screen outside the key, signing and approval paths.
@@ -159,6 +163,7 @@ packages/app/src/screens/collectibles/src/CollectiblesGallery.tsx A screen outsi
 packages/app/src/screens/connected-apps/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/src/ConnectedAppsView.tsx Grant list and revoke buttons; revocation is the listed revokeGrant handler, which also rejects pending approvals.
 packages/app/src/screens/site-wallet/index.tsx A screen outside the key, signing and approval paths.
+packages/app/src/screens/site-wallet/src/ConnectedNotice.tsx The "connected with Gleam" notice; its Disconnect is the listed stopGleamOnSite path and it grants nothing.
 packages/app/src/screens/site-wallet/src/SiteWalletCard.tsx The site card and its buttons; connecting goes through the listed approval window.
 packages/app/src/screens/site-wallet/src/UseGleamOnSiteView.tsx The "Use Gleam here" view; the grant itself is the listed approval window.
 packages/app/src/screens/site-wallet/src/site-card.ts Connect-picker display and permission preselection; the grant itself is the listed approval window.

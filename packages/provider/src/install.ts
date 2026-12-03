@@ -1,9 +1,9 @@
-import { createOtherWalletDedup, PROVIDER_EVENT, PROVIDER_SURFACE_METHODS, type ProviderSurfaceMethod } from "@gleam/messaging/src/page-protocol.ts";
-import { GleamProvider, WALLET_NAME } from "./provider";
+import { createOtherWalletDedup, PROVIDER_SURFACE_METHODS } from "@gleam/messaging/src/page-protocol.ts";
+import { installPermawebSlot, isWalletLike, type WalletLike } from "./permaweb-slot";
+import { GleamProvider } from "./provider";
 import type { ProviderTransport } from "./transport";
 
-type WalletLike = Record<PropertyKey, unknown>;
-type WalletWindow = { arweaveWallet?: unknown; permawebConnect?: unknown };
+type WalletWindow = { arweaveWallet?: unknown };
 
 /**
  * How long a call to the other wallet waits to learn whether the site uses
@@ -21,10 +21,6 @@ const SITE_MODE_WAIT_MS = 5_000;
  */
 const OTHER_WALLET_SETTLE_MS = 150;
 const ROUTER_MARK = Symbol.for("gleam.arweaveWalletRouter");
-
-function isWalletLike(value: unknown): value is WalletLike {
-  return value !== null && (typeof value === "object" || typeof value === "function");
-}
 
 function isRouter(value: unknown): boolean {
   try {
@@ -52,93 +48,6 @@ function claimSlot(router: unknown, onAssign: (value: unknown) => void): boolean
   }
 }
 
-/**
- * What PermawebOS's dApp SDK checks before it treats `window.permawebConnect`
- * as a wallet (`walletVersion`, `events.on`/`off` and every one of these
- * as a function). Its connect button then calls only `connect`,
- * `disconnect` and the reads behind `getSnapshot`.
- */
-const PERMAWEB_CONNECT_METHODS = [
-  "connect",
-  "disconnect",
-  "getPermissions",
-  "getActiveAddress",
-  "getActivePublicKey",
-  "getAllAddresses",
-  "getWalletNames",
-  "getArweaveConfig",
-  "signMessage",
-  "verifyMessage",
-  "signature",
-  "privateHash",
-  "encrypt",
-  "decrypt",
-  "signDataItem",
-  "batchSignDataItem",
-  "sign",
-  "dispatch",
-] as const satisfies readonly (ProviderSurfaceMethod & keyof GleamProvider)[];
-
-type PermawebListener = (payload: unknown) => void;
-
-/**
- * The events the SDK's `subscribe` listens for on `permawebConnect.events`,
- * each fed from the window event Gleam already posts. Gleam has no
- * permissions-change event, so `permissions` never fires; the SDK reads
- * permissions again through `getPermissions`.
- */
-const PERMAWEB_EVENT_SOURCES: Record<string, ReadonlyArray<[string, (detail: unknown) => unknown]>> = {
-  connect: [[PROVIDER_EVENT.CONNECT, () => null]],
-  disconnect: [[PROVIDER_EVENT.DISCONNECT, () => null]],
-  activeAddress: [
-    [PROVIDER_EVENT.CONNECT, (detail) => (detail as { activeAddress?: unknown } | null)?.activeAddress],
-    [PROVIDER_EVENT.WALLET_SWITCH, (detail) => (detail as { address?: unknown } | null)?.address],
-  ],
-};
-
-type PermawebMethod = (typeof PERMAWEB_CONNECT_METHODS)[number];
-
-/**
- * A `window.permawebConnect` in PermawebOS's shape. Every call goes through
- * `callGleam`, which applies the site's wallet choice first.
- */
-function permawebConnectShim(
-  callGleam: (method: PermawebMethod, args: unknown[]) => Promise<unknown>,
-  walletVersion: string,
-): WalletLike {
-  const bridges = new Map<PermawebListener, Array<[string, EventListener]>>();
-  const events = {
-    on(name: unknown, listener: unknown): void {
-      if (typeof name !== "string" || typeof listener !== "function") return;
-      const sources = PERMAWEB_EVENT_SOURCES[name] ?? [];
-      const added = sources.map(([windowEvent, read]): [string, EventListener] => {
-        const bridge: EventListener = (event) => {
-          const payload = read((event as CustomEvent).detail);
-          if (name !== "activeAddress" || typeof payload === "string") (listener as PermawebListener)(payload);
-        };
-        window.addEventListener(windowEvent, bridge);
-        return [windowEvent, bridge];
-      });
-      bridges.set(listener as PermawebListener, [...(bridges.get(listener as PermawebListener) ?? []), ...added]);
-    },
-    off(name: unknown, listener: unknown): void {
-      if (typeof name !== "string" || typeof listener !== "function") return;
-      const sourceEvents = (PERMAWEB_EVENT_SOURCES[name] ?? []).map(([windowEvent]) => windowEvent);
-      const kept = (bridges.get(listener as PermawebListener) ?? []).filter(([windowEvent, bridge]) => {
-        if (!sourceEvents.includes(windowEvent)) return true;
-        window.removeEventListener(windowEvent, bridge);
-        return false;
-      });
-      bridges.set(listener as PermawebListener, kept);
-    },
-  };
-  const shim: WalletLike = { walletName: WALLET_NAME, walletVersion, events };
-  for (const method of PERMAWEB_CONNECT_METHODS) {
-    shim[method] = (...args: unknown[]) => callGleam(method, args);
-  }
-  return Object.freeze(shim);
-}
-
 export interface InstallProviderOptions {
   transport: ProviderTransport;
   /** The wallet's release version, which dApps compare against Wander's. */
@@ -155,8 +64,8 @@ export interface InstallProviderOptions {
 }
 
 /**
- * Installs Gleam in the page: `window.arweaveWallet`, `window.gleam` and,
- * when it is free, `window.permawebConnect`.
+ * Installs Gleam in the page: `window.arweaveWallet`, `window.gleam` and
+ * `window.permawebConnect`.
  *
  * 1. Owns the `window.arweaveWallet` slot but doesn't always answer
  *    through it. When another wallet extension (Wander, PermawebOS) is
@@ -169,7 +78,7 @@ export interface InstallProviderOptions {
  *    router captures a wallet that got there first, one that assigns the
  *    slot later, and one that redefines it and announces
  *    `arweaveWalletLoaded`. PermawebOS skips installing when the slot is
- *    taken, so it is also looked up at `window.permawebConnect`, and
+ *    taken, so it is also found behind `window.permawebConnect`, and
  *    Gleam announces it. Since another wallet may still be on its way, a
  *    call made before `OTHER_WALLET_SETTLE_MS` past DOMContentLoaded
  *    waits, and so does Gleam's own `arweaveWalletLoaded`.
@@ -177,12 +86,9 @@ export interface InstallProviderOptions {
  *    so a dApp can offer its own "Connect with Gleam" button (README.md
  *    § For dApp developers). It is announced at once with
  *    `gleamWalletLoaded`.
- * 3. Answers a dApp's PermawebOS button when PermawebOS isn't installed:
- *    an empty `window.permawebConnect` slot gets a shim that calls Gleam
- *    (`permawebConnectShim`). PermawebOS's injected script redefines the
- *    slot unconditionally and announces `permawebConnectLoaded`, so the
- *    shim is configurable and steps aside, like the router yielding to
- *    Wander.
+ * 3. Holds `window.permawebConnect` the same way (`installPermawebSlot`),
+ *    so a dApp's PermawebOS button reaches Gleam on a site the user
+ *    picked Gleam for, and PermawebOS, when installed, everywhere else.
  *
  * Returns a teardown that stops listening and reclaiming the slot, for
  * tests.
@@ -199,19 +105,17 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
   } catch {
     // Something made `window.gleam` non-configurable first; leave it alone.
   }
-  let permawebShim: WalletLike | null = null;
-  if (!("permawebConnect" in window)) {
-    // `callThroughShim` is defined below, and runs only once a call arrives.
-    const shim = permawebConnectShim((method, args) => callThroughShim(method, args), walletVersion);
-    try {
-      // Configurable, so PermawebOS's own `defineProperty` replaces it.
-      Object.defineProperty(window, "permawebConnect", { value: shim, configurable: true, enumerable: true, writable: false });
-      permawebShim = shim;
-    } catch {
-      // Taken between the check and the define; leave it to its owner.
-    }
-  }
-  const shimHoldsPermaweb = (): boolean => permawebShim !== null && walletWindow.permawebConnect === permawebShim;
+  // The callbacks run only once a call or event arrives, after everything
+  // below is defined.
+  const permaweb = installPermawebSlot({
+    gleam: gleamProvider,
+    walletVersion,
+    target: async () => {
+      if (!decided()) await whenDecided();
+      return permawebTarget();
+    },
+    likelyTarget: () => (decided() ? permawebTarget() : (permaweb?.permawebOS() ?? gleam)),
+  });
   let captured: WalletLike | null = null;
   // Null until the content script says whether this site holds a grant.
   let useGleam: boolean | null = null;
@@ -231,9 +135,7 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
     typeof prop === "string" && (PROVIDER_SURFACE_METHODS as readonly string[]).includes(prop);
 
   const other = (): WalletLike | null => {
-    if (captured) return captured;
-    const permaweb = walletWindow.permawebConnect;
-    return isWalletLike(permaweb) && !isRouter(permaweb) && permaweb !== permawebShim ? permaweb : null;
+    return captured ?? permaweb?.permawebOS() ?? null;
   };
 
   /** Whether a call made now reaches the wallet the site will keep using. */
@@ -247,7 +149,7 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
   };
 
   const nameOf = (wallet: WalletLike): string =>
-    wallet === walletWindow.permawebConnect ? "PermawebOS" : typeof wallet.walletName === "string" ? wallet.walletName : "";
+    wallet === permaweb?.permawebOS() ? "PermawebOS" : typeof wallet.walletName === "string" ? wallet.walletName : "";
 
   const report = (used: boolean): void => {
     const wallet = other();
@@ -293,15 +195,11 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
 
   const target = (): WalletLike => (useGleam === true ? gleam : (other() ?? gleam));
 
-  // The shim answers only for the wallet the site uses, the same choice the
-  // router makes: a site the user left on Wander gets no Gleam prompt from
-  // its PermawebOS button.
-  const callThroughShim = async (method: PermawebMethod, args: unknown[]): Promise<unknown> => {
-    if (!decided()) await whenDecided();
-    if (target() !== gleam) {
-      throw new Error("This site uses another wallet. Choose Gleam for it in the Gleam popup to connect with Gleam.");
-    }
-    return (gleamProvider[method] as (...rest: unknown[]) => unknown).apply(gleamProvider, args);
+  // The same choice the router makes, except that a site left on Wander gets
+  // no Gleam prompt from its PermawebOS button when PermawebOS is missing.
+  const permawebTarget = (): WalletLike | null => {
+    if (useGleam === true) return gleam;
+    return permaweb?.permawebOS() ?? (other() ? null : gleam);
   };
 
   const invoke = (prop: PropertyKey, args: unknown[]): unknown => {
@@ -429,21 +327,26 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
     if (other()) announced = other();
   };
   // PermawebOS skips a taken slot and announces `arweaveWalletLoaded` only
-  // while it holds the slot itself, so Gleam announces it instead.
+  // while it holds the slot itself, so Gleam announces it instead. This
+  // listener was added before any page script's, so they read Gleam's slot.
   const onPermawebLoaded = (): void => {
-    // Gleam's own announcement of the shim, not PermawebOS arriving.
-    if (shimHoldsPermaweb()) return;
+    // False for Gleam's own announcement of the slot.
+    if (!permaweb?.reclaim()) return;
     noteOther();
     if (settled) announce();
   };
   const settle = (): void => {
     settled = true;
+    // PermawebOS announces itself only once its first read returns, so a
+    // slot it defined is taken back here too, before the site's wallet code
+    // runs.
+    permaweb?.reclaim();
     noteOther();
     wake();
     announce();
     // Like `arweaveWalletLoaded`, held until PermawebOS has had its chance
     // to take the slot, so a dApp hears about the shim only in its absence.
-    if (shimHoldsPermaweb()) window.dispatchEvent(new CustomEvent("permawebConnectLoaded"));
+    if (permaweb?.gleamOnly()) window.dispatchEvent(new CustomEvent("permawebConnectLoaded"));
   };
   const scheduleSettle = (): void => {
     settleTimeout = setTimeout(settle, OTHER_WALLET_SETTLE_MS);

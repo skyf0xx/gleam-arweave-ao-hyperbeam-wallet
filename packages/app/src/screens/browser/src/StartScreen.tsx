@@ -3,6 +3,7 @@ import { cn } from "@gleam/ui/src/primitives/cn.ts";
 import { SettingsSectionTitle } from "@gleam/ui/src/primitives/setting-rows.tsx";
 import { useT, type TFunction } from "../../../i18n";
 import { BUILT_IN_SITES, knownSite, matchSites, pageTrail, parseAddress, siteHost, type KnownSite } from "./address";
+import { shownHost } from "../../../hostname";
 import { BUILT_IN_ICONS, isMonoIcon } from "./built-in-icons";
 import { originOf, trailText, type BrowserVisit } from "./history";
 import { useVisitTime } from "./useVisitTime";
@@ -289,7 +290,7 @@ function SiteRow({ host, icon, insecure = false, caption, go = false, onOpen, on
       >
         <SiteAvatar host={host} icon={icon} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-body font-semibold text-foreground">{host}</span>
+          <span className="truncate text-body font-semibold text-foreground">{shownHost(host)}</span>
           {caption || insecure ? (
             <span className={cn("text-caption", insecure ? "text-warning" : "text-muted")}>
               {insecure ? t("browser.notSecureHttp") : caption}
@@ -327,7 +328,7 @@ function SiteRow({ host, icon, insecure = false, caption, go = false, onOpen, on
 /** The site's bundled or stored icon, or a letter when it has none or it fails to draw. */
 export function SiteAvatar({ host, icon }: { host: string; icon?: string }) {
   const [failed, setFailed] = useState(false);
-  const letter = host.replace(/^www\./, "").charAt(0).toUpperCase();
+  const letter = shownHost(host).charAt(0).toUpperCase();
   if (icon && isMonoIcon(icon)) {
     const mask = `url("${icon}") center / contain no-repeat`;
     return (

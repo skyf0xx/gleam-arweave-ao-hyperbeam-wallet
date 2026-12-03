@@ -13,7 +13,6 @@ import type { WalletBalances } from "../../activity";
 import { PointsTokenRow } from "../../points/index.tsx";
 import { ChevronRightIcon, PlusIcon } from "./homeIcons";
 import {
-  changeFor,
   nonDefaultTokenBalances,
   pendingNote,
   unavailableBalanceLabel,
@@ -34,6 +33,8 @@ export interface TokensPanelProps {
   balancesWaiting: boolean;
   defaultTokenRows: DefaultTokenRow[];
   tokenPrices: TokenPrice[] | undefined;
+  /** A token's price change over the chart's range (`useRangeChanges`). */
+  changeOf: (processId: string | null) => number | undefined;
   currency: DisplayCurrency | undefined;
   masked: boolean;
   simpleRows: boolean;
@@ -60,6 +61,7 @@ export function TokensPanel({
   balancesWaiting,
   defaultTokenRows,
   tokenPrices,
+  changeOf,
   currency,
   masked,
   simpleRows,
@@ -147,7 +149,7 @@ export function TokensPanel({
             }
             value={value === undefined ? undefined : masked ? HIDDEN_AMOUNT : value.text}
             unitPrice={masked || simpleRows || value === undefined ? undefined : unitPriceFor(tokenPrices, currency, token.processId, token.ticker, amountNumber)}
-            change={simpleRows || value === undefined ? undefined : changeFor(tokenPrices, token.processId)}
+            change={simpleRows || value === undefined ? undefined : changeOf(token.processId)}
             cached={tokensCached}
             onClick={token.available === false || watchOnly ? undefined : () => onSendToken(token)}
             className="border-b-0"

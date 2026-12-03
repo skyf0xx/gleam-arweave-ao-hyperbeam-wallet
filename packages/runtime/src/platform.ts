@@ -30,6 +30,14 @@ export interface TabsPort {
   send<K extends TabPush>(tabId: number, type: K, data: Parameters<ProtocolMap[K]>[0]): Promise<void>;
 }
 
+/**
+ * Tells the user that a site's wallet button connected Gleam without a
+ * prompt, with a way to disconnect. Informational: nothing waits on it.
+ */
+export interface SiteNoticePort {
+  showConnected(site: { origin: string; favIconUrl: string | null }): Promise<void>;
+}
+
 /** Shows on the wallet's icon whether the vault is locked. */
 export interface LockIndicatorPort {
   setLocked(locked: boolean): Promise<void>;
@@ -55,6 +63,8 @@ export interface Platform {
   /** Where the vault backup is kept. Absent on a shell that has nowhere to keep one. */
   cloudFile?: CloudFilePort;
   tabs: TabsPort;
+  /** Absent on a shell where no other wallet extension can answer a site. */
+  siteNotice?: SiteNoticePort;
   /** The wallet's release version, as reported to the scans API. */
   version(): string;
   /** Which shell this is, so an announcement can target the ones that don't update themselves. */

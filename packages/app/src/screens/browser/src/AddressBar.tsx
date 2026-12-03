@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useT } from "../../../i18n";
+import { shownHost } from "../../../hostname";
 import type { AddressParts } from "./address-parts";
 
 /** How the full address is on show: a peek while the bar is held, or the sheet from the info button. */
@@ -47,7 +48,8 @@ export function AddressBar({ parts, trail, onEdit, reveal, onReveal }: AddressBa
     onEdit();
   };
 
-  const host = parts ? `${parts.subdomain ? `${parts.subdomain}.` : ""}${parts.site}` : "";
+  const subdomain = !parts || parts.subdomain === "www" ? "" : shownHost(parts.subdomain);
+  const host = parts ? `${subdomain ? `${subdomain}.` : ""}${parts.site}` : "";
   return (
     <div className="relative flex min-w-0 flex-1">
       <div className="flex min-h-11 min-w-0 flex-1 items-center rounded-xl bg-mist">
@@ -70,9 +72,9 @@ export function AddressBar({ parts, trail, onEdit, reveal, onReveal }: AddressBa
           ) : null}
           {/* The site is who runs the page, so the path gives way first, then the subdomain, cut from its start. */}
           <span className="flex min-w-0 items-baseline">
-            {parts?.subdomain ? (
+            {subdomain ? (
               <span dir="rtl" className="min-w-0 truncate text-muted">
-                <span dir="ltr" className="[unicode-bidi:isolate]">{`${parts.subdomain}.`}</span>
+                <span dir="ltr" className="[unicode-bidi:isolate]">{`${subdomain}.`}</span>
               </span>
             ) : null}
             <span className="max-w-full flex-shrink-0 truncate font-semibold">{parts?.site ?? ""}</span>

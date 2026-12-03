@@ -109,6 +109,14 @@ describe("ConnectionRequestScreen (6.1 connection request)", () => {
     expect(screen.getAllByText("Bazar")).toHaveLength(2);
   });
 
+  it("names a www. site after its domain, not www, and shows its host without www.", () => {
+    render(<ConnectionRequestScreen origin="https://www.permatell.xyz" preview={SCOPED_PREVIEW} onReject={vi.fn()} onGrant={vi.fn()} />);
+
+    expect(screen.getAllByText("Permatell")).toHaveLength(2);
+    expect(screen.queryByText("Www")).toBeNull();
+    expect(screen.getByText("permatell.xyz")).toBeTruthy();
+  });
+
   it("shows the dApp-supplied appInfo name instead of the origin-derived fallback", () => {
     const preview: ConnectApprovalPreview = {
       ...SCOPED_PREVIEW,
