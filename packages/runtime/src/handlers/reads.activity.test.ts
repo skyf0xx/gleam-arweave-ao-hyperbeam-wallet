@@ -1535,7 +1535,7 @@ describe("ReadsHandler: promotePendingActivity", () => {
     expect(page.entries.find((e) => e.txId === "ao-msg")?.error).toBe("Insufficient Balance!");
   });
 
-  it("settles a pending AO send as confirmed once the CU has evaluated it without error", async () => {
+  it("settles a pending AO send as confirmed once the CU result has its Debit-Notice", async () => {
     const storage = createFakeStorage();
     await storage.set("local:activityLog:addr1", [
       { txId: "ao-msg", type: "send", status: "pending", address: "addr2", amount: "5", tags: [], timestamp: 500, token: "ao-process" },

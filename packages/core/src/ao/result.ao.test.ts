@@ -16,7 +16,7 @@ describe("getTransferOutcome", () => {
     expect(fetchImpl.mock.calls[0]?.[0]).toBe(`${AO_LEGACY_CU_URL}/result/${MESSAGE_ID}?process-id=${PROCESS_ID}`);
   });
 
-  it("is confirmed when the process replied without an error (Debit-Notice)", async () => {
+  it("is confirmed when the process sent the sender a Debit-Notice", async () => {
     const fetchImpl = respond({
       Messages: [{ Target: "sender", Tags: [{ name: "Action", value: "Debit-Notice" }] }],
     });
@@ -47,6 +47,13 @@ describe("getTransferOutcome", () => {
     await expect(getTransferOutcome(MESSAGE_ID, PROCESS_ID, undefined, fetchImpl)).resolves.toEqual({
       status: "failed",
       error: "handler exploded",
+    });
+  });
+
+  it("stays pending when the process replied neither a Debit-Notice nor an error", async () => {
+    const fetchImpl = respond({ Messages: [] });
+    await expect(getTransferOutcome(MESSAGE_ID, PROCESS_ID, undefined, fetchImpl)).resolves.toEqual({
+      status: "pending",
     });
   });
 

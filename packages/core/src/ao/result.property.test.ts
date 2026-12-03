@@ -4,7 +4,8 @@ import { getTransferOutcome } from "./result";
 
 /*
  * The CU's reply is untrusted: any status, any body. Reading it never
- * throws, and only a reply that carries an error reads as failed.
+ * throws, only a reply that carries an error reads as failed, and only
+ * one with a Debit-Notice reads as confirmed.
  */
 
 const MESSAGE_ID = "m".repeat(43);
@@ -32,8 +33,9 @@ const respond = (body: string, status = 200): typeof fetch => async () => new Re
 
 const read = (fetchImpl: typeof fetch) => getTransferOutcome(MESSAGE_ID, PROCESS_ID, undefined, fetchImpl);
 
-/** Whether the reply names a Transfer-Error anywhere, so a property can rule one in or out. */
-const mentionsTransferError = (body: unknown) => JSON.stringify(body).includes('"Transfer-Error"');
+/** Whether the reply names `action` anywhere, so a property can rule one in or out. */
+const mentions = (body: unknown, action: string) => JSON.stringify(body).includes(`"${action}"`);
+const mentionsTransferError = (body: unknown) => mentions(body, "Transfer-Error");
 
 describe("getTransferOutcome on any CU reply", () => {
   it("resolves to one of the three outcomes for any status and body", async () => {
@@ -48,11 +50,23 @@ describe("getTransferOutcome on any CU reply", () => {
     );
   });
 
-  it("is confirmed when the reply carries no error at all", async () => {
+  it("stays pending when the reply carries neither an error nor a Debit-Notice", async () => {
     await fc.assert(
       fc.asyncProperty(errorFree, async (body) => {
-        fc.pre(!mentionsTransferError(body));
-        expect(await read(respond(JSON.stringify(body)))).toEqual({ status: "confirmed" });
+        fc.pre(!mentionsTransferError(body) && !mentions(body, "Debit-Notice"));
+        expect(await read(respond(JSON.stringify(body)))).toEqual({ status: "pending" });
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("is confirmed once a Debit-Notice is among error-free messages", async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(message, { maxLength: 4 }), fc.nat(), async (others, position) => {
+        fc.pre(!mentionsTransferError(others));
+        const list = [...others];
+        list.splice(position % (list.length + 1), 0, { Tags: [{ name: "Action", value: "Debit-Notice" }] });
+        expect(await read(respond(JSON.stringify({ Messages: list })))).toEqual({ status: "confirmed" });
       }),
       { numRuns: 300 },
     );

@@ -9,9 +9,14 @@ import { aoReplySchema } from "./reply-schema";
  * MU acceptance (`ao/transfer.ts`) only means the message was scheduled.
  * The token process can still reject it — most commonly insufficient
  * balance — by replying with a `Transfer-Error` message, or its handler
- * can throw, surfacing as the result's `Error` field. Neither ever shows
- * up as a tag on the sent message itself, so the gateway index alone
- * can't tell a rejected transfer from an executed one.
+ * can throw, surfacing as the result's `Error` field. It can also ignore
+ * the message and reply nothing. None of these shows up as a tag on the
+ * sent message itself, so the gateway index alone can't tell a rejected
+ * transfer from an executed one.
+ *
+ * Only the `Debit-Notice` a token sends the sender once it has moved the
+ * balance confirms a transfer, as the AO token's integration guide
+ * (permaweb/ao-token-docs) defines success.
  */
 export const AO_LEGACY_CU_URL = "https://cu.ao-testnet.xyz";
 
@@ -20,7 +25,7 @@ const RESULT_TIMEOUT_MS = 15_000;
 export type AoTransferOutcome =
   | { status: "confirmed" }
   | { status: "failed"; error: string }
-  /** The CU hasn't evaluated the message yet, or couldn't be reached — check again later. */
+  /** The CU hasn't evaluated the message, couldn't be reached, or the result has no Debit-Notice yet — check again later. */
   | { status: "pending" };
 
 export async function getTransferOutcome(
@@ -49,22 +54,22 @@ export async function getTransferOutcome(
     return { status: "pending" };
   }
 
-  const error = findTransferError(body);
-  return error === null ? { status: "confirmed" } : { status: "failed", error };
+  return readOutcome(body);
 }
 
 /**
- * The result's top-level `Error` (a handler that threw), or the `Error`
- * tag of a `Transfer-Error` reply among its outgoing `Messages`.
+ * Failed on the result's top-level `Error` (a handler that threw) or a
+ * `Transfer-Error` reply among its outgoing `Messages`, confirmed on a
+ * `Debit-Notice`, and pending on anything else.
  */
-function findTransferError(body: unknown): string | null {
+function readOutcome(body: unknown): AoTransferOutcome {
   const { error, messages } = aoReplySchema.parse(body);
-  if (error) return typeof error === "string" ? error : JSON.stringify(error);
+  if (error) return { status: "failed", error: typeof error === "string" ? error : JSON.stringify(error) };
 
-  for (const { tags } of messages) {
-    if (tagValue(tags, "Action") === "Transfer-Error") {
-      return tagValue(tags, "Error") ?? "The token process rejected the transfer.";
-    }
+  const actions = messages.map(({ tags }) => tagValue(tags, "Action"));
+  const rejection = messages.find((_, index) => actions[index] === "Transfer-Error");
+  if (rejection) {
+    return { status: "failed", error: tagValue(rejection.tags, "Error") ?? "The token process rejected the transfer." };
   }
-  return null;
+  return actions.includes("Debit-Notice") ? { status: "confirmed" } : { status: "pending" };
 }
