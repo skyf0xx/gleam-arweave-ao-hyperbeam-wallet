@@ -58,11 +58,14 @@ async function archiveStale(deps: Deps, rounds: readonly Round[], commit: string
   const notes: string[] = [];
   for (const round of rounds) {
     if (round.challenge === undefined || round.challenge.commit === commit) continue;
-    const to = `${SCAN_DIR}/v${round.challenge.release}/${round.area}`;
+    // The release comes from the points server. Only x.y.z may name the folder:
+    // `..` segments would aim the rm outside .gleam-scan/.
+    const folder = /^\d+\.\d+\.\d+$/.test(round.challenge.release) ? `v${round.challenge.release}` : "unknown-release";
+    const to = `${SCAN_DIR}/${folder}/${round.area}`;
     await rm(join(deps.root, to), { recursive: true, force: true });
     await mkdir(join(deps.root, dirname(to)), { recursive: true });
     await rename(join(deps.root, round.paths.dir), join(deps.root, to));
-    notes.push(`Moved the ${round.label} round of v${round.challenge.release} to ${to}/.`);
+    notes.push(`Moved the ${round.label} round of ${folder} to ${to}/.`);
   }
   return notes;
 }

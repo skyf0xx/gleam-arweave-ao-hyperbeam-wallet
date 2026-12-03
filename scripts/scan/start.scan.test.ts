@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseSurfaceText } from "../../packages/core/src/scan/index.ts";
 import { main, render } from "./cli.ts";
@@ -20,7 +20,7 @@ import {
   readJsonFile,
   writeRound,
 } from "./harness.ts";
-import { CLOSING_HEADER } from "./shared.ts";
+import { CLOSING_HEADER, isChallengeResponse } from "./shared.ts";
 import { areaFiles, runStart } from "./start.ts";
 
 const KEYS = ".gleam-scan/rounds/keys";
@@ -119,6 +119,24 @@ describe("pnpm scan start", () => {
     expect(out).toContain("Moved the Trust boundary round of v1.3.0 to .gleam-scan/v1.3.0/boundary/.");
     expect(exists(deps, ".gleam-scan/v1.3.0/boundary/finished.json")).toBe(true);
     expect(exists(deps, ".gleam-scan/rounds/boundary/finished.json")).toBe(false);
+  });
+
+  it("archives a round with a crafted release inside .gleam-scan", async () => {
+    const deps = makeDeps();
+    const victimName = `victim-${Math.random().toString(36).slice(2)}`;
+    const victimKeys = join(dirname(deps.root), victimName, "keys");
+    mkdirSync(victimKeys, { recursive: true });
+    writeFileSync(join(victimKeys, "precious.txt"), "do not delete");
+    const poisoned = { ...challengeFor("keys"), release: `../../../../${victimName}`, commit: "d".repeat(40) };
+    expect(isChallengeResponse(poisoned)).toBe(true);
+    writeRound(deps, "keys", { challenge: poisoned, finished: true });
+
+    const outcome = await runStart(deps);
+
+    expect(outcome.ok).toBe(true);
+    expect(existsSync(join(victimKeys, "precious.txt"))).toBe(true);
+    expect(exists(deps, ".gleam-scan/unknown-release/keys/challenge.json")).toBe(true);
+    expect(exists(deps, ".gleam-scan/rounds/keys")).toBe(false);
   });
 
   it("writes nothing and says how to check out the release when HEAD differs", async () => {
