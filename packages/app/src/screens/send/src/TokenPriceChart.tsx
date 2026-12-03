@@ -4,7 +4,7 @@ import { buildLinePath, chartCoordinates, CHART_HEIGHT, CHART_WIDTH, downsample,
 import { formatCurrencyValue, formatPercent } from "@gleam/ui/src/format/currency.ts";
 import { rangeTabClass } from "@gleam/ui/src/components/wallet/index.ts";
 import { useLocale, useT } from "../../../i18n";
-import { useTokenPriceHistory } from "./useTokenPriceHistory";
+import { useTokenPriceHistory } from "../../../token-price-history";
 
 const RANGES: PortfolioHistoryRange[] = ["24H", "7D", "1M", "1Y", "ALL"];
 const CHART_POINTS = 90;
