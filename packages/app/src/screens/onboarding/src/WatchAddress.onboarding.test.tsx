@@ -81,6 +81,6 @@ describe("OnboardingView: watch an address", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Watch an address/ }));
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByText("Add a wallet")).toBeTruthy();
+    expect(screen.getByText("Add wallet")).toBeTruthy();
   });
 });
