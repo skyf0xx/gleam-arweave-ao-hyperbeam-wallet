@@ -145,7 +145,7 @@ describe("BrowserView start screen", () => {
       "bazar.arweave.net",
       "iwashere.ar.io",
       "paralithmarkets.com",
-      "www.permatell.xyz",
+      "permatell.xyz",
     ]);
     const saved = screen.getByRole("region", { name: "Saved" });
     expect(saved.querySelector("img")?.getAttribute("src")).toBe(PNG);
@@ -293,7 +293,8 @@ describe("BrowserView with a page", () => {
       canGoBack: false,
       loading: false,
     });
-    expect(screen.getByText("www.")).toBeTruthy();
+    // `www.` names no one, so the bar shows the site without it.
+    expect(screen.queryByText("www.")).toBeNull();
     expect(screen.getByText("permatell.xyz")).toBeTruthy();
     expect(screen.getByText("› pomp › claim › …")).toBeTruthy();
   });
