@@ -102,6 +102,7 @@ packages/core/src/pricing/timeout.ts Fiat prices: display only, never part of wh
 packages/core/src/pricing/token-sources.ts Fiat prices: display only, never part of what is signed.
 packages/core/src/recipients/index.ts A barrel: re-exports only.
 packages/runtime/src/handlers/browser-sites.ts User settings and lists: no keys, no signing, no page access.
+packages/runtime/src/handlers/connected-notice.ts Decides when the "connected with Gleam" notice shows, after a connect the grant already covered; it grants and revokes nothing.
 packages/runtime/src/handlers/contacts.ts User settings and lists: no keys, no signing, no page access.
 packages/runtime/src/handlers/review-prompt.ts User settings and lists: no keys, no signing, no page access.
 packages/runtime/src/handlers/terms.ts User settings and lists: no keys, no signing, no page access.
@@ -132,6 +133,7 @@ packages/ui/src/tokens/default-token-icons.ts Barrel, labels, fiat formatting an
 packages/ui/src/tokens/default-tokens.ts Barrel, labels, fiat formatting and token defaults; display only.
 apps/extension/src/adapters/runtime.ts Popup-to-background message transport; the dispatcher checks the caller tier and params, not this adapter.
 apps/extension/src/adapters/side-panel.ts Opens the side panel; takes no page input.
+apps/extension/src/adapters/site-notice.ts Opens the notice window on a URL the background builds; the window grants nothing.
 packages/app/src/app-platform/dapp-browser.ts Stub for hosts without a dApp browser; every call throws.
 packages/app/src/app.css Styles only.
 packages/runtime/src/dapp-error.ts Identity function that marks English-by-design error text for the lint.
@@ -161,6 +163,7 @@ packages/app/src/screens/collectibles/src/CollectiblesGallery.tsx A screen outsi
 packages/app/src/screens/connected-apps/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/src/ConnectedAppsView.tsx Grant list and revoke buttons; revocation is the listed revokeGrant handler, which also rejects pending approvals.
 packages/app/src/screens/site-wallet/index.tsx A screen outside the key, signing and approval paths.
+packages/app/src/screens/site-wallet/src/ConnectedNotice.tsx The "connected with Gleam" notice; its Disconnect is the listed stopGleamOnSite path and it grants nothing.
 packages/app/src/screens/site-wallet/src/SiteWalletCard.tsx The site card and its buttons; connecting goes through the listed approval window.
 packages/app/src/screens/site-wallet/src/UseGleamOnSiteView.tsx The "Use Gleam here" view; the grant itself is the listed approval window.
 packages/app/src/screens/site-wallet/src/site-card.ts Connect-picker display and permission preselection; the grant itself is the listed approval window.

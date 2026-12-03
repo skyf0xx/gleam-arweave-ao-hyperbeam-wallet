@@ -28,6 +28,7 @@ import {
 import type { PAGE_METHODS, PageParams } from "../dispatch/methods";
 import { dappError } from "../dapp-error";
 import type { ApprovalHandler } from "./approval";
+import type { ConnectedNotice } from "./connected-notice";
 import type { ProviderDataItem, ProviderTransaction } from "./provider-params";
 import type { ReadsHandler } from "./reads";
 import type { SiteWalletHandler } from "./site-wallet";
@@ -119,6 +120,7 @@ export interface ProviderDeps {
     data: ProviderEventData<TName>,
   ): Promise<void>;
   pushSiteWalletMode(origin: string): Promise<void>;
+  connectedNotice: Pick<ConnectedNotice, "connectedSilently" | "disarm">;
   resolveTokenPreview(address: string, processId: string): Promise<TokenPreview>;
   quoteTokenTransferFee(processId: string): Promise<Winston | null>;
 }
@@ -133,6 +135,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     readableActiveAddress,
     emitProviderEventToOrigin,
     pushSiteWalletMode,
+    connectedNotice,
     resolveTokenPreview,
     quoteTokenTransferFee,
   } = deps;
@@ -144,7 +147,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
    * address to an origin without a grant.
    */
   const handlers: ProviderHandlers = {
-    async connect({ permissions: wanted, appInfo }, { origin, requestApproval }) {
+    async connect({ permissions: wanted, appInfo, userGesture }, { origin, requestApproval }) {
       const state = await lifecycle.getState();
       const active = state.wallets.find((candidate) => candidate.id === state.activeWalletId);
       if (active && isWatchWalletMethod(active.method)) throw new Error(WATCH_ONLY_CONNECT_REFUSAL);
@@ -159,6 +162,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
         ? wanted.filter((permission) => !existing.permissions.includes(permission))
         : wanted;
       if (existing && newPermissions.length === 0) {
+        void connectedNotice.connectedSilently(origin, userGesture === true).catch(() => undefined);
         return { granted: existing.permissions };
       }
 
@@ -181,6 +185,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       // A site that connected through `window.gleam` chose Gleam, so its
       // `window.arweaveWallet` stops forwarding to another installed wallet.
       await siteWallet.setUseGleam(origin, true);
+      await connectedNotice.disarm(origin);
       void pushSiteWalletMode(origin);
 
       return result;

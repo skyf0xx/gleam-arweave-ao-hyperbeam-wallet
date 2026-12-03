@@ -133,7 +133,10 @@ export class GleamProvider {
   }
 
   connect(permissions?: unknown, appInfo?: unknown, gateway?: unknown): Promise<void> {
-    return this.call("connect", { permissions, appInfo, gateway }).then(() => undefined);
+    // Read now, while the click that led here still counts: the wallet shows
+    // its "connected with Gleam" notice only for a connect the user made.
+    const userGesture = navigator.userActivation?.isActive === true;
+    return this.call("connect", { permissions, appInfo, gateway, userGesture }).then(() => undefined);
   }
 
   disconnect(): Promise<void> {

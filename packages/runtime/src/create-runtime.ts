@@ -19,6 +19,7 @@ import { ReviewPromptHandler } from "./handlers/review-prompt";
 import { TermsHandler } from "./handlers/terms";
 import { ScansHandler } from "./handlers/scans";
 import { SiteWalletHandler } from "./handlers/site-wallet";
+import { createConnectedNotice } from "./handlers/connected-notice";
 import { SecurityPhraseHandler } from "./handlers/security-phrase";
 import { PointsHandler, registerPointsHeartbeatAlarm } from "./handlers/points";
 import { createKeySession } from "./handlers/key-session";
@@ -187,6 +188,7 @@ export function createRuntime(platform: Platform): Runtime {
     readableActiveAddress,
     broadcastWalletSwitch,
   } = createSiteEvents({ tabs, siteWallet, approval, activeWallet });
+  const connectedNotice = createConnectedNotice({ storage, port: platform.siteNotice, favIconFor });
   const { resolveTokenDenominationAndTicker, resolveTokenPreview, quoteTokenTransferFee } = createTokenPreview(reads);
 
   async function walletAddress(walletId: string): Promise<string> {
@@ -206,6 +208,7 @@ export function createRuntime(platform: Platform): Runtime {
     readableActiveAddress,
     emitProviderEventToOrigin,
     pushSiteWalletMode,
+    connectedNotice,
     resolveTokenPreview,
     quoteTokenTransferFee,
   });
@@ -416,6 +419,7 @@ export function createRuntime(platform: Platform): Runtime {
       await requireUnlocked();
       await approval.grantSite({ origin, permissions: data.permissions, favIconUrl: await favIconFor(origin) });
       await siteWallet.setUseGleam(origin, true);
+      await connectedNotice.arm(origin);
       await pushSiteWalletMode(origin);
       await reloadActiveTabFor(origin);
     },

@@ -12,6 +12,7 @@ import { actionBadge, actionLockIcon, actionPriceTicker } from "@/src/adapters/b
 import { alarmTimer } from "@/src/adapters/timer";
 import { browserDownloads, watchDownloadHistory } from "@/src/adapters/downloads";
 import { createBrowserTabs } from "@/src/adapters/tabs";
+import { siteNoticeWindow } from "@/src/adapters/site-notice";
 import { BACKGROUND_MESSAGES, type BackgroundMessage } from "@gleam/runtime/src/dispatch/methods.ts";
 import { callerContext, externalCallerContext } from "@/src/sender";
 import { handleInstalledSitePages } from "@/src/site-pages";
@@ -41,6 +42,7 @@ const platform: Platform = {
   downloads: browserDownloads,
   cloudFile: createGoogleDriveFile(createGoogleAuth({ storage })),
   tabs: createBrowserTabs(messenger),
+  siteNotice: siteNoticeWindow,
   version: () => browser.runtime.getManifest().version,
   shell: "extension",
   dev: import.meta.env.DEV,

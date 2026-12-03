@@ -168,6 +168,9 @@ export const PAGE_METHODS = {
     params: z.object({
       permissions: reader(readRequestedPermissions),
       appInfo: reader(readAppInfo),
+      // Whether the page saw a click just before. It only decides whether a
+      // notice shows, so the page's word is enough.
+      userGesture: z.boolean().optional().catch(undefined),
     }),
   }),
   disconnect: page({ approval: false, grant: false, params: NO_PARAMS }),
