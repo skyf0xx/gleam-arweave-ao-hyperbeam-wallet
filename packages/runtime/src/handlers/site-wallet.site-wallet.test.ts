@@ -55,6 +55,40 @@ describe("SiteWalletHandler", () => {
     expect(await sites.mode(ORIGIN)).toEqual({ useGleam: false });
   });
 
+  it("covers the chosen origin's whole site, and no other", async () => {
+    const sites = handler();
+    await sites.setUseGleam("https://dapp.example", true);
+    for (const origin of ["https://game.dapp.example", "https://trade.dapp.example", "https://dapp.example"]) {
+      expect(await sites.mode(origin)).toEqual({ useGleam: true });
+    }
+    for (const origin of ["http://game.dapp.example", "https://example.org", "https://other.com"]) {
+      expect(await sites.mode(origin)).toEqual({ useGleam: false });
+    }
+  });
+
+  it("keeps apart the sites under a shared host or an Arweave gateway", async () => {
+    const sites = handler();
+    await sites.setUseGleam("https://alice.github.io", true);
+    await sites.setUseGleam(ORIGIN, true);
+    expect(await sites.mode("https://bob.github.io")).toEqual({ useGleam: false });
+    expect(await sites.mode("https://botega.arweave.net")).toEqual({ useGleam: false });
+    expect(await sites.mode("https://arweave.net")).toEqual({ useGleam: false });
+  });
+
+  it("treats a host with no registrable domain as its own site", async () => {
+    const sites = handler();
+    await sites.setUseGleam("http://localhost:3000", true);
+    expect(await sites.mode("http://localhost:3000")).toEqual({ useGleam: true });
+    expect(await sites.mode("http://127.0.0.1:3000")).toEqual({ useGleam: false });
+  });
+
+  it("turns the whole site off from any of its origins", async () => {
+    const sites = handler();
+    await sites.setUseGleam("https://dapp.example", true);
+    await sites.setUseGleam("https://game.dapp.example", false);
+    expect(await sites.mode("https://dapp.example")).toEqual({ useGleam: false });
+  });
+
   it("forgets every chosen site at once", async () => {
     const sites = handler();
     await sites.setUseGleam(ORIGIN, true);

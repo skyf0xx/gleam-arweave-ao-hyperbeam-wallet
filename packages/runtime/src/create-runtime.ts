@@ -416,7 +416,7 @@ export function createRuntime(platform: Platform): Runtime {
       await requireUnlocked();
       await approval.grantSite({ origin, permissions: data.permissions, favIconUrl: await favIconFor(origin) });
       await siteWallet.setUseGleam(origin, true);
-      await pushSiteWalletMode(origin, true);
+      await pushSiteWalletMode(origin);
       await reloadActiveTabFor(origin);
     },
     stopGleamOnSite: async (data) => {

@@ -6,6 +6,7 @@ import {
   type PermissionType,
   type StoragePort,
 } from "@gleam/core";
+import { sameSite } from "../same-site";
 import { updateStored } from "../storage-update";
 import { permissionTypeSchema, stringList } from "../guards";
 import type { ReportOtherWalletParams } from "../dispatch/methods";
@@ -18,9 +19,11 @@ export const otherWalletKey = (tabId: number) => `session:siteWallet:tab:${tabId
 /** Origins whose "Use Gleam here" suggestion the user closed, as `string[]`. */
 export const SUGGESTIONS_DISMISSED_KEY = "local:siteWallet:dismissed";
 /**
- * Origins the user switched to Gleam from the popup, as `string[]`. Kept
- * apart from the grant so a dApp's own disconnect, as in a log out and back
- * in, doesn't hand the site back to the other wallet.
+ * Origins the user switched to Gleam from the popup, as `string[]`. Each
+ * one switches its whole site (`sameSite`), since a dApp's game or trading
+ * page on a subdomain is the same dApp. Kept apart from the grant so a
+ * dApp's own disconnect, as in a log out and back in, doesn't hand the site
+ * back to the other wallet.
  */
 export const GLEAM_SITES_KEY = "local:siteWallet:gleamSites";
 
@@ -114,7 +117,8 @@ export class SiteWalletHandler {
 
   private async usesGleam(origin: string): Promise<{ usesGleam: boolean; grant: Grant | null }> {
     const grant = await this.deps.findActiveGrant(origin);
-    return { grant, usesGleam: grant !== null || (await this.loadOrigins(GLEAM_SITES_KEY)).includes(origin) };
+    const chosen = (await this.loadOrigins(GLEAM_SITES_KEY)).some((site) => sameSite(site, origin));
+    return { grant, usesGleam: grant !== null || chosen };
   }
 
   async mode(origin: string): Promise<{ useGleam: boolean }> {
@@ -123,7 +127,8 @@ export class SiteWalletHandler {
 
   async setUseGleam(origin: string, useGleam: boolean): Promise<void> {
     await updateStored(this.deps.storage, GLEAM_SITES_KEY, (raw) => {
-      const sites = stringList(raw).filter((site) => site !== origin);
+      // Off clears the whole site, or a sibling origin would keep it on.
+      const sites = stringList(raw).filter((site) => (useGleam ? site !== origin : !sameSite(site, origin)));
       return useGleam ? [...sites, origin] : sites;
     });
   }

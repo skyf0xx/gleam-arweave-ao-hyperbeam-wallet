@@ -118,7 +118,7 @@ export interface ProviderDeps {
     event: TName,
     data: ProviderEventData<TName>,
   ): Promise<void>;
-  pushSiteWalletMode(origin: string, useGleam: boolean): Promise<void>;
+  pushSiteWalletMode(origin: string): Promise<void>;
   resolveTokenPreview(address: string, processId: string): Promise<TokenPreview>;
   quoteTokenTransferFee(processId: string): Promise<Winston | null>;
 }
@@ -181,7 +181,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       // A site that connected through `window.gleam` chose Gleam, so its
       // `window.arweaveWallet` stops forwarding to another installed wallet.
       await siteWallet.setUseGleam(origin, true);
-      void pushSiteWalletMode(origin, true);
+      void pushSiteWalletMode(origin);
 
       return result;
     },

@@ -141,6 +141,7 @@
 /packages/core/src/models/method-privileges.ts                      @skyf0xx
 /packages/runtime/src/handlers/announcements.ts                      @skyf0xx
 /packages/runtime/src/handlers/site-wallet.ts                         @skyf0xx
+/packages/runtime/src/same-site.ts                                    @skyf0xx
 /packages/core/src/ao/peer-discovery.ts                                 @skyf0xx
 /packages/core/src/ao/capped-body.ts                                    @skyf0xx
 /packages/core/src/ao/peer-failover.ts                                  @skyf0xx

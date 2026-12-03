@@ -198,6 +198,8 @@ export const BUNDLE_PACKAGES = {
     "bignumber.js",
     "hash-wasm",
     "superlock",
+    "tldts",
+    "tldts-core",
     "vite-plugin-node-polyfills",
     "wxt",
     "zod",
