@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { readSecurityPhrase, type RuntimePort, type WalletSummary } from "@gleam/core";
 import type { ConnectTarget } from "../../../app-platform/types";
 import {
@@ -25,7 +25,7 @@ import { FoundingRevealScreen } from "./FoundingReveal";
 import { SecurityPhraseStep } from "./SecurityPhraseStep";
 import { t as translate, useT } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
-import { PasskeyError, passkeysAvailable, readAnyPasskeyPrf } from "../../../passkey/webauthn";
+import { useBackupRestore } from "./useBackupRestore";
 import { useAirgapMode } from "../../airgap/index.tsx";
 
 /**
@@ -86,13 +86,11 @@ export interface OnboardingViewProps {
   requestDownloadPermission?: RequestDownloadsPermission;
 }
 
-/** Set while a restore is between finding the backup and finishing it. */
-const RESTORE_PENDING_KEY = "session:onboardingRestorePending";
 
 
 export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultHasPassword = true, onCancel, claim: claimPhase, onConnectKeystone, onConnectLedger, requestDownloadPermission }: OnboardingViewProps) {
   const t = useT();
-  const { hardwareWallets, downloads, capabilities, ephemeralState } = usePlatform();
+  const { hardwareWallets, downloads, capabilities } = usePlatform();
   const [step, setStep] = useState<Step>({ kind: "welcome" });
   const connectDevice = (device: ConnectTarget) => {
     if (hardwareWallets.connectViews[device]) setStep({ kind: "connect-device", device });
@@ -109,7 +107,6 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
   const claim = airgapped ? undefined : claimPhase;
   const askVaultPassword = addingWallet && vaultHasPassword;
   const [submitting, setSubmitting] = useState(false);
-  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [serverError, setServerError] = useState<string>();
   const [backup, setBackup] = useState<{ downloading: boolean; savedAs: string | null; error: string | null }>({
     downloading: false,
@@ -119,82 +116,13 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
 
   // A first run can restore from wherever this shell keeps a vault backup.
   const restoreAccount = !addingWallet && capabilities.cloudBackup ? backupAccountName(capabilities.cloudBackup) : null;
-
-  // The Google sign-in window closes the action popup. The background
-  // carries on, so a popup reopened mid-restore picks it up where it was.
-  const [resuming, setResuming] = useState(restoreAccount !== null);
-
-  const findBackup = async (account: string) => {
-    setSubmitting(true);
-    setServerError(undefined);
-    await ephemeralState.set(RESTORE_PENDING_KEY, true).catch(() => {});
-    try {
-      const { found, passkeys } = await runtime.send<void, { found: boolean; passkeys?: { credentialId: string; prfSalt: string }[] }>({
-        type: "findBackup",
-        payload: undefined,
-      });
-      if (found) {
-        setStep({ kind: "restore", account, passkeys: capabilities.passkey && passkeysAvailable() ? (passkeys ?? []) : [] });
-        return;
-      }
-      setServerError(t("errors.backupFileMissing"));
-    } catch (error) {
-      setServerError(errorText(error));
-    } finally {
-      setSubmitting(false);
-    }
-    await ephemeralState.remove(RESTORE_PENDING_KEY).catch(() => {});
-  };
-
-  useEffect(() => {
-    if (restoreAccount === null) return;
-    let cancelled = false;
-    void ephemeralState
-      .get(RESTORE_PENDING_KEY)
-      .catch(() => undefined)
-      .then((pending) => {
-        if (cancelled) return;
-        setResuming(false);
-        if (pending !== true) return;
-        setStep({ kind: "existing" });
-        void findBackup(restoreAccount);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // Once, on mount: a later render must not restart a restore the user backed out of.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const leaveRestore = () => {
-    void ephemeralState.remove(RESTORE_PENDING_KEY).catch(() => {});
-    setServerError(undefined);
-    setStep({ kind: "existing" });
-  };
-
-  const restoreWith = async (open: () => Promise<{ password: string } | { credentialId: string; prfOutput: string }>) => {
-    setSubmitting(true);
-    setServerError(undefined);
-    try {
-      const payload = await open();
-      setPasskeyBusy(false);
-      await runtime.send<typeof payload, { unlockedWalletIds: string[] }>({ type: "restoreBackup", payload });
-      await ephemeralState.remove(RESTORE_PENDING_KEY).catch(() => {});
-      onComplete();
-    } catch (error) {
-      setServerError(error instanceof PasskeyError ? error.message : errorText(error));
-    } finally {
-      setPasskeyBusy(false);
-      setSubmitting(false);
-    }
-  };
-
-  const handleRestore = (password: string) => restoreWith(async () => ({ password }));
-  const handleRestorePasskey = (passkeys: { credentialId: string; prfSalt: string }[]) =>
-    restoreWith(() => {
-      setPasskeyBusy(true);
-      return readAnyPasskeyPrf(passkeys);
-    });
+  const restore = useBackupRestore({
+    runtime,
+    account: restoreAccount,
+    onFound: (passkeys) => setStep({ kind: "restore", account: restoreAccount!, passkeys }),
+    onResume: () => setStep({ kind: "existing" }),
+    onComplete,
+  });
 
   const proceed = (wallet: WalletSummary) => {
     if (claim) setStep({ kind: "claim", wallet });
@@ -284,7 +212,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
   };
 
   // Blank for the moment it takes to read, rather than flashing Welcome before the restore step.
-  if (resuming) return null;
+  if (restore.resuming) return null;
 
   switch (step.kind) {
     case "welcome":
@@ -325,9 +253,9 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
             restoreAccount && !airgapped
               ? {
                   account: restoreAccount,
-                  onRestore: () => void findBackup(restoreAccount),
-                  busy: submitting,
-                  error: serverError,
+                  onRestore: restore.find,
+                  busy: restore.busy,
+                  error: restore.error,
                 }
               : undefined
           }
@@ -338,12 +266,15 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       return (
         <RestoreBackup
           account={step.account}
-          onBack={leaveRestore}
-          onSubmit={(password) => void handleRestore(password)}
-          onUsePasskey={step.passkeys.length > 0 ? () => void handleRestorePasskey(step.passkeys) : undefined}
-          passkeyBusy={passkeyBusy}
-          submitting={submitting}
-          serverError={serverError}
+          onBack={() => {
+            restore.leave();
+            setStep({ kind: "existing" });
+          }}
+          onSubmit={restore.withPassword}
+          onUsePasskey={step.passkeys.length > 0 ? () => restore.withPasskey(step.passkeys) : undefined}
+          passkeyBusy={restore.passkeyBusy}
+          submitting={restore.busy}
+          serverError={restore.error}
         />
       );
 
