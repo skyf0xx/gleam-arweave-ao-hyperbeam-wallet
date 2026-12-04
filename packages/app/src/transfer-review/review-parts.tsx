@@ -66,7 +66,8 @@ export function TokenValue({ transfer }: { transfer: TransferLine }) {
   return (
     <span className="flex items-center gap-1.5">
       <span className="font-medium"><UntrustedText text={unitText(transfer, t)} /></span>
-      <ShortAddress address={transfer.token} ends={1} tone="quiet" className="text-caption" />
+      {/* Two chunks at each end: for a token outside the registry, these characters are what tells a lookalike apart. */}
+      <ShortAddress address={transfer.token} tone="quiet" className="text-caption" />
     </span>
   );
 }

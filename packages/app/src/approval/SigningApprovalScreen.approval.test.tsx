@@ -136,7 +136,7 @@ describe("SigningApprovalScreen transfer layout: AO token", () => {
     expect(screen.getByText("Main")).toBeTruthy();
     expect(screen.getByText(shortAddressText(FROM.address, 1))).toBeTruthy();
     expect(screen.getByText(addressText(RECIPIENT))).toBeTruthy();
-    expect(screen.getByText(shortAddressText(AO, 1))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(AO))).toBeTruthy();
     expect(screen.getByText("None")).toBeTruthy();
     expect(balanceAfterText()).toBe("10.75 AO");
   });
@@ -398,7 +398,7 @@ describe("SigningApprovalScreen transfer layout: data items", () => {
     expect(screen.getByText("Transfer request")).toBeTruthy();
     expect(screen.getByText("1.5")).toBeTruthy();
     expect(screen.getByText(addressText(RECIPIENT))).toBeTruthy();
-    expect(screen.getByText(shortAddressText(AO, 1))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(AO))).toBeTruthy();
     expect(screen.getByText("None")).toBeTruthy();
     openDetails();
     expect(screen.getByText("signDataItem")).toBeTruthy();
@@ -447,8 +447,8 @@ describe("SigningApprovalScreen transfer layout: data items", () => {
     };
     renderScreen({ preview });
     expect(screen.getByRole("button", { name: /^Details/ }).getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText(shortAddressText(AO, 1))).toBeTruthy();
-    expect(screen.getByText(shortAddressText(OTHER, 1))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(AO))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(OTHER))).toBeTruthy();
     expect(screen.getByText(exactGroup("1500000000000"))).toBeTruthy();
     expect(screen.getByText(exactGroup("7000000"))).toBeTruthy();
   });
@@ -463,7 +463,7 @@ describe("SigningApprovalScreen transfer layout: data items", () => {
       ],
     };
     renderScreen({ preview });
-    expect(screen.getByText(shortAddressText(AO, 1))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(AO))).toBeTruthy();
     expect(screen.getByText(exactGroup("1500000000000"))).toBeTruthy();
   });
 

@@ -96,7 +96,7 @@ describe("AwaitingDeviceView", () => {
     expect(screen.getByText(addressText("q".repeat(43)))).toBeTruthy();
     expect(screen.getByText("2.5")).toBeTruthy();
     expect(screen.getAllByText("ARDRIVE").length).toBe(2);
-    expect(screen.getByText(shortAddressText("p".repeat(43), 1))).toBeTruthy();
+    expect(screen.getByText(shortAddressText("p".repeat(43)))).toBeTruthy();
     expect(screen.getByText("0.002 AR")).toBeTruthy();
     expect(screen.getByText("Ledger")).toBeTruthy();
     expect(screen.getByText("Test panel")).toBeTruthy();
