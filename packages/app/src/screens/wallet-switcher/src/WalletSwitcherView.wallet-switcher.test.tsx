@@ -44,14 +44,16 @@ const STATE: WalletState = {
 };
 
 describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
-  it("labels only a watch-only wallet", async () => {
+  it("stacks a watch-only wallet after the others, unlabelled", async () => {
     const [first, second] = STATE.wallets;
     const send = vi.fn().mockResolvedValue({ ...STATE, wallets: [first, { ...second!, method: "watch", publicKey: "" }] });
     render(<WalletSwitcherView runtime={fakeRuntime({ send })} onSwitched={vi.fn()} onBack={vi.fn()} onAddWallet={vi.fn()} onManage={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByText("Trading")).toBeTruthy());
-    expect(screen.getAllByText(/Watch only/)).toHaveLength(1);
-    expect(screen.getByText("Trading").closest("button")?.textContent).toContain("Watch only");
+    // Watch-only wallets stack last; the card carries no label for it.
+    const position = screen.getByText("Wallet One").compareDocumentPosition(screen.getByText("Trading"));
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/Watch only/)).toBeNull();
   });
 
   it("labels a phone in Airgap mode as an air-gapped wallet and a Keystone as Keystone", async () => {
@@ -109,6 +111,18 @@ describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
     await waitFor(() => expect(onSwitched).toHaveBeenCalledWith("wallet-2"));
   });
 
+  it("copies a closed card's address on a click on it, without switching to that wallet", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const send = vi.fn().mockResolvedValue(STATE);
+    render(<WalletSwitcherView runtime={fakeRuntime({ send })} onSwitched={vi.fn()} onBack={vi.fn()} onAddWallet={vi.fn()} onManage={vi.fn()} />);
+
+    fireEvent.click(await screen.findByText("Kx7p…efgh"));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(STATE.wallets[1]!.address));
+    expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "switchWallet" }));
+  });
+
   it("does not call switchWallet when tapping the already-active wallet", async () => {
     const send = vi.fn().mockResolvedValue(STATE);
     const onSwitched = vi.fn();
@@ -117,12 +131,18 @@ describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
     await waitFor(() => expect(screen.getByText("Wallet One")).toBeTruthy());
     fireEvent.click(screen.getByText("Wallet One"));
 
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "switchWallet" }));
     expect(onSwitched).not.toHaveBeenCalled();
   });
 
   it("shows the network error banner and retries on a failed load", async () => {
-    const send = vi.fn().mockRejectedValueOnce(new Error("unreachable")).mockResolvedValueOnce(STATE);
+    let stateReads = 0;
+    const send = vi.fn().mockImplementation(async (message: { type: string }) => {
+      if (message.type !== "getState") return undefined;
+      stateReads += 1;
+      if (stateReads === 1) throw new Error("unreachable");
+      return STATE;
+    });
     render(<WalletSwitcherView runtime={fakeRuntime({ send })} onSwitched={vi.fn()} onBack={vi.fn()} onAddWallet={vi.fn()} onManage={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByText(/couldn't reach the network/i)).toBeTruthy());
@@ -192,7 +212,7 @@ describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
     expect(onManage).toHaveBeenCalledWith("wallet-2");
   });
 
-  it("switches, not opens details, when a wallet's address is tapped", async () => {
+  it("switches, not opens details, when a closed card is tapped", async () => {
     const onManage = vi.fn();
     const onSwitched = vi.fn();
     const send = vi.fn().mockImplementation(async (message: { type: string }) => (message.type === "getState" ? STATE : undefined));
@@ -207,7 +227,7 @@ describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
     );
 
     await waitFor(() => expect(screen.getByText("Trading")).toBeTruthy());
-    fireEvent.click(screen.getByText(STATE.wallets[1]!.address));
+    fireEvent.click(screen.getByText("Trading"));
     await waitFor(() => expect(onSwitched).toHaveBeenCalledWith("wallet-2"));
     expect(onManage).not.toHaveBeenCalled();
   });

@@ -18,11 +18,18 @@ const SAVE_THROTTLE_MS = 1000;
 const WALLET_QUERY_KINDS: ReadonlySet<string> = new Set(["balances", "activity", "collectibles", "portfolioHistory"]);
 
 /**
+ * First key element of each wallet's last known value in the switcher
+ * (`[kind, address, currency]`). It is a number, kept for every wallet so the
+ * switcher can show an approximate figure without reading each balance again.
+ */
+export const WALLET_VALUE_SNAPSHOT_KIND = "walletValueSnapshot";
+
+/**
  * First key element of queries that aren't per wallet. Display settings go
  * along so a restored total is priced in the right currency, and a user who
  * hid their balances never sees them flash before the setting loads.
  */
-const SHARED_QUERY_KINDS: ReadonlySet<string> = new Set(["tokenPrices", DISPLAY_SETTINGS_QUERY_KEY[0]]);
+const SHARED_QUERY_KINDS: ReadonlySet<string> = new Set(["tokenPrices", DISPLAY_SETTINGS_QUERY_KEY[0], WALLET_VALUE_SNAPSHOT_KIND]);
 
 /**
  * Whether a query belongs in `address`'s stored cache: only an allowlisted

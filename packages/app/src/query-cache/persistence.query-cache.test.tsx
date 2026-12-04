@@ -37,7 +37,7 @@ async function mount(client: QueryClient, cache: ReturnType<typeof memoryQueryCa
 }
 
 describe("shouldPersistQuery", () => {
-  it("keeps the active wallet's balances, activity, collectibles and chart, and prices and display settings", () => {
+  it("keeps the active wallet's balances, activity, collectibles and chart, prices, display settings and every wallet's value snapshot", () => {
     for (const key of [
       [ADDRESS_A, "balances"],
       [ADDRESS_A, "activity"],
@@ -45,6 +45,7 @@ describe("shouldPersistQuery", () => {
       [ADDRESS_A, "portfolioHistory", "7D", "wallet", "USD"],
       ["tokenPrices", "USD"],
       ["displaySettings"],
+      ["walletValueSnapshot", ADDRESS_B, "USD"],
     ]) {
       expect(shouldPersistQuery(query(key), ADDRESS_A), JSON.stringify(key)).toBe(true);
     }
