@@ -7,6 +7,8 @@ import {
   type RuntimePort,
   type WalletSummary,
 } from "@gleam/core";
+// The file itself, not the wallet index: the index brings the QR code and icon libraries into this page's bundle.
+import { ShortAddress } from "@gleam/ui/src/components/wallet/ShortAddress.tsx";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { TextField } from "@gleam/ui/src/primitives/text-field.tsx";
 import {
@@ -15,7 +17,6 @@ import {
   ledgerErrorText,
   withLedgerClient,
 } from "@/src/hardware/ledger";
-import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
 import {
   backgroundErrorText,
   ConnectedNotice,
@@ -287,11 +288,8 @@ function NameStep({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <span className="text-caption font-semibold text-muted">{t("extension.address")}</span>
-        <span
-          title={account.address}
-          className="font-mono text-label text-foreground"
-        >
-          {truncateAddress(account.address)}
+        <span title={account.address} className="text-label">
+          <ShortAddress address={account.address} />
         </span>
       </div>
       <TextField

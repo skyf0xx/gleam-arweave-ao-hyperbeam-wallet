@@ -731,8 +731,8 @@ describe("SendView saved addresses (AO-SEND-UI-WALLET-CORE)", () => {
     renderSendView({ runtime: fakeRuntime({ send }), wallet: WALLET, token: null, onBack: vi.fn(), onDone: vi.fn() });
 
     openSavedContacts();
-    await waitFor(() => expect(screen.getByText(new RegExp(RECENT_RECIPIENT_A.slice(0, 6)))).toBeTruthy());
-    fireEvent.click(screen.getByText(new RegExp(RECENT_RECIPIENT_A.slice(0, 6))));
+    await waitFor(() => expect(screen.getByText(RECENT_RECIPIENT_A.slice(0, 4))).toBeTruthy());
+    fireEvent.click(screen.getByText(RECENT_RECIPIENT_A.slice(0, 4)));
 
     await waitFor(() => expect(screen.getByText(addressText(RECENT_RECIPIENT_A))).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: /^Change recipient/ }));
@@ -773,8 +773,8 @@ describe("SendView saved addresses (AO-SEND-UI-WALLET-CORE)", () => {
     renderSendView({ runtime: fakeRuntime({ send }), wallet: WALLET, token: null, onBack: vi.fn(), onDone: vi.fn() });
 
     openSavedContacts();
-    await waitFor(() => expect(screen.getByText(new RegExp(RECENT_RECIPIENT_A.slice(0, 6)))).toBeTruthy());
-    fireEvent.click(screen.getByText(new RegExp(RECENT_RECIPIENT_A.slice(0, 6))));
+    await waitFor(() => expect(screen.getByText(RECENT_RECIPIENT_A.slice(0, 4))).toBeTruthy());
+    fireEvent.click(screen.getByText(RECENT_RECIPIENT_A.slice(0, 4)));
 
     await waitFor(() => expect(screen.getByText(addressText(RECENT_RECIPIENT_A))).toBeTruthy());
 
@@ -823,11 +823,11 @@ describe("SendView saved addresses (AO-SEND-UI-WALLET-CORE)", () => {
     fireEvent.change(filterInput, { target: { value: "alic" } });
     expect(within(dialog).getByText("Alice")).toBeTruthy();
     expect(within(dialog).queryByText(OTHER_WALLET.name)).toBeNull();
-    expect(within(dialog).queryByText(new RegExp(RECENT_RECIPIENT_B.slice(0, 6)))).toBeNull();
+    expect(within(dialog).queryByText(RECENT_RECIPIENT_B.slice(0, 4))).toBeNull();
 
     // Filter by address substring: matches the recent recipient instead.
     fireEvent.change(filterInput, { target: { value: RECENT_RECIPIENT_B.slice(0, 8).toLowerCase() } });
-    expect(within(dialog).getByText(new RegExp(RECENT_RECIPIENT_B.slice(0, 6)))).toBeTruthy();
+    expect(within(dialog).getByText(RECENT_RECIPIENT_B.slice(0, 4))).toBeTruthy();
     expect(within(dialog).queryByText("Alice")).toBeNull();
 
     // No matches: the empty state, not a stale list or an error.
