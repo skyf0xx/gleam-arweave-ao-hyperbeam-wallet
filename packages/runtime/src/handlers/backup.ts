@@ -467,6 +467,8 @@ export class BackupHandler {
     const devices = { ...newestDevices(others, MAX_BACKUP_DEVICES - 1), [state.writer]: mine };
     const stamp = { v: 1, backupId: stored.backupId, updatedAt: startedAt, writer: state.writer } as const;
     const sealed = await this.sessionKeys.sealBackup(encodeBackupBody({ ...stamp, devices }), stored.backupId);
+    // Airgap mode turned on while this write ran: nothing leaves the phone after it.
+    if ((await loadAirgapMode(this.storage)).enabled) return "off";
     await cloud.write(encodeBackupFile({ header: { ...stamp, wrapped: stored.wrapped, passkeys: backupPasskeysOf(devices) }, sealed }));
     return "written";
   }

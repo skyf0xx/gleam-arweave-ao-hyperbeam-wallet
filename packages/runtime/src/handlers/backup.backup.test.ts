@@ -281,6 +281,21 @@ describe("BackupHandler: airgap mode", () => {
     expect(target.cloud.account.writes).toBe(2);
   });
 
+  it("uploads nothing when the mode turns on during a write", async () => {
+    const target = await backedUp();
+    await target.lifecycle.renameWallet({ walletId: walletsOf(target)[0]!.id, name: "Renamed" });
+    await target.backup.markChanged();
+    const read = target.cloud.read.bind(target.cloud);
+    target.cloud.read = async () => {
+      const file = await read();
+      await target.storage.set(AIRGAP_MODE_KEY, { enabled: true });
+      return file;
+    };
+
+    await target.backup.sync();
+    expect(target.cloud.account.writes).toBe(1);
+  });
+
   it("refuses to set up before signing in", async () => {
     const account = new InMemoryCloudAccount();
     account.signedIn = false;
