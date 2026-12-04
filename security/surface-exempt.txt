@@ -237,6 +237,8 @@ apps/mobile/src/adapters/plugin-error.ts Reads a plugin rejection's code; no dat
 packages/app/src/security-phrase.ts Loads the security phrase's word; shown to the user, never trusted.
 packages/app/src/screens/activity/src/useWalletState.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/src/useConnectedApps.ts A screen outside the key, signing and approval paths.
+packages/app/src/screens/dapps/index.tsx A screen outside the key, signing and approval paths.
+packages/app/src/screens/dapps/src/DappsView.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/send/src/useKnownAddresses.ts The send form; transfer-review (listed) shows what is sent and the background checks it.
 packages/app/src/screens/main-screen/src/ActivityPanel.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/main-screen/src/HomeHeader.tsx A screen outside the key, signing and approval paths.

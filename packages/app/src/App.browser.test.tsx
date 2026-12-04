@@ -95,10 +95,13 @@ describe("App browser", () => {
     expect(await screen.findByLabelText("Address")).toBeTruthy();
   });
 
-  it("has no browser button where the host has none", async () => {
+  it("opens the dApp list where the host has no browser", async () => {
     await setup(false).mount();
-    await screen.findByRole("button", { name: "Settings" });
-    expect(screen.queryByRole("button", { name: "Browser" })).toBeNull();
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "dApps" }));
+    });
+    expect(await screen.findByRole("link", { name: "bazar.arweave.net" })).toBeTruthy();
+    expect(screen.queryByLabelText("Address")).toBeNull();
   });
 
   it("closes the page and shows the lock screen when the wallet locks while browsing", async () => {
