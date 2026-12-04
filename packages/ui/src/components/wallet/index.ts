@@ -12,5 +12,6 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { RecipientWarning, type RecipientWarningProps } from "./RecipientWarning";
 export { CollectibleThumbnail, type CollectibleThumbnailProps } from "./CollectibleThumbnail";
 export { MemorableAddress, type MemorableAddressProps } from "./MemorableAddress";
+export { ShortAddress, type ShortAddressProps } from "./ShortAddress";
 export { RecipientCard, type RecipientCardProps } from "./RecipientCard";
 export { WatchOnlyBadge } from "./WatchOnlyBadge";
