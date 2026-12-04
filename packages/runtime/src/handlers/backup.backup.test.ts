@@ -614,6 +614,30 @@ describe("BackupHandler: sync between devices", () => {
     expect(await second.keySession.getSigner(main.id)).not.toBeNull();
   });
 
+  it("stays locked when a lock lands during the joining write", async () => {
+    const first = await backedUp();
+    const second = await unlocked(first.cloud.account, otherVault);
+
+    // The lock lands while the joining write uploads, after the pull merged the other install's keyfile wallets.
+    let lockedDuringWrite = false;
+    const write = second.cloud.write.bind(second.cloud);
+    second.cloud.write = async (bytes) => {
+      await write(bytes);
+      await second.lifecycle.lockWallet();
+      lockedDuringWrite = await second.keySession.isVaultLocked();
+    };
+
+    await second.backup.setUp({ password: PASSWORD });
+
+    expect(lockedDuringWrite).toBe(true);
+    expect(await second.keySession.isVaultLocked()).toBe(true);
+    const main = walletsOf(second).find((wallet) => wallet.name === "Main")!;
+    expect(await second.keySession.getSigner(main.id)).toBeNull();
+
+    await second.lifecycle.unlockWallet({ password: PASSWORD });
+    expect(await second.keySession.getSigner(main.id)).not.toBeNull();
+  });
+
   it("stays unlocked when a pull adds only a watch wallet", async () => {
     const { first, second } = await pair();
     await first.backup.sync({ pull: true });

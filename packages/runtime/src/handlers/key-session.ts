@@ -158,6 +158,13 @@ export function isSessionExpired(lastActivityAt: number, autoLockTimeout: AutoLo
   return elapsed > timeoutMs || elapsed < -CLOCK_SLACK_MS;
 }
 
+/** When the open, unexpired session began, or null when the vault is locked. */
+export async function openSessionUnlockedAt(storage: StoragePort): Promise<number | null> {
+  const session = await storage.get<unknown>(SESSION_KEY);
+  if (!isValidSession(session) || isSessionExpired(session.lastActivityAt, session.autoLockTimeout)) return null;
+  return session.unlockedAt;
+}
+
 export interface KeySessionDeps {
   /** Holds the private keys; never hands one back. */
   sessionKeys: SessionKeyStorePort;

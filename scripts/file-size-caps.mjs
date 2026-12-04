@@ -11,7 +11,7 @@ export const FILE_SIZE_CAPS = {
   // One state machine over the pending approvals.
   "packages/runtime/src/handlers/approval.ts": 917,
   // What is left handles key material, which stays in the one file the signer fence allows.
-  "packages/runtime/src/handlers/wallet-lifecycle.ts": 532,
+  "packages/runtime/src/handlers/wallet-lifecycle.ts": 536,
   // One function: it builds the handlers, then maps every protocol method onto them, so the map closes over them.
   "packages/runtime/src/create-runtime.ts": 433,
 };
