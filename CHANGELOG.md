@@ -3,6 +3,17 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.3.1 (2026-12-05)
+
+### Changed
+
+- Short addresses show their first and last few characters in groups, like the whole address does.
+
+### Fixed
+
+- On a phone, the Wallets screen shows each wallet's full name, with its address on the line below.
+- The active wallet's whole address lines up on its card.
+
 ## v2.3.0 (2026-12-04)
 
 ### Added

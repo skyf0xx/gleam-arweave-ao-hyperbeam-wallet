@@ -1,6 +1,5 @@
 import type { WalletSummary } from "@gleam/core";
-import { AccountAvatar } from "@gleam/ui/src/components/wallet/index.ts";
-import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
+import { AccountAvatar, ShortAddress } from "@gleam/ui/src/components/wallet/index.ts";
 import { CopyButton } from "@gleam/ui/src/primitives/copy-button.tsx";
 import { useCopy } from "@gleam/ui/src/primitives/use-copy.ts";
 import { useAddressIdentity } from "../../../address-identity";
@@ -29,7 +28,7 @@ export function AccountPill({ wallet, onOpenWalletSwitcher }: AccountPillProps) 
       >
         <AccountAvatar svgMarkup={identity.avatarSvg(wallet.address)} label={t("mainScreen.avatarOf", { name: wallet.name })} size={24} />
         <span className="truncate text-label layered:text-muted">{wallet.name}</span>
-        <span className="truncate font-mono text-label text-faint">{truncateAddress(wallet.address, 6)}</span>
+        <ShortAddress address={wallet.address} ends={1} tone="quiet" className="text-label" />
       </button>
       <CopyButton
         copied={copied}

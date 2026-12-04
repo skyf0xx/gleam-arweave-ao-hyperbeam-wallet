@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { ShortAddress } from "@gleam/ui/src/components/wallet/index.ts";
 import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
 import { useLocale, useT } from "../i18n";
 import { UntrustedText } from "../approval/UntrustedText";
@@ -46,9 +47,8 @@ export function FromValue({ from }: { from: { name: string | null; address: stri
   return (
     <span className="min-w-0 break-words text-body font-medium text-foreground">
       {from.name ? <>{from.name} </> : null}
-      <span dir="ltr" className="font-mono text-caption font-normal text-muted">
-        {truncateAddress(from.address, 4)}
-      </span>
+      {/* With a name, one chunk at each end tags the wallet; without one, the address is all there is to check. */}
+      <ShortAddress address={from.address} ends={from.name ? 1 : 2} tone="quiet" className="text-caption font-normal" />
     </span>
   );
 }
@@ -66,9 +66,8 @@ export function TokenValue({ transfer }: { transfer: TransferLine }) {
   return (
     <span className="flex items-center gap-1.5">
       <span className="font-medium"><UntrustedText text={unitText(transfer, t)} /></span>
-      <span dir="ltr" className="font-mono text-caption text-muted">
-        {truncateAddress(transfer.token, 6)}
-      </span>
+      {/* Two chunks at each end: for a token outside the registry, these characters are what tells a lookalike apart. */}
+      <ShortAddress address={transfer.token} tone="quiet" className="text-caption" />
     </span>
   );
 }

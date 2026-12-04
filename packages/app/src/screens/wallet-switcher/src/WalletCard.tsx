@@ -1,9 +1,8 @@
 import type { DisplayCurrency, RuntimePort, WalletSummary } from "@gleam/core";
-import { AccountAvatar, MemorableAddress } from "@gleam/ui/src/components/wallet/index.ts";
+import { AccountAvatar, MemorableAddress, ShortAddress } from "@gleam/ui/src/components/wallet/index.ts";
 import { CopyButton } from "@gleam/ui/src/primitives/copy-button.tsx";
 import { useCopy } from "@gleam/ui/src/primitives/use-copy.ts";
 import { formatCurrencyValue, HIDDEN_AMOUNT } from "@gleam/ui/src/format/currency.ts";
-import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
 import { useAddressIdentity } from "../../../address-identity";
 import { useIsAirgapWallet } from "../../../airgap-wallet";
 import { useLocale, useT } from "../../../i18n";
@@ -35,7 +34,7 @@ export interface WalletCardProps {
 
 /**
  * One wallet as a card in its group's stack. A closed card shows only its
- * strip (avatar, name, short address, value); the active wallet's card is
+ * strip (avatar, name over a short address, value); the active wallet's card is
  * open in its place in the list, with the whole address.
  */
 export function WalletCard({ runtime, wallet, active, switching, first, currency, masked, onSwitch, onManage }: WalletCardProps) {
@@ -75,7 +74,12 @@ export function WalletCard({ runtime, wallet, active, switching, first, currency
       className={`relative overflow-hidden rounded-t-2xl pb-3 ${CARD_EDGE} ${first ? "" : "-mt-3"}`}
       style={{ background: cardWash(avatarSvg, active ? "open" : "closed") }}
     >
-      <div className="relative flex h-[60px] items-center gap-1 pl-4 pr-1">
+      {/* Two lines beside the avatar, name over address, so neither gives way to the value: the address sits under
+          the name rather than in the strip, where a phone's touch-sized copy button left the name a single letter. */}
+      <div className="relative grid min-h-[60px] grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 py-2 pl-4 pr-1">
+        <span className="row-span-2 flex-shrink-0">
+          <AccountAvatar svgMarkup={avatarSvg} label={t("walletSwitcher.avatarOf", { name: wallet.name })} size={28} />
+        </span>
         {/* The switch button's ::after spans the strip, so the whole strip switches while copy and manage, raised over it, stay their own targets. */}
         <button
           type="button"
@@ -83,42 +87,35 @@ export function WalletCard({ runtime, wallet, active, switching, first, currency
           onClick={onSwitch}
           aria-current={active ? "true" : undefined}
           // The open card is already the active wallet, so its strip shows no pointer: a click there does nothing.
-          className={`flex min-w-0 items-center gap-3 text-left after:absolute after:inset-0 after:content-[''] disabled:opacity-60 ${active ? "cursor-default!" : ""}`}
+          className={`col-start-2 row-start-1 flex min-w-0 items-baseline gap-2 text-left text-body after:absolute after:inset-0 after:content-[''] disabled:opacity-60 ${active ? "cursor-default! row-span-2" : ""}`}
         >
-          <span className="relative flex-shrink-0">
-            <AccountAvatar svgMarkup={avatarSvg} label={t("walletSwitcher.avatarOf", { name: wallet.name })} size={28} />
-            {active ? (
-              <span aria-hidden="true" className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-positive ring-2 ring-surface" />
-            ) : null}
-          </span>
-          <span className="flex min-w-0 items-baseline gap-2 text-body">
-            <span className="truncate font-semibold text-foreground">{wallet.name}</span>
-            {methodLabel ? <span className="shrink-0 text-label text-muted">{methodLabel}</span> : null}
-          </span>
+          <span className="truncate font-semibold text-foreground">{wallet.name}</span>
+          {methodLabel ? <span className="shrink-0 text-label text-muted">{methodLabel}</span> : null}
         </button>
-        <span className="min-w-2 flex-1" />
-        {/* The open card shows the whole address below, so its strip leaves the short one out. Closed cards set the
-            short address against a value slot wide enough for most amounts, so addresses line up whatever the name. */}
-        {active ? (
-          // The open card's one bright figure, top right like a card's balance, a step under the main screen's.
-          valueText ? <span className="shrink-0 whitespace-nowrap text-h2 font-semibold tabular-nums text-foreground dark:font-medium">{valueText}</span> : null
-        ) : (
-          <>
-            {/* Raised over the switch button's ::after, so a click on the address copies it rather than switching. */}
-            <CopyOnClick onCopy={copy} className="relative z-10 shrink-0">
-              <span translate="no" className="font-mono text-caption text-muted">
-                {truncateAddress(wallet.address, 4, 4)}
-              </span>
-            </CopyOnClick>
-            {copyButton}
-            <span className="min-w-[4.5rem] shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{valueText}</span>
-          </>
+        {/* The open card shows the whole address below, so its strip leaves the short one out. */}
+        {active ? null : (
+          // The row's empty end is left to the switch button. One line's height and a copy slot narrower than the
+          // phone's touch-sized button, which overflows both, so the button takes no room from the address or the name.
+          // A narrow card keeps fewer characters at each end rather than cutting off the tail people compare.
+          <span className="@container col-start-2 row-start-2 block min-w-0">
+            <span className="relative z-10 inline-flex h-5 max-w-full items-center align-top">
+              <CopyOnClick onCopy={copy} className="shrink-0">
+                <ShortAddress address={wallet.address} ends={2} className="hidden text-caption @[9.5rem]:inline-flex" />
+                <ShortAddress address={wallet.address} ends={1} className="text-caption @[9.5rem]:hidden" />
+              </CopyOnClick>
+              <span className="flex w-7 shrink-0 justify-center">{copyButton}</span>
+            </span>
+          </span>
         )}
+        {/* One size on every card, so the figures read as one column to compare. */}
+        <span className="col-start-3 row-span-2 row-start-1 min-w-[4.5rem] shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">
+          {valueText}
+        </span>
         <button
           type="button"
           aria-label={t("walletSwitcher.manage", { name: wallet.name })}
           onClick={onManage}
-          className="relative z-10 flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:text-foreground"
+          className="relative z-10 col-start-4 row-span-2 row-start-1 flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:text-foreground"
         >
           <ChevronRightIcon />
         </button>

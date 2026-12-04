@@ -4,9 +4,8 @@ import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
-import { AccountAvatar, TokenGlyph } from "@gleam/ui/src/components/wallet/index.ts";
+import { AccountAvatar, ShortAddress, TokenGlyph } from "@gleam/ui/src/components/wallet/index.ts";
 import { formatCurrencyValue } from "@gleam/ui/src/format/currency.ts";
-import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
 import { useAddressIdentity } from "../../../address-identity";
 import { useLocale, useT } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
@@ -200,7 +199,7 @@ export function ComposeStep({
           <span className="flex min-w-0 items-center gap-2">
             <AccountAvatar svgMarkup={identity.avatarSvg(wallet.address)} label={t("send.avatarLabel", { name: wallet.name })} size={20} />
             <span className="truncate font-semibold text-foreground">{wallet.name}</span>
-            <span className="flex-shrink-0 font-mono text-caption text-faint">{truncateAddress(wallet.address, 6)}</span>
+            <ShortAddress address={wallet.address} ends={1} tone="quiet" className="flex-shrink-0 text-caption" />
           </span>
         </div>
 

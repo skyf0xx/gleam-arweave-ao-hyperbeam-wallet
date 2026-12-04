@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { WalletSummary } from "@gleam/core";
-import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
+import { ShortAddress } from "@gleam/ui/src/components/wallet/index.ts";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { CameraIcon, LockIcon, MonitorIcon } from "@gleam/ui/src/primitives/icons.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
@@ -31,7 +31,7 @@ export function AirgapPairView({ wallet, signer, sheetContainer, onDone }: Airga
           <p className="text-center text-label">
             <span className="font-semibold text-foreground">{wallet.name}</span>
             <span className="text-faint"> · </span>
-            <span className="font-mono text-muted">{truncateAddress(wallet.address, 6)}</span>
+            <ShortAddress address={wallet.address} tone="quiet" />
           </p>
         </div>
         {/* Centred as a block, left-aligned inside, so the numbers line up. */}

@@ -4,7 +4,7 @@ import { WALLET_APPROVAL_ORIGIN, type SigningApprovalPreview, type TokenBalance 
 import { DEFAULT_AO_TOKEN } from "@gleam/ui";
 import { addressText } from "@gleam/ui/src/components/wallet/MemorableAddress.testing.ts";
 import { formatCurrencyValue, HIDDEN_AMOUNT } from "@gleam/ui/src/format/currency.ts";
-import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
+import { shortAddressText } from "@gleam/ui/src/components/wallet/ShortAddress.testing.ts";
 import { groupDigits, type TransferContext } from "../transfer-review/model";
 import { SigningApprovalScreen, type SigningApprovalScreenProps } from "./SigningApprovalScreen";
 import { LoadSignedDataProvider, type LoadSignedData } from "./SignedDataText";
@@ -134,9 +134,9 @@ describe("SigningApprovalScreen transfer layout: AO token", () => {
     expect(screen.getAllByText("AO").length).toBeGreaterThan(0);
     expect(screen.getByText(`≈ ${formatCurrencyValue(1.5 * 8.4, "USD")}`)).toBeTruthy();
     expect(screen.getByText("Main")).toBeTruthy();
-    expect(screen.getByText("Gx7c…k2Qa")).toBeTruthy();
+    expect(screen.getByText(shortAddressText(FROM.address, 1))).toBeTruthy();
     expect(screen.getByText(addressText(RECIPIENT))).toBeTruthy();
-    expect(screen.getByText(truncateAddress(AO, 6))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(AO))).toBeTruthy();
     expect(screen.getByText("None")).toBeTruthy();
     expect(balanceAfterText()).toBe("10.75 AO");
   });
@@ -398,7 +398,7 @@ describe("SigningApprovalScreen transfer layout: data items", () => {
     expect(screen.getByText("Transfer request")).toBeTruthy();
     expect(screen.getByText("1.5")).toBeTruthy();
     expect(screen.getByText(addressText(RECIPIENT))).toBeTruthy();
-    expect(screen.getByText(truncateAddress(AO, 6))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(AO))).toBeTruthy();
     expect(screen.getByText("None")).toBeTruthy();
     openDetails();
     expect(screen.getByText("signDataItem")).toBeTruthy();
@@ -447,8 +447,8 @@ describe("SigningApprovalScreen transfer layout: data items", () => {
     };
     renderScreen({ preview });
     expect(screen.getByRole("button", { name: /^Details/ }).getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText(truncateAddress(AO, 6))).toBeTruthy();
-    expect(screen.getByText(truncateAddress(OTHER, 6))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(AO))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(OTHER))).toBeTruthy();
     expect(screen.getByText(exactGroup("1500000000000"))).toBeTruthy();
     expect(screen.getByText(exactGroup("7000000"))).toBeTruthy();
   });
@@ -463,7 +463,7 @@ describe("SigningApprovalScreen transfer layout: data items", () => {
       ],
     };
     renderScreen({ preview });
-    expect(screen.getByText(truncateAddress(AO, 6))).toBeTruthy();
+    expect(screen.getByText(shortAddressText(AO))).toBeTruthy();
     expect(screen.getByText(exactGroup("1500000000000"))).toBeTruthy();
   });
 

@@ -117,7 +117,7 @@ describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
     const send = vi.fn().mockResolvedValue(STATE);
     render(<WalletSwitcherView runtime={fakeRuntime({ send })} onSwitched={vi.fn()} onBack={vi.fn()} onAddWallet={vi.fn()} onManage={vi.fn()} />);
 
-    fireEvent.click(await screen.findByText("Kx7p…efgh"));
+    fireEvent.click((await screen.findAllByText("Kx7p"))[0]!);
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(STATE.wallets[1]!.address));
     expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "switchWallet" }));
