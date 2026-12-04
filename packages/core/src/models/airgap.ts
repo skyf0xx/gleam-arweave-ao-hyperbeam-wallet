@@ -45,6 +45,10 @@ export interface AirgapSignReview {
   messageHex?: string;
   /** The whole message, as text or as hex like its preview, when the preview is cut. */
   messageFull?: string;
+  /** A data item's or transaction's data, as text when it is safe to show as text and hex otherwise, cut to a readable length. */
+  dataPreview?: string;
+  /** The whole data, in the same form as its preview, when the preview is cut. */
+  dataFull?: string;
 }
 
 /** A sign request as scanned, before the runtime checks it. `requestId` is hex; the signature QR echoes it back. */

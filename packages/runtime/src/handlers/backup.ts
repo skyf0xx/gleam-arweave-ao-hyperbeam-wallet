@@ -45,7 +45,7 @@ import { mergePulled } from "./backup-merge";
 import { loadWallets } from "../stored-data";
 import { loadAirgapMode } from "./airgap";
 import { loadBackupKey, loadBackupState, updateBackupState, type BackupState, type StoredBackupKey } from "./backup-state";
-import type { KeySession } from "./key-session";
+import { openSessionUnlockedAt, type KeySession } from "./key-session";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -57,7 +57,7 @@ const MAX_WRITE_ATTEMPTS = 3;
 /** The vault operations backup needs. `WalletLifecycleHandler` provides them. */
 export interface BackupVault {
   checkVaultPassword(req: { password: string }): Promise<void>;
-  unlockWallet(req: { password: string }): Promise<{ unlockedWalletIds: string[] }>;
+  unlockWallet(req: { password: string; onlyIfSessionUnlockedAt?: number | null }): Promise<{ unlockedWalletIds: string[] }>;
 }
 
 export interface BackupHandlerDeps {
@@ -373,10 +373,14 @@ export class BackupHandler {
    * and writes again when its copy isn't there.
    *
    * A wallet a pull added has no key loaded, so Gleam then locks, or
-   * unlocks again with `password`. That waits for the write, which seals
-   * with the backup key a lock drops, and runs when the write fails too.
+   * unlocks again with `password` while the session the write started in
+   * is still open. A lock during the write ends that session, and the
+   * password the write kept must not undo it. That waits for the write,
+   * which seals with the backup key a lock drops, and runs when the write
+   * fails too.
    */
   private async write({ password, ...options }: WriteOptions): Promise<WriteOutcome> {
+    const startedUnlockedAt = await openSessionUnlockedAt(this.storage);
     let pulledKeyfileWallet = false;
     try {
       return await this.inTurn(async () => {
@@ -388,7 +392,12 @@ export class BackupHandler {
         }
       });
     } finally {
-      if (pulledKeyfileWallet) await (password === undefined ? this.lock() : this.vault.unlockWallet({ password }));
+      if (pulledKeyfileWallet) {
+        const unlocked =
+          password !== undefined &&
+          (await this.vault.unlockWallet({ password, onlyIfSessionUnlockedAt: startedUnlockedAt })).unlockedWalletIds.length > 0;
+        if (!unlocked) await this.lock();
+      }
     }
   }
 
@@ -458,6 +467,8 @@ export class BackupHandler {
     const devices = { ...newestDevices(others, MAX_BACKUP_DEVICES - 1), [state.writer]: mine };
     const stamp = { v: 1, backupId: stored.backupId, updatedAt: startedAt, writer: state.writer } as const;
     const sealed = await this.sessionKeys.sealBackup(encodeBackupBody({ ...stamp, devices }), stored.backupId);
+    // Airgap mode turned on while this write ran: nothing leaves the phone after it.
+    if ((await loadAirgapMode(this.storage)).enabled) return "off";
     await cloud.write(encodeBackupFile({ header: { ...stamp, wrapped: stored.wrapped, passkeys: backupPasskeysOf(devices) }, sealed }));
     return "written";
   }

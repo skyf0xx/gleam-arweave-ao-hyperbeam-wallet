@@ -29,7 +29,7 @@ import { decodeTransactionTag, messageText, summarize } from "./prepared-check";
 /** Every Arweave signature is RSA-PSS with a 32-byte salt. A request for any other length can't be met. */
 const SALT_LENGTH = 32;
 
-/** As many bytes of a binary message as the review shows in hex; its size row covers the rest. */
+/** As many bytes of a binary message or data as the review shows in hex; "Show all" covers the rest. */
 const MESSAGE_HEX_BYTES = 500;
 
 const ATOMIC = /^\d+$/;
@@ -107,6 +107,23 @@ function messageReview(data: Uint8Array): Pick<AirgapSignReview, "messageHex" | 
   return { messageHex: toHex(data.slice(0, MESSAGE_HEX_BYTES)) + (cut ? "…" : ""), ...(cut ? { messageFull: toHex(data) } : {}) };
 }
 
+/**
+ * A data item's or transaction's data, shown as a message is: the phone is
+ * the one review on the offline device, so it signs only data it showed.
+ */
+function dataReview(payload: UnsignedPayload): Pick<AirgapSignReview, "dataPreview" | "dataFull"> {
+  if (payload.kind === "message") return {};
+  const data = payload.kind === "dataItem" ? readDataItemFields(payload.raw).data : base64UrlToBytes(payload.transaction.data);
+  if (data.byteLength === 0) return {};
+  const text = messageText(data);
+  if (text !== null) {
+    const full = messageText(data, Infinity)!;
+    return { dataPreview: text, ...(full === text ? {} : { dataFull: full }) };
+  }
+  const cut = data.byteLength > MESSAGE_HEX_BYTES;
+  return { dataPreview: toHex(data.slice(0, MESSAGE_HEX_BYTES)) + (cut ? "…" : ""), ...(cut ? { dataFull: toHex(data) } : {}) };
+}
+
 function payloadTags(payload: UnsignedPayload): Tag[] {
   if (payload.kind === "transaction") return payload.transaction.tags.map(decodeTransactionTag);
   if (payload.kind === "dataItem") return readDataItemFields(payload.raw).tags;
@@ -142,7 +159,7 @@ export class AirgapSignHandler {
     try {
       payload = readPayload(req.kind, base64UrlToBytes(req.data), wallet.publicKey);
       const summary = summarize(payload);
-      review = { summary, tags: payloadTags(payload), ...(payload.kind === "message" ? messageReview(payload.data) : {}) };
+      review = { summary, tags: payloadTags(payload), ...(payload.kind === "message" ? messageReview(payload.data) : dataReview(payload)) };
     } catch (error) {
       if (error instanceof AirgapRequestError) throw error;
       throw new AirgapRequestError("unsupported", "The request couldn't be read.");

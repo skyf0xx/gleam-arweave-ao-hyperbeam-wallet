@@ -8,11 +8,15 @@ afterEach(() => {
   cleanup();
 });
 
+// The wallet's card reads its value on its own; these tests are about the page's own calls, so those reads never settle.
+const CARD_READS = new Set(["getDisplaySettings", "getBalance", "getTokenBalances", "getPendingTransfers", "getTokenPrices"]);
+
 function fakeRuntime(overrides: Partial<RuntimePort> = {}): RuntimePort {
+  const send = overrides.send ?? vi.fn();
   return {
-    send: vi.fn(),
     onMessage: vi.fn(() => () => {}),
     ...overrides,
+    send: ((message: { type: string }) => (CARD_READS.has(message.type) ? new Promise(() => {}) : send(message as never))) as RuntimePort["send"],
   };
 }
 

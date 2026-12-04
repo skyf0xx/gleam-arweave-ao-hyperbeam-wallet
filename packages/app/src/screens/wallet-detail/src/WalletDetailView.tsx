@@ -7,13 +7,11 @@ import {
   keyfileDownloadError,
   type RequestDownloadsPermission,
 } from "../../../keyfile/download";
-import { AccountAvatar, MemorableAddress } from "@gleam/ui/src/components/wallet/index.ts";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { TextField } from "@gleam/ui/src/primitives/text-field.tsx";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { RiskNotice } from "@gleam/ui/src/primitives/risk-notice.tsx";
 import { PasswordStep, StepColumn } from "@gleam/ui/src/components/onboarding/index.ts";
-import { useAddressIdentity } from "../../../address-identity";
 import { useCopy } from "@gleam/ui/src/primitives/use-copy.ts";
 import { useT, type TFunction } from "../../../i18n";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
@@ -24,6 +22,7 @@ import { useBackupStatus } from "../../backup/src/useBackup";
 import { WALLET_STATE_QUERY_KEY } from "../../activity";
 import { useIsAirgapWallet } from "../../../airgap-wallet";
 import { RemoveAirgapSheet } from "./RemoveAirgapSheet";
+import { WalletFaceCard } from "../../wallet-switcher";
 
 // JWK is what nearly every wallet is, so only the other methods get a label.
 // `airgap` is undefined while that check runs, so a phone isn't called a Keystone for a frame.
@@ -91,8 +90,6 @@ export function WalletDetailView({
 }: WalletDetailViewProps) {
   const t = useT();
   const { downloads, capabilities } = usePlatform();
-  const identity = useAddressIdentity();
-  const avatarSvg = identity.avatarSvg(wallet.address);
   const { copied: addressCopied, copy: copyAddress } = useCopy(wallet.address);
 
   const [name, setName] = useState(wallet.name);
@@ -191,25 +188,24 @@ export function WalletDetailView({
       <ScreenHeader title={t("walletDetail.title")} onBack={onBack} />
 
       <div className="flex flex-1 flex-col gap-6 px-6 phone:px-5 pb-6 pt-7 phone:pt-4">
-        <div className="gleam-lens-up group flex items-center gap-3.5 phone:items-start silica:-mx-6 silica:-mt-7 silica:px-6 silica:pb-5 silica:pt-7 phone:silica:-mx-5 phone:silica:-mt-4 phone:silica:px-5 phone:silica:pt-4">
-          <AccountAvatar svgMarkup={avatarSvg} label={t("walletDetail.avatarOf", { name: wallet.name })} size={44} />
-          {/* The name is edited in the field below, so this block shows only the address. */}
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            {methodLabel ? (
-              <span className="text-label text-faint">
-                {airgap ? `${methodLabel} · ${t("walletDetail.signsWithQr")}` : methodLabel}
-              </span>
-            ) : null}
-            <MemorableAddress address={wallet.address} emphasisPick={identity.emphasisPick} className="-ml-[0.35ch] phone:-ml-[0.25ch]" />
-          </div>
-          <CopyButton
-            copied={addressCopied}
-            onCopy={copyAddress}
-            label={addressCopied ? t("walletDetail.addressCopied") : t("walletDetail.copyAddress")}
-            title={addressCopied ? t("walletDetail.copied") : t("walletDetail.copyAddress")}
-            iconSize={15}
-            reveal
-            className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md transition-opacity hover:bg-hover focus-visible:opacity-100 group-hover:opacity-100 phone:opacity-100 phone:hit-target"
+        {/* In silica the card hangs in a pane of glass from the header, as the screen's who; elsewhere the wrapper is inert. */}
+        <div className="gleam-lens-up silica:-mx-6 silica:-mt-7 silica:px-6 silica:pb-5 silica:pt-7 phone:silica:-mx-5 phone:silica:-mt-4 phone:silica:px-5 phone:silica:pt-4">
+          <WalletFaceCard
+            runtime={runtime}
+            wallet={wallet}
+            name={trimmedName || wallet.name}
+            label={methodLabel && airgap ? `${methodLabel} · ${t("walletDetail.signsWithQr")}` : methodLabel}
+            onCopyAddress={copyAddress}
+            copyButton={
+              <CopyButton
+                copied={addressCopied}
+                onCopy={copyAddress}
+                label={addressCopied ? t("walletDetail.addressCopied") : t("walletDetail.copyAddress")}
+                title={addressCopied ? t("walletDetail.copied") : t("walletDetail.copyAddress")}
+                iconSize={14}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:text-foreground phone:hit-target"
+              />
+            }
           />
         </div>
 

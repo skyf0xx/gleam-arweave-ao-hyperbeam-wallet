@@ -281,6 +281,21 @@ describe("BackupHandler: airgap mode", () => {
     expect(target.cloud.account.writes).toBe(2);
   });
 
+  it("uploads nothing when the mode turns on during a write", async () => {
+    const target = await backedUp();
+    await target.lifecycle.renameWallet({ walletId: walletsOf(target)[0]!.id, name: "Renamed" });
+    await target.backup.markChanged();
+    const read = target.cloud.read.bind(target.cloud);
+    target.cloud.read = async () => {
+      const file = await read();
+      await target.storage.set(AIRGAP_MODE_KEY, { enabled: true });
+      return file;
+    };
+
+    await target.backup.sync();
+    expect(target.cloud.account.writes).toBe(1);
+  });
+
   it("refuses to set up before signing in", async () => {
     const account = new InMemoryCloudAccount();
     account.signedIn = false;
@@ -611,6 +626,30 @@ describe("BackupHandler: sync between devices", () => {
     const { second } = await pair();
     expect(await second.keySession.isVaultLocked()).toBe(false);
     const main = walletsOf(second).find((wallet) => wallet.name === "Main")!;
+    expect(await second.keySession.getSigner(main.id)).not.toBeNull();
+  });
+
+  it("stays locked when a lock lands during the joining write", async () => {
+    const first = await backedUp();
+    const second = await unlocked(first.cloud.account, otherVault);
+
+    // The lock lands while the joining write uploads, after the pull merged the other install's keyfile wallets.
+    let lockedDuringWrite = false;
+    const write = second.cloud.write.bind(second.cloud);
+    second.cloud.write = async (bytes) => {
+      await write(bytes);
+      await second.lifecycle.lockWallet();
+      lockedDuringWrite = await second.keySession.isVaultLocked();
+    };
+
+    await second.backup.setUp({ password: PASSWORD });
+
+    expect(lockedDuringWrite).toBe(true);
+    expect(await second.keySession.isVaultLocked()).toBe(true);
+    const main = walletsOf(second).find((wallet) => wallet.name === "Main")!;
+    expect(await second.keySession.getSigner(main.id)).toBeNull();
+
+    await second.lifecycle.unlockWallet({ password: PASSWORD });
     expect(await second.keySession.getSigner(main.id)).not.toBeNull();
   });
 

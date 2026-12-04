@@ -213,6 +213,13 @@ packages/app/src/screens/terms/src/TermsGate.tsx A screen outside the key, signi
 packages/app/src/screens/wallet-switcher/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/wallet-switcher/src/WalletSwitcherView.tsx Wallet list and switch buttons; switching is the listed wallet-lifecycle handler.
 packages/app/src/screens/wallet-switcher/src/useSwitchWallet.ts Calls switchWallet, the listed wallet-lifecycle handler, and updates the cached state.
+packages/app/src/screens/wallet-switcher/src/useWalletValue.ts Adds up a wallet's balances times prices for display; moves nothing.
+packages/app/src/screens/wallet-switcher/src/WalletCard.tsx One wallet's card in the switcher; its buttons switch and open details through the view.
+packages/app/src/screens/wallet-switcher/src/orderByKind.ts Orders the wallet list by kind for display.
+packages/app/src/screens/wallet-switcher/src/useStackSettle.ts Slides the switcher's cards into place; display only.
+packages/app/src/screens/wallet-switcher/src/cardSurface.ts The wallet cards' edge and colour wash; display only.
+packages/app/src/screens/wallet-switcher/src/WalletFaceCard.tsx The wallet page's card: name, value and address, with the page's own copy button.
+packages/app/src/screens/wallet-switcher/src/CopyOnClick.tsx Makes a click on an address call its copy button's handler; copies nothing itself.
 apps/mobile/src/adapters/back-button.ts Android back-button handling; an unused press minimises the app instead of closing it, keeping the unlocked session.
 apps/mobile/src/adapters/qr-scanner.ts Barcode plugin wrapper; scanned text is validated by the listed send form and shown by transfer-review.
 apps/mobile/src/adapters/store-review.ts Store review prompt; the system decides whether anything shows.

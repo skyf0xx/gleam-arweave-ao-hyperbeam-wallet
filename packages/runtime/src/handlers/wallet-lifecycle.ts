@@ -32,7 +32,7 @@ import {
   type EncryptOptions,
   generateJWK,
 } from "@gleam/core/signer";
-import type { KeySession } from "./key-session";
+import { openSessionUnlockedAt, type KeySession } from "./key-session";
 import {
   LOCK_SETTINGS_KEY,
   loadDisplaySettings,
@@ -540,8 +540,13 @@ export class WalletLifecycleHandler {
    * is known. That runs after the session is saved and is not awaited, so
    * it never delays or fails the unlock.
    */
-  async unlockWallet(req: { password: string }): Promise<{ unlockedWalletIds: string[] }> {
+  async unlockWallet(req: { password: string; onlyIfSessionUnlockedAt?: number | null }): Promise<{ unlockedWalletIds: string[] }> {
     return this.keySession.withSessionLock(async () => {
+      // A caller that kept the password (a backup write) unlocks only in the session it began in, so a lock since holds.
+      if (req.onlyIfSessionUnlockedAt !== undefined) {
+        const open = await openSessionUnlockedAt(this.storage);
+        if (open === null || open !== req.onlyIfSessionUnlockedAt) return { unlockedWalletIds: [] };
+      }
       const wallets = await loadWallets(this.storage);
       const activeWalletId = await loadActiveWalletId(this.storage, wallets);
       const ordered = [

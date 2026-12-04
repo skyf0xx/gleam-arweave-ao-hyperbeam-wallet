@@ -984,6 +984,24 @@ select,
   }
 }
 
+/* The wallet switcher's open card: its address settles in as the cards under it slide down to make room. */
+@keyframes gleam-card-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.gleam-card-open {
+  animation: gleam-card-open 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gleam-card-open {
+    animation: none;
+  }
+}
+
 /*
  * Main-screen tokens/activity dock-in — once that section detaches from
  * document flow to float fixed at the top (see MainScreenView.tsx's
