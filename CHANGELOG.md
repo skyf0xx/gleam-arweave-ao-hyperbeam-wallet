@@ -3,6 +3,21 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.3.0 (2026-12-04)
+
+### Added
+
+- The Wallets screen shows each wallet as a card in its own colour, with what it's worth. Your active wallet's card is open, with its whole address.
+- Click a wallet's address to copy it.
+
+### Changed
+
+- A wallet's page opens on that wallet's card.
+
+### Security
+
+- Security fixes.
+
 ## v2.2.0 (2026-12-04)
 
 ### Added
