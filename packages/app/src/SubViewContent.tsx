@@ -13,6 +13,8 @@ import { BackupView } from "./screens/backup/index.tsx";
 import { NetworkPeersView } from "./screens/network-peers/index.tsx";
 import { AppearanceView, SettingsHomeView } from "./screens/settings-home/index.tsx";
 import { BrowserView } from "./screens/browser/index.tsx";
+import { DappsView } from "./screens/dapps/index.tsx";
+import { useDappsShown } from "./dapps-shown";
 import { ConnectedAppsView } from "./screens/connected-apps/index.tsx";
 import { ManageTokensView } from "./screens/manage-tokens/index.tsx";
 import { DisplayCurrencyView } from "./screens/display-currency/index.tsx";
@@ -69,6 +71,7 @@ export function SubViewContent({
   setHomeTab,
 }: SubViewContentProps) {
   const platform = usePlatform();
+  const dappsShown = useDappsShown();
   const t = useT();
   const switchWallet = useSwitchWallet(runtime);
   const airgapped = useAirgapMode(runtime, platform.capabilities.airgapMode);
@@ -266,6 +269,8 @@ export function SubViewContent({
         sheetContainer={layoutRoot}
       />
     );
+  } else if (subView.kind === "dapps") {
+    return <DappsView onBack={() => setSubView({ kind: "home" })} />;
   } else if (subView.kind === "manage-tokens") {
     return (
       <ManageTokensView
@@ -307,7 +312,13 @@ export function SubViewContent({
             onOpenSettings={() => setSubView({ kind: "settings-home" })}
             onOpenPoints={() => setSubView({ kind: "points" })}
             onOpenInvites={(walletId) => void openInvites(walletId)}
-            onOpenBrowser={platform.capabilities.dappBrowser ? () => setSubView({ kind: "browser" }) : undefined}
+            onOpenBrowser={
+              platform.capabilities.dappBrowser
+                ? () => setSubView({ kind: "browser" })
+                : dappsShown
+                  ? () => setSubView({ kind: "dapps" })
+                  : undefined
+            }
             onUseGleamOnSite={(site) => setSubView({ kind: "use-gleam-on-site", ...site })}
             onOpenCollectible={(collectible) => setSubView({ kind: "collectible", collectible })}
             onAddToken={() => setSubView({ kind: "manage-tokens" })}

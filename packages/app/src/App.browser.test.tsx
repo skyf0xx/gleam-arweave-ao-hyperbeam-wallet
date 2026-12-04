@@ -4,8 +4,10 @@ import type { RuntimePort, WalletState, WalletSummary } from "@gleam/core";
 import { fakeAppPlatform, renderWithPlatform as render } from "./app-platform/testing";
 import type { BrowseLinkPort, DappBrowserPort } from "./app-platform/types";
 import App from "./App";
+import { setDappsShown } from "./dapps-shown";
 
 afterEach(() => {
+  setDappsShown(true);
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -95,10 +97,31 @@ describe("App browser", () => {
     expect(await screen.findByLabelText("Address")).toBeTruthy();
   });
 
-  it("has no browser button where the host has none", async () => {
+  it("opens the dApp list where the host has no browser", async () => {
+    await setup(false).mount();
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "dApps" }));
+    });
+    expect(await screen.findByRole("link", { name: "bazar.arweave.net" })).toBeTruthy();
+    expect(screen.queryByLabelText("Address")).toBeNull();
+  });
+
+  it("hides the dApps button where the host has no browser and the list is turned off", async () => {
+    setDappsShown(false);
     await setup(false).mount();
     await screen.findByRole("button", { name: "Settings" });
-    expect(screen.queryByRole("button", { name: "Browser" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "dApps" })).toBeNull();
+  });
+
+  it("leaves the dApps out of the browser when the list is turned off", async () => {
+    setDappsShown(false);
+    await setup(true).mount();
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Browser" }));
+    });
+    await screen.findByLabelText("Address");
+    expect(screen.queryByRole("region", { name: "dApps" })).toBeNull();
+    expect(screen.queryByText("bazar.arweave.net")).toBeNull();
   });
 
   it("closes the page and shows the lock screen when the wallet locks while browsing", async () => {

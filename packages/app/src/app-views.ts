@@ -17,6 +17,8 @@ export type MainSubView =
   | { kind: "network-peers" }
   /** `linkId` is set for a page a browse link opened, so a second link reopens the screen on its page. */
   | { kind: "browser"; url?: string; linkId?: number }
+  /** The built-in dApps as links, where the host has no browser screen. */
+  | { kind: "dapps" }
   /** `origin` is the site whose entry to show; `returnToUrl` is the browser page to go back to. */
   | { kind: "connected-apps"; origin?: string; returnToUrl?: string }
   | { kind: "manage-tokens" }

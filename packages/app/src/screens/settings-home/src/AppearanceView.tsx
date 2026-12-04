@@ -1,10 +1,11 @@
 import type { RuntimePort } from "@gleam/core";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { OptionRow } from "@gleam/ui/src/primitives/option-list.tsx";
-import { SelectRow } from "@gleam/ui/src/primitives/setting-rows.tsx";
+import { SelectRow, ToggleRow } from "@gleam/ui/src/primitives/setting-rows.tsx";
 import { usePlatform } from "../../../app-platform/context";
 import { usePriceTicker } from "../../../price-ticker";
 import { useDisplaySettings } from "../../../display-settings";
+import { setDappsShown, useDappsShown } from "../../../dapps-shown";
 import { LANGUAGES, useLanguage, useT } from "../../../i18n";
 
 export interface AppearanceViewProps {
@@ -17,7 +18,7 @@ export interface AppearanceViewProps {
   airgapped?: boolean;
 }
 
-/** How Gleam looks and reads: currency, language, the home screen's layout and, in the extension, the toolbar price. The theme toggle is on the settings screen. */
+/** How Gleam looks and reads: currency, language, the home screen's layout, the dApps list and, in the extension, the toolbar price. The theme toggle is on the settings screen. */
 export function AppearanceView({
   runtime,
   onBack,
@@ -31,6 +32,7 @@ export function AppearanceView({
   const { settings: display } = useDisplaySettings(runtime);
   const showPriceTicker = usePlatform().capabilities.priceTicker;
   const { ticker, update: updateTicker } = usePriceTicker(runtime, showPriceTicker);
+  const dappsShown = useDappsShown();
 
   return (
     <div className="flex min-h-full flex-col">
@@ -52,6 +54,12 @@ export function AppearanceView({
           value={airgapped ? t("airgap.disabled") : undefined}
           disabled={airgapped}
           onClick={onOpenHomeScreen}
+        />
+        <ToggleRow
+          title={t("settingsHome.showDapps")}
+          checked={dappsShown}
+          disabled={false}
+          onToggle={() => setDappsShown(!dappsShown)}
         />
         {showPriceTicker ? (
           <SelectRow

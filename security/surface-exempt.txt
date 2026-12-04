@@ -45,6 +45,7 @@ packages/app/src/screens/send/src/useLookalikeOf.ts A screen outside the key, si
 packages/app/src/screens/send/src/useSendQuotes.ts A screen outside the key, signing and approval paths.
 packages/app/src/security-phrase-icon.ts Display preferences and share text.
 packages/app/src/token-visibility.ts Display preferences and share text.
+packages/app/src/dapps-shown.ts Display preferences and share text.
 packages/core/src/activity/index.ts Activity merge for display; the settle that writes the log is in reads.ts.
 packages/core/src/activity/merge.ts Activity merge for display; the settle that writes the log is in reads.ts.
 packages/core/src/ao/asset-scan.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
@@ -237,6 +238,8 @@ apps/mobile/src/adapters/plugin-error.ts Reads a plugin rejection's code; no dat
 packages/app/src/security-phrase.ts Loads the security phrase's word; shown to the user, never trusted.
 packages/app/src/screens/activity/src/useWalletState.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/src/useConnectedApps.ts A screen outside the key, signing and approval paths.
+packages/app/src/screens/dapps/index.tsx A screen outside the key, signing and approval paths.
+packages/app/src/screens/dapps/src/DappsView.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/send/src/useKnownAddresses.ts The send form; transfer-review (listed) shows what is sent and the background checks it.
 packages/app/src/screens/main-screen/src/ActivityPanel.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/main-screen/src/HomeHeader.tsx A screen outside the key, signing and approval paths.

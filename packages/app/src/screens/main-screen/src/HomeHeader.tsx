@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import type { PortfolioHistoryRange, WalletSummary } from "@gleam/core";
 import { BackIcon } from "@gleam/ui/src/primitives/icons.tsx";
+import { usePlatform } from "../../../app-platform/context";
 import { useT } from "../../../i18n";
 import { AccountPill } from "./AccountPill";
 import { GlobeIcon, SettingsIcon } from "./homeIcons";
@@ -48,6 +49,8 @@ export function HomeHeader({
   onOpenBrowser,
 }: HomeHeaderProps) {
   const t = useT();
+  // Where the host has no browser screen, the globe opens the dApp list instead.
+  const { dappBrowser } = usePlatform().capabilities;
 
   return (
     <div ref={headerRef} className="gleam-frost-bar relative sticky top-[var(--inset-top)] z-30 flex items-center justify-between gap-2.5 bg-background px-5 pb-2.5 pt-4 phone:h-16 phone:py-0">
@@ -94,7 +97,7 @@ export function HomeHeader({
         {onOpenBrowser ? (
           <button
             type="button"
-            aria-label={t("mainScreen.browser")}
+            aria-label={dappBrowser ? t("mainScreen.browser") : t("browser.dapps")}
             onClick={onOpenBrowser}
             className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-foreground phone:h-11 phone:w-11 gleam-frost-round"
           >
