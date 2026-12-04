@@ -7,6 +7,7 @@ import { shownHost } from "../../../hostname";
 import { BUILT_IN_ICONS, isMonoIcon } from "./built-in-icons";
 import { originOf, trailText, type BrowserVisit } from "./history";
 import { useVisitTime } from "./useVisitTime";
+import { useDappsShown } from "../../../dapps-shown";
 
 export interface StartScreenProps {
   /** What the user has typed in the address field. */
@@ -50,6 +51,7 @@ export function StartScreen({
 }: StartScreenProps) {
   const t = useT();
   const visitTime = useVisitTime();
+  const dappsShown = useDappsShown();
   /** Where the user last was on `origin` and when, from the newest visit there. */
   const lastVisit = (origin: string): string | undefined => {
     const visit = history.find((entry) => originOf(entry.url) === origin);
@@ -57,7 +59,8 @@ export function StartScreen({
   };
   const iconOf = (url: string): string | undefined => icons[url] ?? BUILT_IN_ICONS[url];
   const savedSites = sitesOf(saved);
-  const builtIn = sitesOf(BUILT_IN_SITES);
+  // Turned off in Display settings, the built-ins leave the list and the address bar's matches.
+  const builtIn = sitesOf(dappsShown ? BUILT_IN_SITES : []);
   const shown = new Set([...savedSites, ...builtIn].map((site) => site.host));
   const recentSites = sitesOf(recent).filter((site) => !shown.has(site.host));
 
@@ -103,11 +106,13 @@ export function StartScreen({
           ))}
         </Section>
       ) : null}
-      <Section title={t("browser.dapps")}>
-        {builtIn.map((site) => (
-          <SiteRow key={site.url} host={site.host} icon={iconOf(site.url)} onOpen={() => onOpen(site.url)} />
-        ))}
-      </Section>
+      {builtIn.length > 0 ? (
+        <Section title={t("browser.dapps")}>
+          {builtIn.map((site) => (
+            <SiteRow key={site.url} host={site.host} icon={iconOf(site.url)} onOpen={() => onOpen(site.url)} />
+          ))}
+        </Section>
+      ) : null}
       {hasHistory ? (
         <Section
           title={t("browser.recent")}
