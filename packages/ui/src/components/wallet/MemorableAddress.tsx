@@ -90,7 +90,9 @@ export function MemorableAddress({
               {chunk.text}
             </span>
           ))}
-          {trailing ? <span className="flex items-center pl-[0.35ch]">{trailing}</span> : null}
+          {/* No width and one line's height: a touch-sized button overflows its cell into the row's empty end, rather
+              than widening its column for both rows or making its row taller than the other. */}
+          {trailing ? <span className="flex h-[1.75em] w-0 items-center overflow-visible pl-[0.35ch]">{trailing}</span> : null}
         </span>
       </span>
     </span>
