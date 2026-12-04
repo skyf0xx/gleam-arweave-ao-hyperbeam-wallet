@@ -150,6 +150,21 @@ describe("Airgap signing: the phone signs exactly what its review showed", () =>
     expect(short.messageFull).toBeUndefined();
   });
 
+  it("carries a data item's data, as text or as hex, so the phone shows the data it signs", async () => {
+    const code = 'Send({ Target = "x", Action = "Transfer", Quantity = "1" })';
+    const evalItem = buildUnsignedDataItem(owner, { target: AO, data: encode(code), tags: [{ name: "Action", value: "Eval" }] });
+    const text = await handler.prepare(request("dataItem", evalItem));
+    expect(text.dataPreview).toBe(code);
+    expect(text.dataFull).toBeUndefined();
+
+    const binary = await handler.prepare(request("dataItem", buildUnsignedDataItem(owner, { target: AO, data: new Uint8Array(600).fill(0xff), tags: [] })));
+    expect(binary.dataPreview).toMatch(/^(ff)+…$/);
+    expect(binary.dataFull).toBe("ff".repeat(600));
+
+    const transfer = await handler.prepare(request("transaction", encode(JSON.stringify(transaction()))));
+    expect(transfer.dataPreview).toBeUndefined();
+  });
+
   it("signs only the latest request it reviewed, and only once", async () => {
     const first = await handler.prepare(request("message", encode("first")));
     const second = await handler.prepare(request("message", encode("second")));

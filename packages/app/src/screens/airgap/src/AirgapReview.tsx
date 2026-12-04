@@ -53,7 +53,7 @@ export function AirgapReview({ review, walletName }: { review: AirgapSignReview;
         <AddressRow label={t("airgap.to")} address={summary.recipient} />
         <ActionRow tags={tags} />
         <Row label={t("approval.fee")} value={<Ar winston={summary.fee} />} />
-        {summary.dataSize !== "0" ? <Row label={t("approval.data")} value={t("approval.bytes", { size: summary.dataSize })} /> : null}
+        <DataRow review={review} size={summary.dataSize} showEmpty={false} />
         <OtherTags tags={tags} reader="plain" />
       </SendLayout>
     );
@@ -86,9 +86,7 @@ export function AirgapReview({ review, walletName }: { review: AirgapSignReview;
           <Row label={t("approval.amount")} value={<Ar winston={summary.quantity} />} />
         ) : null}
         {"fee" in summary ? <Row label={t("approval.fee")} value={<Ar winston={summary.fee} />} /> : null}
-        {summary.kind === "dataItem" || summary.kind === "transaction" ? (
-          <Row label={t("approval.data")} value={t("approval.bytes", { size: summary.dataSize })} />
-        ) : null}
+        {summary.kind === "dataItem" || summary.kind === "transaction" ? <DataRow review={review} size={summary.dataSize} showEmpty /> : null}
       </div>
       {"unreadableTokenTransfer" in summary && summary.unreadableTokenTransfer ? (
         <p role="alert" className="text-caption leading-snug text-warning">
@@ -149,6 +147,20 @@ function OtherTags({ tags, reader }: { tags: readonly Tag[]; reader: TransferTag
       {rest.map((tag, index) => (
         <Row key={index} label={<UntrustedText text={tag.name} />} value={<UntrustedText text={tag.value} />} mono />
       ))}
+    </div>
+  );
+}
+
+/** The data the payload signs, shown in full like a message; only its size when it has none. */
+function DataRow({ review, size, showEmpty }: { review: AirgapSignReview; size: string | number; showEmpty: boolean }) {
+  const t = useT();
+  if (review.dataPreview === undefined) {
+    return showEmpty || String(size) !== "0" ? <Row label={t("approval.data")} value={t("approval.bytes", { size: String(size) })} /> : null;
+  }
+  return (
+    <div className="flex flex-col gap-1.5 border-b border-line py-3">
+      <FieldLabel>{t("approval.data")}</FieldLabel>
+      <MessageText text={review.dataPreview} size={Number(size)} full={review.dataFull} />
     </div>
   );
 }
