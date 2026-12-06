@@ -30,7 +30,7 @@
   "devDependencies": {
     "@keystonehq/bc-ur-registry-arweave": "0.5.3",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/react": "^19.2.14",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.3",
     "@wxt-dev/module-react": "^1.1.5",
     "hash-wasm": "4.13.0",
