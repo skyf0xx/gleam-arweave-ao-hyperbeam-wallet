@@ -376,7 +376,7 @@ export function createRuntime(platform: Platform): Runtime {
 
     // settings
     getNetworkSettings: () => reads.getNetworkSettings(),
-    setNetworkSettings: (data) => saveNetworkSettings(storage, data),
+    setNetworkSettings: unlocked((data) => saveNetworkSettings(storage, data)),
     getLockSettings: () => lifecycle.getLockSettings(),
     getAirgapMode: () => loadAirgapMode(storage),
     setAirgapMode: unlocked((data) => saveAirgapMode(storage, lifecycle, data)),

@@ -60,6 +60,16 @@ describe("a screen left open after the vault locks", () => {
     await expect(runtime.dispatch("setSecurityPhrase", { word: "attacker" }, EXTENSION)).rejects.toThrow(LOCKED);
   });
 
+  it("can't change the network settings", async () => {
+    const { runtime } = await lockedRuntime();
+    const before = await runtime.dispatch("getNetworkSettings", undefined, EXTENSION);
+    const gateway = "https://gateway.example";
+    await expect(
+      runtime.dispatch("setNetworkSettings", { gatewayUrl: gateway, peers: [{ url: gateway, enabled: true }], activePeerUrl: gateway }, EXTENSION),
+    ).rejects.toThrow(LOCKED);
+    expect(await runtime.dispatch("getNetworkSettings", undefined, EXTENSION)).toEqual(before);
+  });
+
   it("can't switch wallets", async () => {
     const runtime = createRuntime(createInMemoryPlatform());
     const first = (await runtime.dispatch("createWallet", { name: "A", password: "correct horse" }, EXTENSION)) as WalletSummary;
