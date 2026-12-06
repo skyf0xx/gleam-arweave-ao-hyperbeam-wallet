@@ -166,6 +166,18 @@ describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
     expect(screen.queryByText("T")).toBeNull();
   });
 
+  it("prints the open wallet's avatar as a watermark on its card and on no closed card", async () => {
+    const send = vi.fn().mockResolvedValue(STATE);
+    const { container } = render(<WalletSwitcherView runtime={fakeRuntime({ send })} onSwitched={vi.fn()} onBack={vi.fn()} onAddWallet={vi.fn()} onManage={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText("Wallet One")).toBeTruthy());
+
+    const watermarks = container.querySelectorAll('[data-stack-key="wallet-1"] > img[aria-hidden="true"]');
+    expect(watermarks).toHaveLength(1);
+    expect(watermarks[0]!.getAttribute("src")).toBe(screen.getByRole("img", { name: "Wallet One avatar" }).querySelector("img")!.getAttribute("src"));
+    expect(container.querySelector('[data-stack-key="wallet-2"] > img')).toBeNull();
+  });
+
   it("calls onBack when the header back button is pressed", async () => {
     const onBack = vi.fn();
     const send = vi.fn().mockResolvedValue(STATE);

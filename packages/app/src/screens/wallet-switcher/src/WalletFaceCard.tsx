@@ -7,6 +7,7 @@ import { useDisplaySettings } from "../../../display-settings";
 import { useLocale, useT } from "../../../i18n";
 import { useWalletValue } from "./useWalletValue";
 import { cardWash } from "./cardSurface";
+import { CardWatermark } from "./CardWatermark";
 import { CopyOnClick } from "./CopyOnClick";
 
 export interface WalletFaceCardProps {
@@ -43,9 +44,10 @@ export function WalletFaceCard({ runtime, wallet, name, label, copyButton, onCop
     // The wider extension popup takes a flatter 1.8:1, or the card fills the screen above the fold.
     // Silica's sky is a tint itself, so there the fill alone loses the card's edge and it takes the stack's hairline.
     <div
-      className="flex aspect-[1.8] phone:aspect-[1.586] flex-col justify-between overflow-hidden rounded-2xl silica:shadow-[0_0_0_0.5px_rgba(15,23,42,0.07)]"
+      className="relative flex aspect-[1.8] phone:aspect-[1.586] flex-col justify-between overflow-hidden rounded-2xl silica:shadow-[0_0_0_0.5px_rgba(15,23,42,0.07)]"
       style={{ background: cardWash(avatarSvg, "face") }}>
-      <div className="flex h-[60px] items-center gap-3 px-4">
+      <CardWatermark avatarSvg={avatarSvg} />
+      <div className="relative flex h-[60px] items-center gap-3 px-4">
         <AccountAvatar svgMarkup={avatarSvg} label={t("walletDetail.avatarOf", { name })} size={28} />
         <span className="flex min-w-0 flex-1 items-baseline gap-2 text-body">
           <span className="truncate font-semibold text-foreground">{name}</span>
@@ -53,7 +55,7 @@ export function WalletFaceCard({ runtime, wallet, name, label, copyButton, onCop
         </span>
         {valueText ? <span className="shrink-0 whitespace-nowrap text-h2 font-semibold tabular-nums text-foreground dark:font-medium">{valueText}</span> : null}
       </div>
-      <div className="px-4 pb-4 pt-1">
+      <div className="relative px-4 pb-4 pt-1">
         <CopyOnClick onCopy={onCopyAddress} className="block">
           <MemorableAddress address={wallet.address} emphasisPick={identity.emphasisPick} trailing={copyButton} className="-ml-[0.35ch]" />
         </CopyOnClick>
