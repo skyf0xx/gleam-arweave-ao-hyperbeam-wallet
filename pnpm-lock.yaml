@@ -319,8 +319,8 @@ importers:
         specifier: ^10.6.0
         version: 10.7.0
       '@dicebear/styles':
-        specifier: ^10.6.0
-        version: 10.6.0
+        specifier: ^11.0.0
+        version: 11.2.0
       '@gleam/core':
         specifier: workspace:*
         version: link:../core
@@ -909,8 +909,8 @@ packages:
     resolution: {integrity: sha512-JUOzKOd8RUByJJo8ZL+C7YE/pvEsWewfpbWUmR8OIQZWv/PvUQHnohdevySC3icyyxe6EIU/8B/rQgA42us1QA==}
     engines: {node: '>=22.0.0'}
 
-  '@dicebear/styles@10.6.0':
-    resolution: {integrity: sha512-KhxbEVI+z8TaenX58+ZhIRFBt7adggu/F+8g6ZYLu43H2/lgLuWA3Kg8vHBrCVWdfTTTt1p2wUhQomIkkypTuQ==}
+  '@dicebear/styles@11.2.0':
+    resolution: {integrity: sha512-NNNB/pJLMZgfU6iIFed2eoPYGaAWadx3Y/ipzTEv+SKmFeQsOIoBCI2nMKM1zy6vCHIHwyeQRBNaE2xw3k5t8A==}
 
   '@electric-sql/pglite@0.6.1':
     resolution: {integrity: sha512-vdKk6mgzw8uqouCyPa20eNhPafF1OI5LXTvdWBj2plJhDHT2j5ohDdVdZUClJrWwU5MZZB018z68qZec/JmjRw==}
@@ -6628,7 +6628,7 @@ snapshots:
 
   '@dicebear/core@10.7.0': {}
 
-  '@dicebear/styles@10.6.0': {}
+  '@dicebear/styles@11.2.0': {}
 
   '@electric-sql/pglite@0.6.1': {}
 

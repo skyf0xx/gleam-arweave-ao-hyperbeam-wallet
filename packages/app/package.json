@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@dicebear/core": "^10.6.0",
-    "@dicebear/styles": "^10.6.0",
+    "@dicebear/styles": "^11.0.0",
     "@gleam/core": "workspace:*",
     "@gleam/messaging": "workspace:*",
     "@gleam/ui": "workspace:*",
