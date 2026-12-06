@@ -81,7 +81,7 @@ export function WalletSwitcherView({ runtime, initialWallets, initialActiveWalle
 
       <ScreenHeader title={t("walletSwitcher.wallets")} onBack={onBack} />
 
-      <div className="px-6 phone:px-5 pb-3 pt-4">
+      <div className="px-3.5 phone:px-5 pb-3 pt-4">
         <div ref={stackRef} className="relative">
           {walletsQuery.isPending ? (
             <>
