@@ -354,6 +354,32 @@ describe("SendView token decimals", () => {
       ),
     );
   });
+
+  it("keeps the confirmed decimals when the review read can't confirm them", async () => {
+    const token: TokenBalance = { ...AO_TOKEN, quantity: "1500000" };
+    const send = routedSend({
+      getTokenBalances: () => [token],
+      estimateTransfer: () => ({ fee: null }),
+      reviewTokenDecimals: () => null,
+    });
+    renderSendView({ runtime: fakeRuntime({ send }), wallet: WALLET, token, onBack: vi.fn(), onDone: vi.fn() });
+
+    fireEvent.change(screen.getByPlaceholderText("Paste an address"), { target: { value: RECENT_RECIPIENT_A } });
+    fireEvent.change(screen.getByPlaceholderText("0"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeTruthy());
+    expect(screen.queryByText("The token's decimals changed. Check the amount.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "submitTransfer",
+          payload: expect.objectContaining({ amount: (10n ** BigInt(token.denomination!)).toString() }),
+        }),
+      ),
+    );
+  });
 });
 
 describe("SendView impersonating tokens", () => {

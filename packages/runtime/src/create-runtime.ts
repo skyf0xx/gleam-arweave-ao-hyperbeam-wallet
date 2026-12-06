@@ -244,6 +244,14 @@ export function createRuntime(platform: Platform): Runtime {
     if (await keySession.isVaultLocked()) throw new Error(userErrorMessage("keyringLocked"));
   }
 
+  /** `handler`, run once `requireUnlocked` passes. */
+  function unlocked<A extends unknown[], R>(handler: (...args: A) => R | Promise<R>): (...args: A) => Promise<R> {
+    return async (...args) => {
+      await requireUnlocked();
+      return handler(...args);
+    };
+  }
+
   /** The work behind each `BACKGROUND_MESSAGES` entry, run once its sender has been checked. */
   const MESSAGE_HANDLERS: MessageHandlers = {
     // wallet lifecycle
@@ -301,24 +309,15 @@ export function createRuntime(platform: Platform): Runtime {
     getBackupStatus: () => backup.status(),
     setUpBackup: (data) => backup.setUp(data),
     syncBackupNow: () => backup.syncNow(),
-    stopBackupSync: async () => {
-      await requireUnlocked();
-      return backup.stopSyncing();
-    },
-    deleteBackup: async () => {
-      await requireUnlocked();
-      return backup.deleteBackup();
-    },
+    stopBackupSync: unlocked(() => backup.stopSyncing()),
+    deleteBackup: unlocked(() => backup.deleteBackup()),
     findBackup: () => backup.find(),
     restoreBackup: async (data) => {
       const result = await backup.restore(data);
       if (result.unlockedWalletIds.length > 0) void platform.lockIndicator.setLocked(false);
       return result;
     },
-    removePasskey: async () => {
-      await requireUnlocked();
-      return passkey.removePasskey();
-    },
+    removePasskey: unlocked(() => passkey.removePasskey()),
     resetAllWallets: async () => {
       // Grants go first, here and when deleteWallet removes the last wallet: a
       // removal that fails part-way must not leave a dApp connected to nothing.
@@ -377,26 +376,17 @@ export function createRuntime(platform: Platform): Runtime {
 
     // settings
     getNetworkSettings: () => reads.getNetworkSettings(),
-    setNetworkSettings: (data) => saveNetworkSettings(storage, data),
+    setNetworkSettings: unlocked((data) => saveNetworkSettings(storage, data)),
     getLockSettings: () => lifecycle.getLockSettings(),
     getAirgapMode: () => loadAirgapMode(storage),
-    setAirgapMode: async (data) => {
-      await requireUnlocked();
-      return saveAirgapMode(storage, lifecycle, data);
-    },
-    prepareAirgapRequest: async (data) => {
-      await requireUnlocked();
-      return airgapSign.prepare(data);
-    },
+    setAirgapMode: unlocked((data) => saveAirgapMode(storage, lifecycle, data)),
+    prepareAirgapRequest: unlocked((data) => airgapSign.prepare(data)),
     signAirgapRequest: async (data) => {
       await lifecycle.getState({ recordActivity: true });
       return airgapSign.sign(data);
     },
     discardAirgapRequest: (data) => airgapSign.discard(data),
-    setLockSettings: async (data) => {
-      await requireUnlocked();
-      return lifecycle.setLockSettings(data);
-    },
+    setLockSettings: unlocked((data) => lifecycle.setLockSettings(data)),
     getThemePreference: () => lifecycle.getThemePreference(),
     setThemePreference: (data) => lifecycle.setThemePreference(data),
     getDisplaySettings: () => lifecycle.getDisplaySettings(),
@@ -405,10 +395,7 @@ export function createRuntime(platform: Platform): Runtime {
     getPriceTicker: async () => (await priceTicker?.get()) ?? "none",
     setPriceTicker: async (data) => void (await priceTicker?.set(data)),
     getSecurityPhrase: () => securityPhrase.get(),
-    setSecurityPhrase: async (data) => {
-      await requireUnlocked();
-      return securityPhrase.set(data);
-    },
+    setSecurityPhrase: unlocked((data) => securityPhrase.set(data)),
     revokeGrant: async (data) => {
       await approval.revokeGrant(data);
       void announceAccessEnded(data.origin);

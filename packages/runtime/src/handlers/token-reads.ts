@@ -9,7 +9,6 @@ import { peerFailoverOrder, withPeerFailover } from "@gleam/core/src/ao/peer-fai
 import {
   crossCheckGatewayUrls,
   queryCheckedTokenMetadata,
-  queryTokenMetadata,
   tokenLogoUrl,
   type TokenMetadataCheck,
 } from "@gleam/core/src/arweave/token-metadata.ts";
@@ -197,7 +196,10 @@ export async function loadTokenMetadata(storage: StoragePort, processId: string,
  * `loadTokenMetadata`, with a legacy token's decimals read again from its
  * `Info`. The token's owner can change them by upgrading its Lua, so a
  * review reads them fresh. Spawn-tag decimals are fixed at spawn, and a
- * failed read keeps the cached value.
+ * failed read keeps the cached value. The spawn tags are checked across
+ * gateways as on the first load: only gateways that agree the tags carry
+ * no decimals let `Info` set them, so one gateway can't hand the scale to
+ * a single `Info` reply.
  */
 export async function loadTokenMetadataWithFreshDecimals(
   storage: StoragePort,
@@ -208,8 +210,11 @@ export async function loadTokenMetadataWithFreshDecimals(
   if (processId === DEFAULT_AO_PROCESS_ID || cached.transport !== "mu" || cached.denomination === null) return cached;
   let denomination: number | null;
   try {
-    const [spawn, info] = await Promise.all([queryTokenMetadata(processId, settings.gatewayUrl), readLegacyTokenInfo(processId)]);
-    if (spawn.denomination !== null) return cached;
+    const [{ metadata: spawn, check }, info] = await Promise.all([
+      queryCheckedTokenMetadata(processId, settings.gatewayUrl, crossCheckGatewayUrls(settings.gatewayUrl)),
+      readLegacyTokenInfo(processId),
+    ]);
+    if (spawn.denomination !== null || check !== "agreed") return cached;
     denomination = info.denomination;
   } catch {
     return cached;

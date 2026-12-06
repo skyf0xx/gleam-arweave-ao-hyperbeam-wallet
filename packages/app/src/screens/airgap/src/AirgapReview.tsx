@@ -41,6 +41,9 @@ export function AirgapReview({ review, walletName }: { review: AirgapSignReview;
         <ActionRow tags={tags} />
         <AddressRow label={t("airgap.process")} address={summary.process} />
         {summary.kind === "l1TokenTransfer" ? <Row label={t("approval.fee")} value={<Ar winston={summary.fee} />} /> : null}
+        {summary.kind === "aoTransfer" && !isPlaceholderData(review, summary.dataSize) ? (
+          <DataRow review={review} size={summary.dataSize} showEmpty={false} />
+        ) : null}
         <OtherTags tags={tags} reader={summary.kind === "aoTransfer" ? "ao" : "l1"} />
       </SendLayout>
     );
@@ -152,6 +155,11 @@ function OtherTags({ tags, reader }: { tags: readonly Tag[]; reader: TransferTag
 }
 
 /** The data the payload signs, shown in full like a message; only its size when it has none. */
+/** Gleam's own AO transfers carry one space as their data (`ao/transfer.ts`): there's nothing to read, so no row. */
+function isPlaceholderData(review: AirgapSignReview, size: number): boolean {
+  return size === 1 && review.dataPreview === " ";
+}
+
 function DataRow({ review, size, showEmpty }: { review: AirgapSignReview; size: string | number; showEmpty: boolean }) {
   const t = useT();
   if (review.dataPreview === undefined) {

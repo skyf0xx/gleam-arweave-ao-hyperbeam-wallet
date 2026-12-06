@@ -8,8 +8,3 @@
 id = "GHSA-848j-6mx2-7j84"
 ignoreUntil = 2027-04-16
 reason = "elliptic has no patched release. It arrives through @dha-team/arbundles' ethers signers; wallet signing uses WebCrypto, not elliptic."
-
-[[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2027-01-31
-reason = "minimatch's fix is 11.0.1, a major that eslint and typescript-estree don't accept. It only reaches lint and web-ext tooling matching our own globs, and never ships."

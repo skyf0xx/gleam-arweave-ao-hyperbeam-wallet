@@ -84,7 +84,7 @@ describe("AwaitingDeviceView", () => {
         ],
         summaries: [
           { kind: "transaction", recipient: "r".repeat(43), quantity: "1000000000000", fee: "2000000000", dataSize: "0" },
-          { kind: "aoTransfer", process: "p".repeat(43), recipient: "q".repeat(43), quantity: "2500000" },
+          { kind: "aoTransfer", process: "p".repeat(43), recipient: "q".repeat(43), quantity: "2500000", dataSize: 1 },
         ],
       },
       token: { processId: "p".repeat(43), denomination: 6, ticker: "ARDRIVE" },
@@ -169,7 +169,7 @@ describe("AwaitingDeviceView", () => {
         ...DEVICE,
         summaries: [
           { kind: "transaction", recipient: "r".repeat(43), quantity: "1000000000000", fee: "2000000000", dataSize: "0" },
-          { kind: "aoTransfer", process: "p".repeat(43), recipient: "q".repeat(43), quantity: "2500000" },
+          { kind: "aoTransfer", process: "p".repeat(43), recipient: "q".repeat(43), quantity: "2500000", dataSize: 1 },
         ],
       },
       token: { processId: "p".repeat(43), denomination: 6, ticker: EVIL_TICKER },
@@ -197,7 +197,7 @@ describe("AwaitingDeviceView", () => {
           { kind: "dataItem", raw: "BAUG" },
         ],
         summaries: [
-          { kind: "aoTransfer", process: "p".repeat(43), recipient: "q".repeat(43), quantity: "2500000" },
+          { kind: "aoTransfer", process: "p".repeat(43), recipient: "q".repeat(43), quantity: "2500000", dataSize: 1 },
           { kind: "message", text: "\u202Ehello", size: 6 },
         ],
       },
@@ -219,7 +219,7 @@ describe("AwaitingDeviceView", () => {
           { kind: "dataItem", raw: "BAUG" },
         ],
         summaries: [
-          { kind: "aoTransfer", process: "p".repeat(43), recipient: "q".repeat(43), quantity: "2500000" },
+          { kind: "aoTransfer", process: "p".repeat(43), recipient: "q".repeat(43), quantity: "2500000", dataSize: 1 },
           { kind: "dataItem", target: null, dataSize: 3 },
         ],
       },

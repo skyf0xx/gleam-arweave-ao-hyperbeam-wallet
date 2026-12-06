@@ -22,13 +22,15 @@ const wallet = { id: "wallet-1", name: "Starlight", address: "weY8d0".padEnd(43,
 
 const TRANSFER: AirgapSignReview = {
   id: "review-1",
-  summary: { kind: "aoTransfer", process: AO, recipient: RECIPIENT, quantity: "5000000000000" },
+  summary: { kind: "aoTransfer", process: AO, recipient: RECIPIENT, quantity: "5000000000000", dataSize: 1 },
   tags: [
     { name: "Action", value: "Transfer" },
     { name: "Recipient", value: RECIPIENT },
     { name: "Quantity", value: "5000000000000" },
     { name: "X-Note", value: "gift" },
   ],
+  // Gleam's own sends carry one space as their data.
+  dataPreview: " ",
 };
 
 let scanner: AirgapRequestScannerProps | null = null;
@@ -105,7 +107,7 @@ describe("AirgapSignView: signing", () => {
   });
 
   it("shows an unknown token in raw units rather than guessing its decimals", async () => {
-    mount({ ...TRANSFER, summary: { kind: "aoTransfer", process: "p".repeat(43), recipient: RECIPIENT, quantity: "5000" } });
+    mount({ ...TRANSFER, summary: { kind: "aoTransfer", process: "p".repeat(43), recipient: RECIPIENT, quantity: "5000", dataSize: 1 } });
     await scan();
     expect(screen.getByText("5000 raw units")).toBeTruthy();
   });
@@ -135,6 +137,22 @@ describe("AirgapSignView: signing", () => {
     expect(screen.queryByText(/Withdraw all/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show all" }));
     expect(await screen.findByText(/Withdraw all/)).toBeTruthy();
+  });
+
+  it("shows an AO transfer's data beside the send, and none for Gleam's own placeholder", async () => {
+    mount();
+    await scan();
+    expect(screen.getByText("5 AO")).toBeTruthy();
+    expect(screen.queryByText("Data")).toBeNull();
+    cleanup();
+
+    const code = 'Send({ Target = "x" })';
+    mount({ ...TRANSFER, summary: { ...TRANSFER.summary, dataSize: code.length } as AirgapSignReview["summary"], dataPreview: code });
+    await scan();
+    expect(screen.getByText("5 AO")).toBeTruthy();
+    expect(screen.getByText("Data")).toBeTruthy();
+    expect(screen.getByText(code)).toBeTruthy();
+    expect(screen.getByText(`${code.length} bytes`)).toBeTruthy();
   });
 
   it("shows the whole of a cut message on Show all", async () => {

@@ -242,7 +242,8 @@ export type DeviceSigningSummary =
       /** As `SigningApprovalPreview.unreadableTokenTransfer`. */
       unreadableTokenTransfer?: boolean;
     }
-  | { kind: "aoTransfer"; process: string; recipient: string; quantity: string }
+  /** `dataSize` counts the item's data bytes, which the signature covers beside the transfer's tags. */
+  | { kind: "aoTransfer"; process: string; recipient: string; quantity: string; dataSize: number }
   /**
    * A zero-AR L1 transaction whose tags move `quantity` of an
    * `arweave-scheduler@1.0` token (`ao/l1-transfer.ts`). `fee` is the AR

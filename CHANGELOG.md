@@ -3,6 +3,21 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.3.2 (2026-12-06)
+
+### Added
+
+- In the extension, the globe button opens a list of dApps. You can hide it in Display settings.
+
+### Fixed
+
+- The price on the extension's icon keeps two decimals, so 2.00 no longer reads as "2".
+- In the extension, the Wallets list and a wallet's card take less room.
+
+### Security
+
+- Security fixes.
+
 ## v2.3.1 (2026-12-05)
 
 ### Changed

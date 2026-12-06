@@ -123,6 +123,21 @@ describe("dependabot.yml build-toolchain group", () => {
     );
     expect(names.filter((name) => !matches(name))).toEqual([]);
   });
+
+  // The root manifest isn't in SHIPPING, but what it runs at install time
+  // runs in the release build job before the zip is built and hashed.
+  it("covers every root dev dependency that runs at install time", () => {
+    const root = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as {
+      scripts?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const workspace = readFileSync(join(import.meta.dirname, "../pnpm-workspace.yaml"), "utf8");
+    const allowedBuilds = [...workspace.matchAll(/^ {2}([\w@/.-]+): true$/gm)].map((match) => match[1]!);
+    const prepareBinary = (root.scripts?.prepare ?? "").trim().split(/\s+/)[0] ?? "";
+    const runners = [...allowedBuilds, prepareBinary].filter((name) => name in (root.devDependencies ?? {}));
+    expect(runners).toContain("lefthook");
+    expect(runners.filter((name) => !matches(name))).toEqual([]);
+  });
 });
 
 describe("every workflow job", () => {
