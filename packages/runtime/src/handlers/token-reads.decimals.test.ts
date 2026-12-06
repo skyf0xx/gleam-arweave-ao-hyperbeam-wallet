@@ -32,6 +32,27 @@ function stubToken(spawnTags: Record<string, string>, info: () => { denomination
   }) as unknown as typeof fetch;
 }
 
+/**
+ * A legacy token whose spawn tags carry 6 decimals. The settings' gateway
+ * answers with `primaryTags()`; the check gateways answer honestly, or not
+ * at all while `checksDown()`. `Info` claims `infoDenomination()`.
+ */
+function stubGateways(primaryTags: () => Record<string, string>, infoDenomination: () => string, checksDown: () => boolean = () => false) {
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("~process@1.0/compute")) return new Response(null);
+    if (url.includes("/dry-run")) {
+      return Response.json({
+        Messages: [{ Tags: [{ name: "Ticker", value: "TKN" }, { name: "Name", value: "Token" }, { name: "Denomination", value: infoDenomination() }] }],
+      });
+    }
+    const primary = url.startsWith(SETTINGS.gatewayUrl);
+    if (!primary && checksDown()) return new Response(null, { status: 502 });
+    const tags = Object.entries(primary ? primaryTags() : { "Data-Protocol": "ao", Denomination: "6" }).map(([name, value]) => ({ name, value }));
+    return Response.json({ data: { transactions: { edges: [{ node: { id: TOKEN, tags } }] } } });
+  }) as unknown as typeof fetch;
+}
+
 describe("loadTokenMetadataWithFreshDecimals", () => {
   it("reads a legacy token's Info decimals again and replaces the cached ones", async () => {
     const storage = memoryStorage();
@@ -61,6 +82,32 @@ describe("loadTokenMetadataWithFreshDecimals", () => {
     await loadTokenMetadata(storage, TOKEN, SETTINGS);
 
     reply = "down";
+    expect((await loadTokenMetadataWithFreshDecimals(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+  });
+  it("keeps checked spawn decimals when the settings' gateway alone denies them", async () => {
+    const storage = memoryStorage();
+    let primaryTags: Record<string, string> = { "Data-Protocol": "ao", Denomination: "6" };
+    let info = "6";
+    stubGateways(() => primaryTags, () => info);
+    expect((await loadTokenMetadata(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+
+    primaryTags = { "Data-Protocol": "ao" };
+    info = "12";
+    expect((await loadTokenMetadataWithFreshDecimals(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+    expect((await loadTokenMetadata(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+  });
+
+  it("keeps checked spawn decimals when no check gateway answers", async () => {
+    const storage = memoryStorage();
+    let primaryTags: Record<string, string> = { "Data-Protocol": "ao", Denomination: "6" };
+    let info = "6";
+    let checksDown = false;
+    stubGateways(() => primaryTags, () => info, () => checksDown);
+    expect((await loadTokenMetadata(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+
+    primaryTags = { "Data-Protocol": "ao" };
+    info = "12";
+    checksDown = true;
     expect((await loadTokenMetadataWithFreshDecimals(storage, TOKEN, SETTINGS)).denomination).toBe(6);
   });
 });
