@@ -39,10 +39,11 @@ export function WalletFaceCard({ runtime, wallet, name, label, copyButton, onCop
     value === undefined || currency === undefined ? null : settings?.balancesHidden ? HIDDEN_AMOUNT : formatCurrencyValue(value, currency, locale);
 
   return (
-    // A bank card's proportions (ID-1, 85.60 × 53.98 mm), with the address at its foot where a card's number sits.
+    // On the phone, a bank card's proportions (ID-1, 85.60 × 53.98 mm), with the address at its foot where a card's number sits.
+    // The wider extension popup takes a flatter 1.8:1, or the card fills the screen above the fold.
     // Silica's sky is a tint itself, so there the fill alone loses the card's edge and it takes the stack's hairline.
     <div
-      className="flex aspect-[1.586] flex-col justify-between overflow-hidden rounded-2xl silica:shadow-[0_0_0_0.5px_rgba(15,23,42,0.07)]"
+      className="flex aspect-[1.8] phone:aspect-[1.586] flex-col justify-between overflow-hidden rounded-2xl silica:shadow-[0_0_0_0.5px_rgba(15,23,42,0.07)]"
       style={{ background: cardWash(avatarSvg, "face") }}>
       <div className="flex h-[60px] items-center gap-3 px-4">
         <AccountAvatar svgMarkup={avatarSvg} label={t("walletDetail.avatarOf", { name })} size={28} />
