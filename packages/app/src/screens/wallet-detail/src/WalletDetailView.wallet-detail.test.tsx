@@ -51,6 +51,16 @@ describe("WalletDetailView", () => {
     expect(screen.getByDisplayValue("Wallet One")).toBeTruthy();
   });
 
+  it("prints the wallet's avatar as a watermark on its card", () => {
+    const { container } = render(
+      <WalletDetailView runtime={fakeRuntime({ send: vi.fn() })} wallet={WALLET} onBack={vi.fn()} onRenamed={vi.fn()} onRemoved={vi.fn()} />,
+    );
+
+    const watermarks = container.querySelectorAll('img[aria-hidden="true"]');
+    expect(watermarks).toHaveLength(1);
+    expect(watermarks[0]!.getAttribute("src")).toBe(screen.getByRole("img", { name: "Wallet One avatar" }).querySelector("img")!.getAttribute("src"));
+  });
+
   it("hides keyfile backup for a hardware wallet and labels its method", async () => {
     const keystone: WalletSummary = { ...WALLET, method: "keystone", device: { kind: "keystone", xfp: "1a2b3c4d" } };
     render(

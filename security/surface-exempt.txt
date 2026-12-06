@@ -219,6 +219,7 @@ packages/app/src/screens/wallet-switcher/src/WalletCard.tsx One wallet's card in
 packages/app/src/screens/wallet-switcher/src/orderByKind.ts Orders the wallet list by kind for display.
 packages/app/src/screens/wallet-switcher/src/useStackSettle.ts Slides the switcher's cards into place; display only.
 packages/app/src/screens/wallet-switcher/src/cardSurface.ts The wallet cards' edge and colour wash; display only.
+packages/app/src/screens/wallet-switcher/src/CardWatermark.tsx Draws the wallet avatar faintly on a card; display only.
 packages/app/src/screens/wallet-switcher/src/WalletFaceCard.tsx The wallet page's card: name, value and address, with the page's own copy button.
 packages/app/src/screens/wallet-switcher/src/CopyOnClick.tsx Makes a click on an address call its copy button's handler; copies nothing itself.
 apps/mobile/src/adapters/back-button.ts Android back-button handling; an unused press minimises the app instead of closing it, keeping the unlocked session.
