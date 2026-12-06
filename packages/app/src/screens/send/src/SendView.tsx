@@ -199,9 +199,11 @@ export function SendView({ runtime, wallet, token, recipient, onBack, onDone }: 
               }),
         ]);
         // A token's owner can change its decimals. The typed amount was read
-        // with the old ones, so the user checks it again. A row shows unknown decimals as 0.
-        if (selectedToken !== null && (decimals ?? 0) !== selectedToken.denomination) {
-          setSelectedToken({ ...selectedToken, denomination: decimals ?? 0 });
+        // with the old ones, so the user checks it again. A read that can't
+        // confirm them keeps the scale the amount was typed at: taking it as
+        // 0 would re-read the typed amount and sign far less than shown.
+        if (selectedToken !== null && decimals !== null && decimals !== selectedToken.denomination) {
+          setSelectedToken({ ...selectedToken, denomination: decimals });
           void queryClient.invalidateQueries({ queryKey: walletQueryKeys.balances(wallet.address) });
           setStep({ ...step, submitting: false, recipientError: undefined, amountError: t("send.decimalsChanged") });
           return;
