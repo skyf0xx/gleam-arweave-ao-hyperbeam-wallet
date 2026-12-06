@@ -3,6 +3,12 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.3.3 (2026-12-06)
+
+### Added
+
+- Each wallet's card shows its avatar as faint art in the corner.
+
 ## v2.3.2 (2026-12-06)
 
 ### Added
