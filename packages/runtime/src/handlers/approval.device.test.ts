@@ -331,7 +331,7 @@ describe("ApprovalHandler: hardware wallet requests wait for the device", () => 
       ],
     });
     expect(view.device!.summaries).toEqual([
-      { kind: "aoTransfer", process: PROCESS_ID, recipient: RECIPIENT, quantity: "7" },
+      { kind: "aoTransfer", process: PROCESS_ID, recipient: RECIPIENT, quantity: "7", dataSize: 1 },
       { kind: "dataItem", target: PROCESS_ID, dataSize: 1, unreadableTokenTransfer: true },
       { kind: "dataItem", target: PROCESS_ID, dataSize: 1 },
     ]);
@@ -357,7 +357,7 @@ describe("ApprovalHandler: hardware wallet requests wait for the device", () => 
     });
     expect(view.device!.summaries).toEqual([
       { kind: "collectibleTransfer", asset: PROCESS_ID, recipient: RECIPIENT, fee: "0" },
-      { kind: "aoTransfer", process: PROCESS_ID, recipient: RECIPIENT, quantity: "5" },
+      { kind: "aoTransfer", process: PROCESS_ID, recipient: RECIPIENT, quantity: "5", dataSize: 1 },
     ]);
   });
 
@@ -377,7 +377,7 @@ describe("ApprovalHandler: hardware wallet requests wait for the device", () => 
         },
       ],
     });
-    expect(view.device!.summaries).toEqual([{ kind: "aoTransfer", process: PROCESS_ID, recipient: RECIPIENT, quantity: "1" }]);
+    expect(view.device!.summaries).toEqual([{ kind: "aoTransfer", process: PROCESS_ID, recipient: RECIPIENT, quantity: "1", dataSize: 1 }]);
   });
 
   it("batchSignDataItem: needs one signature per item, and resolves to every item in order", async () => {
@@ -1022,7 +1022,7 @@ describe("ApprovalHandler: what the device signs is what was approved", () => {
       transfer.submitTransfer({ walletId: HW_ID, token: PROCESS_ID, recipient: RECIPIENT, amount: "7", fee: null }),
     );
     expect(view.device!.summaries).toEqual([
-      { kind: "aoTransfer", process: PROCESS_ID, recipient: RECIPIENT, quantity: "7" },
+      { kind: "aoTransfer", process: PROCESS_ID, recipient: RECIPIENT, quantity: "7", dataSize: 1 },
     ]);
   });
 

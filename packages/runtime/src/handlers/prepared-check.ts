@@ -96,7 +96,7 @@ export function summarize(payload: UnsignedPayload, collectibleId?: string | nul
     if (transfer.quantity === COLLECTIBLE_TRANSFER_QUANTITY && transfer.processId === collectibleId) {
       return { kind: "collectibleTransfer", asset: transfer.processId, recipient: transfer.recipient, fee: "0" };
     }
-    return { kind: "aoTransfer", process: transfer.processId, recipient: transfer.recipient, quantity: transfer.quantity };
+    return { kind: "aoTransfer", process: transfer.processId, recipient: transfer.recipient, quantity: transfer.quantity, dataSize: data.byteLength };
   }
   return {
     kind: "dataItem",

@@ -101,7 +101,8 @@ describe("Airgap signing: the phone signs exactly what its review showed", () =>
     const raw = aoTransfer();
     const review = await handler.prepare(request("dataItem", raw));
 
-    expect(review.summary).toEqual({ kind: "aoTransfer", process: AO, recipient: RECIPIENT, quantity: "5000000000000" });
+    expect(review.summary).toEqual({ kind: "aoTransfer", process: AO, recipient: RECIPIENT, quantity: "5000000000000", dataSize: 4 });
+    expect(review.dataPreview).toBe("1234");
     expect(review.tags).toEqual(readDataItemFields(raw).tags);
 
     const { signature } = await handler.sign({ id: review.id });

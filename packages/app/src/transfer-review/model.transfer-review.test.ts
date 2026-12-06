@@ -201,7 +201,7 @@ describe("transferRequestFromDevice", () => {
     const parsed = transferRequestFromDevice(
       [
         { kind: "l1TokenTransfer", process: P, recipient: R, quantity: "10", fee: "2" },
-        { kind: "aoTransfer", process: "z".repeat(43), recipient: R, quantity: "3" },
+        { kind: "aoTransfer", process: "z".repeat(43), recipient: R, quantity: "3", dataSize: 1 },
       ],
       { processId: P, denomination: 1, ticker: "TOK" },
       null,
@@ -213,7 +213,7 @@ describe("transferRequestFromDevice", () => {
 
   it("shows an AO transfer of 1 as the collectible the preview named, and nothing else as one", () => {
     const parsed = transferRequestFromDevice(
-      [{ kind: "aoTransfer", process: P, recipient: R, quantity: "1" }],
+      [{ kind: "aoTransfer", process: P, recipient: R, quantity: "1", dataSize: 1 }],
       undefined,
       { id: P },
     )!;
@@ -222,14 +222,14 @@ describe("transferRequestFromDevice", () => {
     expect(parsed.fee).toBeNull();
 
     const more = transferRequestFromDevice(
-      [{ kind: "aoTransfer", process: P, recipient: R, quantity: "5" }],
+      [{ kind: "aoTransfer", process: P, recipient: R, quantity: "5", dataSize: 1 }],
       undefined,
       { id: P },
     )!;
     expect(more.transfers[0]!.collectible).toBeUndefined();
 
     const other = transferRequestFromDevice(
-      [{ kind: "aoTransfer", process: "z".repeat(43), recipient: R, quantity: "1" }],
+      [{ kind: "aoTransfer", process: "z".repeat(43), recipient: R, quantity: "1", dataSize: 1 }],
       undefined,
       { id: P },
     )!;

@@ -284,6 +284,7 @@ describe("a data item preview names what each prepared item says", () => {
               process: shown.transfer.token,
               recipient: shown.transfer.recipient,
               quantity: shown.transfer.amount,
+              dataSize: fields.data.byteLength,
             });
           } else {
             expect(summary.kind).toBe("dataItem");
