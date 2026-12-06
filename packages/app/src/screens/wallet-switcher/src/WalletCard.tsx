@@ -8,6 +8,7 @@ import { useIsAirgapWallet } from "../../../airgap-wallet";
 import { useLocale, useT } from "../../../i18n";
 import { useWalletValue } from "./useWalletValue";
 import { CARD_EDGE, cardWash } from "./cardSurface";
+import { CardWatermark } from "./CardWatermark";
 import { CopyOnClick } from "./CopyOnClick";
 
 // JWK is what nearly every wallet is, so only the other methods get a label.
@@ -74,6 +75,7 @@ export function WalletCard({ runtime, wallet, active, switching, first, currency
       className={`relative overflow-hidden rounded-t-2xl pb-3 ${CARD_EDGE} ${first ? "" : "-mt-3"}`}
       style={{ background: cardWash(avatarSvg, active ? "open" : "closed") }}
     >
+      {active ? <CardWatermark avatarSvg={avatarSvg} /> : null}
       {/* Two lines beside the avatar, name over address, so neither gives way to the value: the address sits under
           the name rather than in the strip, where a phone's touch-sized copy button left the name a single letter. */}
       <div className="relative grid min-h-[60px] grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 py-2 pl-4 pr-1">
@@ -121,7 +123,7 @@ export function WalletCard({ runtime, wallet, active, switching, first, currency
         </button>
       </div>
       {active ? (
-        <div className="gleam-card-open flex flex-col items-start gap-2 px-4 pb-4 pt-1">
+        <div className="gleam-card-open relative flex flex-col items-start gap-2 px-4 pb-4 pt-1">
           <span className="text-label font-medium text-positive">{t("walletSwitcher.active")}</span>
           <CopyOnClick onCopy={copy} className="block w-full">
             <MemorableAddress address={wallet.address} emphasisPick={identity.emphasisPick} trailing={copyButton} className="-ml-[0.35ch]" />
