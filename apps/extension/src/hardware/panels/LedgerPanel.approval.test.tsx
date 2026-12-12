@@ -173,6 +173,8 @@ describe("LedgerPanel", () => {
     device.hold = gate.promise;
     start();
     expect(await screen.findByText("Item 1 of 3")).toBeTruthy();
+    // The step shows before the client hashes the payload: swap the gate only once the device holds item 1.
+    await waitFor(() => expect(device.signIns).toHaveLength(1));
     const first = gate;
     gate = deferred();
     device.hold = gate.promise;
