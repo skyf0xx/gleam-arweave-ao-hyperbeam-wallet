@@ -222,6 +222,11 @@ describe("crossCheckGatewayUrls", () => {
     expect(crossCheckGatewayUrls("https://ar-io.dev")).toEqual(["https://arweave.net", "https://permagate.io"]);
     expect(crossCheckGatewayUrls("https://g.example")).toEqual(["https://arweave.net", "https://ar-io.dev"]);
   });
+
+  it("treats a host spelled with a trailing dot as the same gateway", () => {
+    expect(crossCheckGatewayUrls("https://arweave.net.")).toEqual(["https://ar-io.dev", "https://permagate.io"]);
+    expect(crossCheckGatewayUrls("https://AR-IO.dev../")).toEqual(["https://arweave.net", "https://permagate.io"]);
+  });
 });
 
 describe("a gateway that never answers", () => {

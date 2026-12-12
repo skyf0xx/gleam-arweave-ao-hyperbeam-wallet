@@ -87,9 +87,13 @@ export async function queryTokenMetadata(
 
 /** The gateways a token's decimals are checked against: two besides `gatewayUrl`. */
 export function crossCheckGatewayUrls(gatewayUrl: string): string[] {
+  // `arweave.net.` names the same host as `arweave.net`, and must not check itself.
   const host = (url: string) => {
     try {
-      return new URL(url).host;
+      const parsed = new URL(url);
+      let name = parsed.hostname;
+      while (name.endsWith(".")) name = name.slice(0, -1);
+      return `${name}:${parsed.port}`;
     } catch {
       return url;
     }
