@@ -19,8 +19,8 @@ describe("DappsView", () => {
     }
   });
 
-  it("names each dApp by its bare host", () => {
+  it("names each dApp by its name, not its host", () => {
     render(<DappsView onBack={vi.fn()} />);
-    expect(screen.getByRole("link", { name: "permatell.xyz" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Gleam Build Factory" })).toBeTruthy();
   });
 });

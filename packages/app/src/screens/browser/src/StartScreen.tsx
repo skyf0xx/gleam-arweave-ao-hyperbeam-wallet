@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { cn } from "@gleam/ui/src/primitives/cn.ts";
 import { SettingsSectionTitle } from "@gleam/ui/src/primitives/setting-rows.tsx";
 import { useT, type TFunction } from "../../../i18n";
-import { BUILT_IN_SITES, knownSite, matchSites, pageTrail, parseAddress, siteHost, type KnownSite } from "./address";
+import { BUILT_IN_SITES, knownSite, matchSites, siteLabel, pageTrail, parseAddress, siteHost, type KnownSite } from "./address";
 import { shownHost } from "../../../hostname";
 import { BUILT_IN_ICONS, isMonoIcon } from "./built-in-icons";
 import { originOf, trailText, type BrowserVisit } from "./history";
@@ -71,7 +71,7 @@ export function StartScreen({
     return (
       <div className="flex flex-col gap-1 px-5 pb-6">
         {matches.map((site) => (
-          <SiteRow key={site.url} host={site.host} icon={iconOf(site.url)} onOpen={() => onOpen(site.url)} />
+          <SiteRow key={site.url} host={site.host} label={siteLabel(site)} icon={iconOf(site.url)} onOpen={() => onOpen(site.url)} />
         ))}
         {address && typed ? (
           <SiteRow
@@ -99,6 +99,7 @@ export function StartScreen({
             <SiteRow
               key={site.url}
               host={site.host}
+              label={siteLabel(site)}
               icon={iconOf(site.url)}
               onOpen={() => onOpen(site.url)}
               onRemove={() => onRemoveSaved(site.url)}
@@ -109,7 +110,7 @@ export function StartScreen({
       {builtIn.length > 0 ? (
         <Section title={t("browser.dapps")}>
           {builtIn.map((site) => (
-            <SiteRow key={site.url} host={site.host} icon={iconOf(site.url)} onOpen={() => onOpen(site.url)} />
+            <SiteRow key={site.url} host={site.host} label={siteLabel(site)} icon={iconOf(site.url)} onOpen={() => onOpen(site.url)} />
           ))}
         </Section>
       ) : null}
@@ -130,7 +131,7 @@ export function StartScreen({
           }
         >
           {recentSites.map((site) => (
-            <SiteRow key={site.url} host={site.host} caption={lastVisit(site.url)} onOpen={() => onOpen(site.url)} />
+            <SiteRow key={site.url} host={site.host} label={siteLabel(site)} caption={lastVisit(site.url)} onOpen={() => onOpen(site.url)} />
           ))}
         </Section>
       ) : null}
@@ -241,6 +242,8 @@ const HOLD_MS = 500;
 
 interface SiteRowProps {
   host: string;
+  /** Shown in place of the host. */
+  label?: string;
   /** A bundled or stored image URL, never one that asks the site. */
   icon?: string;
   insecure?: boolean;
@@ -252,7 +255,7 @@ interface SiteRowProps {
   onRemove?: () => void;
 }
 
-function SiteRow({ host, icon, insecure = false, caption, go = false, onOpen, onRemove }: SiteRowProps) {
+function SiteRow({ host, label, icon, insecure = false, caption, go = false, onOpen, onRemove }: SiteRowProps) {
   const t = useT();
   const [removing, setRemoving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -295,7 +298,7 @@ function SiteRow({ host, icon, insecure = false, caption, go = false, onOpen, on
       >
         <SiteAvatar host={host} icon={icon} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-body font-semibold text-foreground">{shownHost(host)}</span>
+          <span className="truncate text-body font-semibold text-foreground">{label ?? shownHost(host)}</span>
           {caption || insecure ? (
             <span className={cn("text-caption", insecure ? "text-warning" : "text-muted")}>
               {insecure ? t("browser.notSecureHttp") : caption}

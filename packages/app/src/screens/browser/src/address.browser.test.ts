@@ -9,7 +9,7 @@ const SITES = [
 
 describe("BUILT_IN_SITES", () => {
   it("lists the built-in dApps in alphabetical order, ignoring www.", () => {
-    expect(BUILT_IN_SITES).toEqual(["https://ao.arweave.net/", "https://bazar.arweave.net/", "https://iwashere.ar.io/", "https://paralithmarkets.com/", "https://www.permatell.xyz/"]);
+    expect(BUILT_IN_SITES).toEqual(["https://ao.arweave.net/", "https://bazar.arweave.net/", "https://nccuj54cqug4v4uhsyou2yqqmqcpyrpl2vpbavwptvt5dvxqjcla.arweave.net/", "https://iwashere.ar.io/", "https://paralithmarkets.com/", "https://www.permatell.xyz/"]);
   });
 });
 
@@ -64,8 +64,12 @@ describe("siteHost", () => {
 
 describe("matchSites", () => {
   it("matches a part of the host, in the order given, ignoring case and scheme", () => {
-    expect(matchSites("ARWEAVE", SITES).map((site) => site.host)).toEqual(["ao.arweave.net", "bazar.arweave.net"]);
+    expect(matchSites("ARWEAVE", SITES).map((site) => site.host)).toEqual(["ao.arweave.net", "bazar.arweave.net", "nccuj54cqug4v4uhsyou2yqqmqcpyrpl2vpbavwptvt5dvxqjcla.arweave.net"]);
     expect(matchSites("https://my.", SITES).map((site) => site.host)).toEqual(["my.example"]);
+  });
+
+  it("matches a built-in by its name", () => {
+    expect(matchSites("build fact", SITES).map((site) => site.name)).toEqual(["Gleam Build Factory"]);
   });
 
   it("matches nothing for empty text", () => {

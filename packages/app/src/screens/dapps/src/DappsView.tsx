@@ -1,7 +1,6 @@
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { useT } from "../../../i18n";
-import { shownHost } from "../../../hostname";
-import { BUILT_IN_ICONS, BUILT_IN_SITES, knownSite, SiteAvatar } from "../../browser";
+import { BUILT_IN_ICONS, BUILT_IN_SITES, knownSite, SiteAvatar, siteLabel } from "../../browser";
 
 export interface DappsViewProps {
   onBack: () => void;
@@ -29,7 +28,7 @@ export function DappsView({ onBack }: DappsViewProps) {
               className="flex min-h-14 items-center gap-3 rounded-xl py-2 hover:bg-hover active:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground"
             >
               <SiteAvatar host={site.host} icon={BUILT_IN_ICONS[site.url]} />
-              <span className="min-w-0 flex-1 truncate text-body font-semibold text-foreground">{shownHost(site.host)}</span>
+              <span className="min-w-0 flex-1 truncate text-body font-semibold text-foreground">{siteLabel(site)}</span>
             </a>
           </li>
         ))}
