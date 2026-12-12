@@ -23,7 +23,7 @@
     "@capacitor/ios": "8.6.3",
     "@capacitor/network": "8.0.1",
     "@capacitor/share": "8.0.3",
-    "@capgo/capacitor-native-biometric": "8.9.3",
+    "@capgo/capacitor-native-biometric": "9.0.0",
     "@gleam/app": "workspace:*",
     "@gleam/cloud-backup": "workspace:*",
     "@gleam/core": "workspace:*",
