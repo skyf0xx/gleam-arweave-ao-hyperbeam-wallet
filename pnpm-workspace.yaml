@@ -21,6 +21,8 @@ overrides:
   tar: ^8.0.2
   # Stryker core pins minimatch 10.2.6 exactly; the fixes (GHSA-c859-jr93-m5j4, GHSA-3924-r96c-gp9w) are in 11.0.10.
   "@stryker-mutator/core>minimatch": ^11.0.10
+  # web-ext's multimatch 8 asks for ^10.2.6; the same fixes are in 11.x, and its import is unchanged.
+  multimatch>minimatch: ^11.0.12
   pbkdf2: ^3.1.7
   "@keystonehq/bc-ur-registry-arweave>uuid": ^11.1.1
   xcode>uuid: ^11.1.1
