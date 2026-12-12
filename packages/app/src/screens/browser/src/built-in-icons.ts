@@ -13,7 +13,7 @@ export const BUILT_IN_ICONS: Readonly<Record<string, string>> = {
   "https://ao.arweave.net/": aoIcon,
   "https://bazar.arweave.net/": bazarIcon,
   "https://iwashere.ar.io/": iwashereIcon,
-  "https://nccuj54cqug4v4uhsyou2yqqmqcpyrpl2vpbavwptvt5dvxqjcla.arweave.net/": buildFactoryIcon,
+  "https://393345891870k.arweave.net/": buildFactoryIcon,
   "https://paralithmarkets.com/": paralithIcon,
   "https://www.permatell.xyz/": permatellIcon,
 };

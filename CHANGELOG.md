@@ -3,6 +3,12 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.4.1 (2026-12-12)
+
+### Changed
+
+- Gleam Build Factory opens at its permanent address.
+
 ## v2.4.0 (2026-12-12)
 
 ### Added
