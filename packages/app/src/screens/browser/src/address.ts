@@ -1,7 +1,17 @@
 import { shownHost } from "../../../hostname";
 
+/** The built-ins' names, shown in place of their hosts. Keyed by the entry in `BUILT_IN_SITES`. */
+const BUILT_IN_NAMES: Readonly<Record<string, string>> = {
+  "https://ao.arweave.net/": "AO",
+  "https://bazar.arweave.net/": "Bazar",
+  "https://iwashere.ar.io/": "I Was Here",
+  "https://paralithmarkets.com/": "Paralith Markets",
+  "https://www.permatell.xyz/": "PermaTell",
+  "https://nccuj54cqug4v4uhsyou2yqqmqcpyrpl2vpbavwptvt5dvxqjcla.arweave.net/": "Gleam Build Factory",
+};
+
 function sortName(url: string): string {
-  return shownHost(new URL(url).host);
+  return BUILT_IN_NAMES[url] ?? shownHost(new URL(url).host);
 }
 
 /**
@@ -13,6 +23,7 @@ export const BUILT_IN_SITES: readonly string[] = [
   "https://ao.arweave.net/",
   "https://www.permatell.xyz/",
   "https://iwashere.ar.io/",
+  "https://nccuj54cqug4v4uhsyou2yqqmqcpyrpl2vpbavwptvt5dvxqjcla.arweave.net/",
   "https://paralithmarkets.com/",
 ].sort((a, b) => sortName(a).localeCompare(sortName(b)));
 
@@ -118,18 +129,27 @@ export interface KnownSite {
   /** What opens: an origin or the built-in's URL. */
   url: string;
   host: string;
+  /** A built-in's name, shown in place of its host. */
+  name?: string;
 }
 
 export function knownSite(url: string): KnownSite | null {
   const host = siteHost(url);
-  return host ? { url, host: host.host } : null;
+  if (!host) return null;
+  const name = BUILT_IN_NAMES[url];
+  return name ? { url, host: host.host, name } : { url, host: host.host };
 }
 
-/** Saved, built-in and recent sites whose host contains `query`, in the order given. */
+/** What a row calls `site`: its name, or else its host. */
+export function siteLabel(site: KnownSite): string {
+  return site.name ?? shownHost(site.host);
+}
+
+/** Saved, built-in and recent sites whose host or name contains `query`, in the order given. */
 export function matchSites(query: string, sites: readonly KnownSite[]): KnownSite[] {
   const needle = query.trim().toLowerCase().replace(HTTP_SCHEME, "");
   if (needle === "") return [];
-  return sites.filter((site) => site.host.toLowerCase().includes(needle));
+  return sites.filter((site) => site.host.toLowerCase().includes(needle) || site.name?.toLowerCase().includes(needle));
 }
 
 /**

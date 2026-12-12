@@ -35,6 +35,12 @@ describe("ConnectionRequestScreen (6.1 connection request)", () => {
     expect(screen.getByText("See your token balances")).toBeTruthy();
   });
 
+  it("wraps a long host so its real domain stays on screen", () => {
+    const host = `${"a".repeat(62)}.attacker-example.com`;
+    render(<ConnectionRequestScreen origin={`https://${host}`} preview={SCOPED_PREVIEW} onReject={vi.fn()} onGrant={vi.fn()} />);
+    expect(screen.getByText(host).className).toContain("break-all");
+  });
+
   it("names the wallet the site will see", () => {
     render(
       <ConnectionRequestScreen

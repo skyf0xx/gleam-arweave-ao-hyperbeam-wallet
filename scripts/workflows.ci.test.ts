@@ -110,8 +110,10 @@ describe("dependabot.yml build-toolchain group", () => {
 
   // Dev dependencies of the packages that build or ship code run in the
   // release build or end up in the bundle, so they must never auto-merge.
-  // Only type packages and tools outside `wxt zip`/`mobile:build` are left out.
-  const OUTSIDE_THE_BUILD = new Set(["typescript", "web-ext", "@capacitor/cli"]);
+  // Only type packages and tools outside the release build are left out.
+  // `cap sync` writes the native project files the signed app ships, so
+  // the Capacitor CLI is part of the build.
+  const OUTSIDE_THE_BUILD = new Set(["typescript", "web-ext"]);
   const SHIPPING = ["apps/extension", "apps/mobile", "packages/app", "packages/ui"];
 
   it.each(SHIPPING)("covers every build-time dev dependency of %s", (dir) => {

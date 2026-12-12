@@ -36,7 +36,7 @@ const activityReplySchema = transactionsReply(activityNodeSchema);
  */
 export const FALLBACK_GATEWAYS: readonly string[] = ["https://arweave.net", "https://ar-io.dev"];
 
-/** Per gateway, so one that never answers falls through to the next candidate. */
+/** Per request, so a gateway that never answers fails instead of holding its caller forever. */
 const GRAPHQL_TIMEOUT_MS = 10_000;
 
 function gatewayCandidates(primaryGatewayUrl: string): string[] {
@@ -48,7 +48,8 @@ function gatewayCandidates(primaryGatewayUrl: string): string[] {
 /**
  * Posts `query`/`variables` to `{gatewayUrl}/graphql` and returns the parsed
  * response. A non-2xx status or GraphQL `errors` throw the text
- * `describeFailure` gives for them; a failed fetch throws as it is.
+ * `describeFailure` gives for them; a failed or timed-out fetch throws as
+ * it is.
  */
 export async function postGraphQL<S extends z.ZodType>(
   gatewayUrl: string,
@@ -57,13 +58,12 @@ export async function postGraphQL<S extends z.ZodType>(
   schema: S,
   fetchImpl: typeof fetch,
   describeFailure: (gatewayUrl: string, detail: string, kind: "http" | "graphql") => string,
-  signal?: AbortSignal,
 ): Promise<z.output<S>> {
   const response = await fetchImpl(`${gatewayUrl}/graphql`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ query, variables }),
-    ...(signal ? { signal } : {}),
+    signal: AbortSignal.timeout(GRAPHQL_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -103,15 +103,7 @@ export async function postGraphQLWithFailover<S extends z.ZodType>(
 
   for (const gatewayUrl of candidates) {
     try {
-      return await postGraphQL(
-        gatewayUrl,
-        query,
-        variables,
-        schema,
-        fetchImpl,
-        describeFailure,
-        AbortSignal.timeout(GRAPHQL_TIMEOUT_MS),
-      );
+      return await postGraphQL(gatewayUrl, query, variables, schema, fetchImpl, describeFailure);
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
     }

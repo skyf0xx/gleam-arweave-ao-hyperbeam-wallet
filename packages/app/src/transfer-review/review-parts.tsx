@@ -64,10 +64,11 @@ export function TokenValue({ transfer }: { transfer: TransferLine }) {
     );
   }
   return (
-    <span className="flex items-center gap-1.5">
-      <span className="font-medium"><UntrustedText text={unitText(transfer, t)} /></span>
+    <span className="flex min-w-0 items-center gap-1.5">
+      {/* A long ticker truncates, so it can't push the id chunks off the card. */}
+      <span className="min-w-0 truncate font-medium"><UntrustedText text={unitText(transfer, t)} /></span>
       {/* Two chunks at each end: for a token outside the registry, these characters are what tells a lookalike apart. */}
-      <ShortAddress address={transfer.token} tone="quiet" className="text-caption" />
+      <ShortAddress address={transfer.token} tone="quiet" className="flex-shrink-0 text-caption" />
     </span>
   );
 }

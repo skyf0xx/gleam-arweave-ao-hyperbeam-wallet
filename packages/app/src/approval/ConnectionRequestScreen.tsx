@@ -80,7 +80,8 @@ export function ConnectionRequestScreen({ origin, preview, wallet = null, onReje
           <div className="text-body font-bold text-foreground">
             <UntrustedText text={displayName} />
           </div>
-          <div className="flex items-center gap-1.5 font-mono text-caption text-muted">{hostnameOf(origin)}</div>
+          {/* The host wraps instead of overflowing: a long first label would push the real domain off screen. */}
+          <div className="min-w-0 max-w-full break-all font-mono text-caption text-muted">{hostnameOf(origin)}</div>
         </div>
 
         {/* In silica, a lens runs from the wallet the site will see down through what it may do with it. */}

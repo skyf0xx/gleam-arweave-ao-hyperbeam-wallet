@@ -8,3 +8,18 @@
 id = "GHSA-848j-6mx2-7j84"
 ignoreUntil = 2027-04-16
 reason = "elliptic has no patched release. It arrives through @dha-team/arbundles' ethers signers; wallet signing uses WebCrypto, not elliptic."
+
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+ignoreUntil = 2027-04-12
+reason = "css-what 6.x has no patched release, and cheerio-select 2.1.0 asks for ^6.1.0. It arrives through web-ext's addons-linter, a dev tool outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+ignoreUntil = 2027-04-12
+reason = "css-what 6.x has no patched release, and cheerio-select 2.1.0 asks for ^6.1.0. It arrives through web-ext's addons-linter, a dev tool outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+ignoreUntil = 2027-04-12
+reason = "css-what 6.x has no patched release, and cheerio-select 2.1.0 asks for ^6.1.0. It arrives through web-ext's addons-linter, a dev tool outside the shipped bundle."

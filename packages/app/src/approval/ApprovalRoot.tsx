@@ -4,6 +4,7 @@ import { hostnameOf } from "../hostname";
 import { useT, type MessageKey } from "../i18n";
 import { LocalizedRoot } from "../i18n/LocalizedRoot";
 import type { ApprovalRequest, DeviceSigningRequest, RuntimePort, SecurityPhrase, ThemeSettings, WalletState } from "@gleam/core";
+import { matchUserError } from "@gleam/core/src/models/user-errors.ts";
 import type { ApprovalShown, AttestationCheck } from "@gleam/messaging/src/protocol.ts";
 import { SecurityPhraseMark } from "@gleam/ui/src/components/security-phrase/index.ts";
 import { securityPhraseIconSvg } from "../security-phrase-icon";
@@ -180,14 +181,19 @@ function ApprovalRootContent({
   }, [requestId]);
 
   const rejectRequest = async (runtime: RuntimePort, request: ApprovalRequest) => {
+    const rejected = () => setState({ kind: "done", message: t("approval.requestRejected") });
     try {
       await runtime.send<{ requestId: string; approved: boolean }, void>({
         type: "resolveApproval",
         payload: { requestId: request.requestId, approved: false },
       });
-    } finally {
-      setState({ kind: "done", message: t("approval.requestRejected") });
+    } catch (error) {
+      // An approval already under way decides the outcome, so the reject never happened.
+      if (error instanceof Error && matchUserError(error.message)?.code === "approvalResolving") return;
+      rejected();
+      throw error;
     }
+    rejected();
   };
 
   const reviewing = state.kind === "ready" || state.kind === "awaiting-device" ? state : null;

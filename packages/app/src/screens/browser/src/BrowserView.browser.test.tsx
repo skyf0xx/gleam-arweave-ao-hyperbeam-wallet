@@ -127,8 +127,8 @@ describe("BrowserView start screen", () => {
     await screen.findByText("mine.example");
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
     expect(headings).toEqual(["Saved", "dApps", "Recent"]);
-    expect(screen.getByText("bazar.arweave.net")).toBeTruthy();
-    expect(screen.getByText("ao.arweave.net")).toBeTruthy();
+    expect(screen.getByText("Bazar")).toBeTruthy();
+    expect(screen.getByText("AO")).toBeTruthy();
     // A site shown above isn't listed again as recent.
     expect(screen.getAllByText("mine.example")).toHaveLength(1);
     expect(browser.port.open).not.toHaveBeenCalled();
@@ -141,11 +141,12 @@ describe("BrowserView start screen", () => {
 
     const dapps = await screen.findByRole("region", { name: "dApps" });
     expect(within(dapps).getAllByRole("button").map((row) => row.textContent)).toEqual([
-      "ao.arweave.net",
-      "bazar.arweave.net",
-      "iwashere.ar.io",
-      "paralithmarkets.com",
-      "permatell.xyz",
+      "AO",
+      "Bazar",
+      "Gleam Build Factory",
+      "I Was Here",
+      "Paralith Markets",
+      "PermaTell",
     ]);
     const saved = screen.getByRole("region", { name: "Saved" });
     expect(saved.querySelector("img")?.getAttribute("src")).toBe(PNG);
@@ -156,7 +157,7 @@ describe("BrowserView start screen", () => {
   it("opens a tapped site at the placeholder's frame", async () => {
     const browser = fakeBrowser();
     mount({ browser: browser.port });
-    fireEvent.click(await screen.findByText("bazar.arweave.net"));
+    fireEvent.click(await screen.findByText("Bazar"));
     expect(browser.port.open).toHaveBeenCalledWith({
       url: "https://bazar.arweave.net/",
       frame: { x: 0, y: 0, width: 0, height: 0 },
@@ -191,7 +192,8 @@ describe("BrowserView start screen", () => {
     mount({ browser: browser.port });
     const field = await screen.findByLabelText("Address");
     fireEvent.change(field, { target: { value: "arweave.net" } });
-    expect(screen.getAllByText(/arweave\.net$/).length).toBeGreaterThan(1);
+    expect(screen.getByText("AO")).toBeTruthy();
+    expect(screen.getByText("Bazar")).toBeTruthy();
     fireEvent.submit(field);
     expect(browser.port.open).toHaveBeenCalledWith(expect.objectContaining({ url: "https://arweave.net/" }));
   });
@@ -200,7 +202,7 @@ describe("BrowserView start screen", () => {
     const browser = fakeBrowser();
     mount({ browser: browser.port });
     fireEvent.change(await screen.findByLabelText("Address"), { target: { value: "ao.arweave" } });
-    fireEvent.click(screen.getByText("ao.arweave.net"));
+    fireEvent.click(screen.getByText("AO"));
     expect(browser.port.open).toHaveBeenCalledWith(expect.objectContaining({ url: "https://ao.arweave.net/" }));
   });
 });

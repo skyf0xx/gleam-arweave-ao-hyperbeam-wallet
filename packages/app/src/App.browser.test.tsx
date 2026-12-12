@@ -102,7 +102,7 @@ describe("App browser", () => {
     await act(async () => {
       fireEvent.click(await screen.findByRole("button", { name: "dApps" }));
     });
-    expect(await screen.findByRole("link", { name: "bazar.arweave.net" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Bazar" })).toBeTruthy();
     expect(screen.queryByLabelText("Address")).toBeNull();
   });
 
@@ -121,7 +121,7 @@ describe("App browser", () => {
     });
     await screen.findByLabelText("Address");
     expect(screen.queryByRole("region", { name: "dApps" })).toBeNull();
-    expect(screen.queryByText("bazar.arweave.net")).toBeNull();
+    expect(screen.queryByText("Bazar")).toBeNull();
   });
 
   it("closes the page and shows the lock screen when the wallet locks while browsing", async () => {

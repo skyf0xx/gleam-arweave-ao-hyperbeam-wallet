@@ -103,4 +103,20 @@ describe("assessRecipient", () => {
   it("stays first time without a lookalike when nothing resembles the recipient", () => {
     expect(assessRecipient(STRANGER, [entry({})], [FRIEND])).toEqual({ firstTime: true, lookalikeOf: null });
   });
+
+  it("lets only a send that moved value vouch for its recipient", () => {
+    const planted = [
+      entry({ txId: "zero", address: POISON, amount: "0", timestamp: 200 }),
+      entry({ txId: "failed", address: POISON, status: "failed", timestamp: 200 }),
+      entry({ txId: "order", address: POISON, amount: null, swap: { process: POISON }, timestamp: 200 }),
+    ];
+    for (const seed of planted) {
+      expect(assessRecipient(POISON, [entry({}), seed], [])).toEqual({ firstTime: true, lookalikeOf: FRIEND });
+    }
+  });
+
+  it("lets a collectible send vouch for its recipient", () => {
+    const history = [entry({ amount: null, collectible: { id: "asset-process" } as ActivityEntry["collectible"] })];
+    expect(assessRecipient(FRIEND, history, [])).toEqual({ firstTime: false, lookalikeOf: null });
+  });
 });

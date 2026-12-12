@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { crossCheckGatewayUrls, queryCheckedTokenMetadata, queryTokenMetadata, tokenLogoUrl, tokenMetadataFromTags } from "./token-metadata";
 
 const PROCESS_ID = "hmW7EXCHRzfC6YAE8FKInptdS8-6BOl3fxjZfxmAOpY";
@@ -221,5 +221,35 @@ describe("crossCheckGatewayUrls", () => {
     expect(crossCheckGatewayUrls("https://arweave.net/")).toEqual(["https://ar-io.dev", "https://permagate.io"]);
     expect(crossCheckGatewayUrls("https://ar-io.dev")).toEqual(["https://arweave.net", "https://permagate.io"]);
     expect(crossCheckGatewayUrls("https://g.example")).toEqual(["https://arweave.net", "https://ar-io.dev"]);
+  });
+
+  it("treats a host spelled with a trailing dot as the same gateway", () => {
+    expect(crossCheckGatewayUrls("https://arweave.net.")).toEqual(["https://ar-io.dev", "https://permagate.io"]);
+    expect(crossCheckGatewayUrls("https://AR-IO.dev../")).toEqual(["https://arweave.net", "https://permagate.io"]);
+  });
+});
+
+describe("a gateway that never answers", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("leaves the decimals unconfirmed once the check gateway's request times out", async () => {
+    const timeout = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+    const tags = [{ name: "Denomination", value: "12" }];
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).startsWith("https://primary.example")) {
+        return { ok: true, status: 200, json: async () => ({ data: { transactions: { edges: [edge(tags)] } } }) };
+      }
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("timed out")));
+      });
+    }) as unknown as typeof fetch;
+
+    const checked = queryCheckedTokenMetadata(PROCESS_ID, "https://primary.example", ["https://silent.example"], fetchImpl);
+    timeout.abort();
+
+    await expect(checked).resolves.toMatchObject({ check: "unconfirmed", metadata: { denomination: null } });
   });
 });
