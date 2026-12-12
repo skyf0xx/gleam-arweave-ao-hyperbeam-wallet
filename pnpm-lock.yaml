@@ -179,8 +179,8 @@ importers:
         specifier: 8.6.3
         version: 8.6.3(@capacitor/core@8.6.3)
       '@capacitor/app':
-        specifier: 8.1.2
-        version: 8.1.2(@capacitor/core@8.6.3)
+        specifier: 9.0.2
+        version: 9.0.2(@capacitor/core@8.6.3)
       '@capacitor/barcode-scanner':
         specifier: 3.1.5
         version: 3.1.5(@capacitor/core@8.6.3)
@@ -842,10 +842,10 @@ packages:
     peerDependencies:
       '@capacitor/core': ^8.6.0
 
-  '@capacitor/app@8.1.2':
-    resolution: {integrity: sha512-uKBlsrXH0IdvUn69e/KKYbZ32A06pcrUdG8LWuZ/6y33YMXZXLEEdNSwl+jKS/SrsTWqnePs8EqSWaiQM3mUGA==}
+  '@capacitor/app@9.0.2':
+    resolution: {integrity: sha512-uTlqFQC+bEBcTyH04CuxlObCEpM4vckKTsydJmt7jZViKv/+j1unhqIRI85EPB7DBnEDq+mfJBKksvdEEfJMqA==}
     peerDependencies:
-      '@capacitor/core': '>=8.0.0'
+      '@capacitor/core': '>=9.0.0'
 
   '@capacitor/barcode-scanner@3.1.5':
     resolution: {integrity: sha512-OV3M+J6Af1b+hVz6xz3p29mrGdEumYQdh3XNnoJ1uN7jb4ieteLQKEv2V9s1TCjJ128KxqkYafLIGgcbU5Rf8g==}
@@ -6526,7 +6526,7 @@ snapshots:
     dependencies:
       '@capacitor/core': 8.6.3
 
-  '@capacitor/app@8.1.2(@capacitor/core@8.6.3)':
+  '@capacitor/app@9.0.2(@capacitor/core@8.6.3)':
     dependencies:
       '@capacitor/core': 8.6.3
 
