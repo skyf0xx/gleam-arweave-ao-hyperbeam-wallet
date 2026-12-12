@@ -3,6 +3,26 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.4.0 (2026-12-12)
+
+### Added
+
+- Gleam Build Factory joins the dApp list.
+
+### Changed
+
+- The dApp list shows each app by its name.
+
+### Fixed
+
+- A long site address on the connect screen wraps to fit the screen.
+- The approval screen keeps a token's id in view beside a long token name.
+- Clicking Reject while a request is finishing shows the real outcome.
+
+### Security
+
+- Security fixes.
+
 ## v2.3.3 (2026-12-06)
 
 ### Added
