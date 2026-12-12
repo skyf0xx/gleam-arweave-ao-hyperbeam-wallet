@@ -368,8 +368,8 @@ importers:
   packages/core:
     dependencies:
       arweave:
-        specifier: ^2.1.1
-        version: 2.1.1
+        specifier: ^3.0.0
+        version: 3.0.0
       hash-wasm:
         specifier: 4.13.0
         version: 4.13.0
@@ -2738,8 +2738,8 @@ packages:
     resolution: {integrity: sha512-F+Y4iWU1qea9IsKQ/YNmLsY4DHQVsaJBuhEbFxQn9cfGHOmtXE+bwo14oY8xqymsqSNf/e1PeIfLk7G7qN/hVA==}
     engines: {node: '>=18'}
 
-  arweave@2.1.1:
-    resolution: {integrity: sha512-gqzW0nWqF3uL8BoY4gyp0S4y355Lo0qF52kNpuPaJwZQSBljgn/bIYHHsAFCTr705MZ6jJoWQBhljskLyk5MhQ==}
+  arweave@3.0.0:
+    resolution: {integrity: sha512-4an7iebjOIwTUyZaNAjRKNUlU0aXo4P623KoVC35b2DuuocfLC9rCkoVhZIs+mzMO7biE/P9Rcy4WJClYJF6AQ==}
     engines: {node: '>=22'}
 
   asn1.js@4.10.1:
@@ -8401,9 +8401,8 @@ snapshots:
       base64-js: 1.5.1
       bignumber.js: 9.3.1
 
-  arweave@2.1.1:
+  arweave@3.0.0:
     dependencies:
-      asn1.js: 5.4.1
       bignumber.js: 11.1.5
 
   asn1.js@4.10.1:
