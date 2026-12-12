@@ -45,11 +45,23 @@ export function isLookalike(recipient: string, known: string): boolean {
 }
 
 /**
+ * Whether `entry` shows the user paid its counterparty. A site can get a
+ * zero-amount send, a failed send or a market order signed at no cost and
+ * plant its address in history, so those prove nothing. A collectible send
+ * moves an asset with no AR amount, so it counts.
+ */
+function paidTo(entry: ActivityEntry): boolean {
+  if (entry.type !== "send" || entry.status === "failed") return false;
+  if (entry.collectible) return true;
+  return entry.amount !== null && /^[1-9]\d*$/.test(entry.amount);
+}
+
+/**
  * `history` is every activity entry available (local log plus gateway
  * results); `entry.address` is the counterparty. `knownAddresses` are
  * trusted without history: saved contacts and the user's own wallets.
  *
- * Only known addresses and addresses the user has sent to count as
+ * Only known addresses and addresses the user has paid count as
  * references for the lookalike check. The poisoner's dust arrives as a
  * receive, so a received-only address can itself be the fake: it shows up in
  * history, which is why `lookalikeOf` is checked even when the address has
@@ -62,7 +74,7 @@ export function assessRecipient(
   knownAddresses: string[] = [],
 ): RecipientAssessment {
   const sentTo = history
-    .filter((entry) => entry.type === "send")
+    .filter(paidTo)
     .sort((a, b) => b.timestamp - a.timestamp)
     .map((entry) => entry.address);
   const references = [...knownAddresses, ...sentTo];
