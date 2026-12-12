@@ -35,6 +35,7 @@ updates:
           - jsqr
           - qrcode-generator
           - lefthook
+          - "@capacitor/cli"
       # Dev and production dependencies never share a group, so
       # fetch-metadata reports one dependency type for the PR and
       # dependabot-automerge.yml merges only the dev group on its own.
