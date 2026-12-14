@@ -45,6 +45,9 @@ type Bytes = Uint8Array<ArrayBuffer>;
 
 const encoder = new TextEncoder();
 
+/** A `prepareTransfer` item's body. */
+export const AO_TRANSFER_BODY = " ";
+
 /** The unsigned `Transfer` data item `ownerB64Url` will sign. */
 export function prepareTransfer(ownerB64Url: string, processId: string, recipient: string, amount: string): Bytes {
   if (!isArweaveId(processId)) {
@@ -63,18 +66,23 @@ export function prepareTransfer(ownerB64Url: string, processId: string, recipien
   return buildUnsignedDataItem(ownerB64Url, {
     // A tag-only message still carries a non-empty body, as other AO
     // wallets send it, rather than relying on the MU accepting empty data.
-    data: encoder.encode(" "),
+    data: encoder.encode(AO_TRANSFER_BODY),
     target: processId,
-    tags: [
-      { name: "Data-Protocol", value: "ao" },
-      { name: "Variant", value: "ao.TN.1" },
-      { name: "Type", value: "Message" },
-      { name: "Action", value: "Transfer" },
-      { name: "Recipient", value: recipient },
-      { name: "Quantity", value: amount },
-      { name: "Content-Type", value: "text/plain" },
-    ],
+    tags: aoTransferTags(recipient, amount),
   });
+}
+
+/** The tags of a `prepareTransfer` item, in order. */
+export function aoTransferTags(recipient: string, amount: string): Array<{ name: string; value: string }> {
+  return [
+    { name: "Data-Protocol", value: "ao" },
+    { name: "Variant", value: "ao.TN.1" },
+    { name: "Type", value: "Message" },
+    { name: "Action", value: "Transfer" },
+    { name: "Recipient", value: recipient },
+    { name: "Quantity", value: amount },
+    { name: "Content-Type", value: "text/plain" },
+  ];
 }
 
 /**
