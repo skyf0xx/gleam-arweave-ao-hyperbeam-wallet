@@ -68,4 +68,12 @@ describe("dApp view plugin", () => {
     expect(swift).toMatch(/func emitNavigation\(\) \{[^}]*backForwardList\.currentItem\?\.url/);
     expect(kotlin).toMatch(/fun emitNavigation\(\) \{[^}]*val url = committedUrl \?: return/);
   });
+
+  it("keeps a page's alert, confirm and prompt dialogs off the screen", () => {
+    for (const handler of ["onJsAlert", "onJsConfirm", "onJsPrompt"]) {
+      expect(kotlin).toMatch(new RegExp(`override fun ${handler}\\([^)]*\\): Boolean \\{\\s*result\\.cancel\\(\\)\\s*return true`));
+    }
+    expect(kotlin).toMatch(/override fun onJsBeforeUnload\([^)]*\): Boolean \{\s*result\.confirm\(\)\s*return true/);
+    expect(swift).not.toMatch(/runJavaScript(Alert|Confirm|TextInput)Panel/);
+  });
 });

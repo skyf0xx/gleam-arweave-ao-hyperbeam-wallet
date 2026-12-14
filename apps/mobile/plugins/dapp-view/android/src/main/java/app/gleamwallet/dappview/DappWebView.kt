@@ -12,6 +12,8 @@ import android.os.Looper
 import android.os.Message
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -403,6 +405,29 @@ internal class DappWebView(
      * destroyed before anything loads.
      */
     private inner class ChromeClient : WebChromeClient() {
+        // Android's default shows these as native dialogs above the whole
+        // activity, approval sheet included, so a page could draw a password
+        // prompt over Gleam. iOS shows none of them; this matches it.
+        override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+            result.cancel()
+            return true
+        }
+
+        override fun onJsConfirm(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+            result.cancel()
+            return true
+        }
+
+        override fun onJsPrompt(view: WebView, url: String?, message: String?, defaultValue: String?, result: JsPromptResult): Boolean {
+            result.cancel()
+            return true
+        }
+
+        override fun onJsBeforeUnload(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+            result.confirm()
+            return true
+        }
+
         override fun onReceivedTitle(view: WebView, title: String?) {
             if (view !== webView) return
             emitNavigation()
