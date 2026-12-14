@@ -121,22 +121,26 @@ describe("pnpm scan start", () => {
     expect(exists(deps, ".gleam-scan/rounds/boundary/finished.json")).toBe(false);
   });
 
-  it("archives a round with a crafted release inside .gleam-scan", async () => {
+  it("refuses a challenge whose release isn't x.y.z, and writes nothing", async () => {
+    const deps = makeDeps({ fetchImpl: fakeApi({ "/scan/challenge": () => json({ ...CHALLENGE, release: "../../../../victim" }) }) });
+    const outcome = await runStart(deps, { area: "keys" });
+    expect(outcome.ok).toBe(false);
+    expect(exists(deps, ".gleam-scan")).toBe(false);
+  });
+
+  it("leaves a stored round with a crafted release where it is", async () => {
     const deps = makeDeps();
     const victimName = `victim-${Math.random().toString(36).slice(2)}`;
     const victimKeys = join(dirname(deps.root), victimName, "keys");
     mkdirSync(victimKeys, { recursive: true });
     writeFileSync(join(victimKeys, "precious.txt"), "do not delete");
     const poisoned = { ...challengeFor("keys"), release: `../../../../${victimName}`, commit: "d".repeat(40) };
-    expect(isChallengeResponse(poisoned)).toBe(true);
+    expect(isChallengeResponse(poisoned)).toBe(false);
     writeRound(deps, "keys", { challenge: poisoned, finished: true });
 
-    const outcome = await runStart(deps);
+    await runStart(deps);
 
-    expect(outcome.ok).toBe(true);
     expect(existsSync(join(victimKeys, "precious.txt"))).toBe(true);
-    expect(exists(deps, ".gleam-scan/unknown-release/keys/challenge.json")).toBe(true);
-    expect(exists(deps, ".gleam-scan/rounds/keys")).toBe(false);
   });
 
   it("writes nothing and says how to check out the release when HEAD differs", async () => {

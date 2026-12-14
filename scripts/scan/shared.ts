@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { isScanAreaId, type ChallengeFunction, type ScanAreaId } from "../../packages/core/src/scan/index.ts";
+import { isScanAreaId, RELEASE_PATTERN, type ChallengeFunction, type ScanAreaId } from "../../packages/core/src/scan/index.ts";
 import { ATOMIC, scanAreaIdSchema } from "../../packages/core/src/scan/schemas.ts";
 
 export const SCAN_DIR = ".gleam-scan";
@@ -168,10 +168,13 @@ export async function showAtCommit(deps: Deps, commit: string, file: string): Pr
   }
 }
 
+/** A release as the server names it: x.y.z. It becomes part of a folder name and of messages to the agent. */
+export const releaseSchema = z.string().regex(RELEASE_PATTERN);
+
 export const isChallengeResponse = guardOf<ChallengeResponse>(
   z.object({
     challenge: z.string(),
-    release: z.string(),
+    release: releaseSchema,
     commit: z.string(),
     expiresAt: z.string(),
     area: scanAreaIdSchema,
