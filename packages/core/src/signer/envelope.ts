@@ -113,7 +113,8 @@ async function deriveKey(password: string, spec: KdfSpec): Promise<CryptoKey> {
 
 async function runKdf(password: string, spec: KdfSpec, salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
 
-  const passwordBytes = new TextEncoder().encode(password);
+  // One visible password can arrive as NFC or NFD; every device must derive the same key.
+  const passwordBytes = new TextEncoder().encode(password.normalize("NFC"));
   try {
     if (spec.kdf === "PBKDF2-HMAC-SHA256") {
       const keyMaterial = await crypto.subtle.importKey("raw", passwordBytes, "PBKDF2", false, ["deriveKey"]);

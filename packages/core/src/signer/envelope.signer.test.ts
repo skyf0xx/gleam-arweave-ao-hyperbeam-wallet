@@ -127,6 +127,14 @@ describe("envelope encrypt/decrypt round trip", () => {
     await expect(decryptText(envelope, "totally wrong password")).rejects.toThrow(/didn't unlock/);
   });
 
+  it("opens an envelope with the same password typed in another Unicode form", async () => {
+    const nfc = "café passé";
+    const nfd = nfc.normalize("NFD");
+    expect(nfd).not.toBe(nfc);
+    expect(await decryptText(await encrypt("secret bytes", nfc), nfd)).toBe("secret bytes");
+    expect(await decryptText(await encrypt("secret bytes", nfd), nfc)).toBe("secret bytes");
+  });
+
   it("rejects decryption when the walletId in the AAD doesn't match (moved to a different wallet record)", async () => {
     const envelope = await encrypt("secret bytes");
     await expect(decryptFromEnvelope(envelope, PASSWORD, "wallet-2", ADDRESS)).rejects.toThrow();
