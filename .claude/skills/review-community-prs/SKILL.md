@@ -84,8 +84,8 @@ For each PR that passes the screen:
      duplicates a check that already holds at another layer for every
      caller. Don't ask Will about rare races or self-gaming cases.
 4. Don't run the PR's code here: tests, config files and Vite plugins run
-   with this machine's credentials. CI runs the full suite; read its
-   results. When a local run is still needed, use a Codespace or a
+   with this machine's credentials. CI runs the full suite once its runs
+   are approved (section 5, step 3); read its results. When a local run is still needed, use a Codespace or a
    container with no credentials mounted.
 
 ## 4. Stop on user-visible changes
@@ -112,9 +112,10 @@ on with the others.
    the contributor's branch. Keep their
    authorship. Never touch the main checkout, since another agent may be
    using it.
-3. **Run CI.** A push to a fork branch can leave its Actions runs
-   waiting for approval, so only Socket and Vercel report. Approve each
-   run whose `head_sha` is the commit you pushed:
+3. **Run CI.** Every Actions run on an outside contributor's PR waits for
+   approval, so only Socket and Vercel report until then. Approve a run
+   only when its `head_sha` is a commit whose diff passed section 2, or
+   the commit you pushed:
    `gh api "repos/…/actions/runs?status=action_required"`, then
    `gh api -X POST repos/…/actions/runs/<id>/approve`. Vercel's
    "Authorization required to deploy" failure on a fork is not required.
