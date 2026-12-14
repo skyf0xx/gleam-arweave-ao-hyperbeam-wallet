@@ -68,6 +68,12 @@ internal class DappWebView(
     private var loading = false
     /** The main frame's URL, loaded again into the view a crash replaces. */
     private var lastUrl: String? = null
+    /**
+     * The main frame's committed URL, which the address bar shows.
+     * `WebView.getUrl()` can report a load that hasn't committed, while the
+     * page before it still runs.
+     */
+    private var committedUrl: String? = null
     private var lastNavigation: String? = null
     private var leavePrompt: AlertDialog? = null
     /**
@@ -275,7 +281,7 @@ internal class DappWebView(
 
     private fun emitNavigation() {
         val view = webView ?: return
-        val url = view.url ?: return
+        val url = committedUrl ?: return
         val canGoBack = view.canGoBack()
         val title = view.title ?: ""
         val key = "$url\n$canGoBack\n$loading\n$title"
@@ -324,6 +330,7 @@ internal class DappWebView(
             loading = true
             if (url != null) {
                 lastUrl = url
+                committedUrl = url
                 if (isWeb(Uri.parse(url))) declinedToLeave = false
             }
             emitNavigation()
@@ -339,7 +346,10 @@ internal class DappWebView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             if (view !== webView) return
-            if (url != null) lastUrl = url
+            if (url != null) {
+                lastUrl = url
+                committedUrl = url
+            }
             emitNavigation()
         }
 

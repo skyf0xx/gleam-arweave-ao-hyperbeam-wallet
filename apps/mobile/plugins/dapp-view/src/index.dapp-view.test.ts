@@ -63,4 +63,9 @@ describe("dApp view plugin", () => {
       expect(kotlin).toContain(`notifyListeners("${event}"`);
     }
   });
+
+  it("names the committed page in the address bar, not a load still pending", () => {
+    expect(swift).toMatch(/func emitNavigation\(\) \{[^}]*backForwardList\.currentItem\?\.url/);
+    expect(kotlin).toMatch(/fun emitNavigation\(\) \{[^}]*val url = committedUrl \?: return/);
+  });
 });
