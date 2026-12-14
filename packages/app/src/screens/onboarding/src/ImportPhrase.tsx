@@ -16,6 +16,7 @@ import {
 import { DEFAULT_GRID_SIZE, placeWords, resizeGrid } from "./phrase-grid";
 import { derivePhraseKey as defaultDerive, type DerivePhraseKey } from "./phrase-key";
 import { useT } from "../../../i18n";
+import { PRIVATE_INPUT } from "./private-input";
 
 /**
  * Import a wallet from a BIP-39 recovery phrase (12–24 words) made by
@@ -36,19 +37,6 @@ export interface ImportPhraseProps {
 const MASKED = "[-webkit-text-security:disc]";
 
 const SEPARATOR = /[\s,;]/u;
-
-// Keeps browsers, password managers and mobile keyboards from storing,
-// correcting or learning the words.
-const PRIVATE_INPUT = {
-  autoComplete: "off",
-  autoCorrect: "off",
-  autoCapitalize: "none",
-  spellCheck: false,
-  "data-1p-ignore": "",
-  "data-lpignore": "true",
-  "data-bwignore": "",
-  "data-form-type": "other",
-} as const;
 
 export function ImportPhrase({ onBack, onValidJWK, derive = defaultDerive }: ImportPhraseProps) {
   const t = useT();
