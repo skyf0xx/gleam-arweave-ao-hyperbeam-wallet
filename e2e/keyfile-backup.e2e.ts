@@ -6,9 +6,10 @@ import { fileURLToPath } from "node:url";
 
 /**
  * The keyfile backup is written by the background service worker through
- * `chrome.downloads`, from a `data:` URL. Only the real browser shows that
- * a service worker can start that download and that the file on disk is
- * the plain keyfile.
+ * `chrome.downloads`, from a `blob:` URL the keyring offscreen document
+ * serves. Only the real browser shows that a service worker can start that
+ * download, that the file on disk is the plain keyfile, and that the URL
+ * Chrome reports to every `downloads` listener carries none of it.
  *
  * `downloads` is an optional permission, and Chrome's prompt for it can't
  * be answered from Playwright. The granted case therefore loads a copy of
@@ -104,6 +105,13 @@ test("the background saves the keyfile, records the backup, and the reply carrie
     await expect(call(page, "downloadKeyfile", { walletId: wallet.id, password: "wrong password entirely" })).rejects.toThrow();
     expect(savedKeyfiles(harness.downloadsPath)).toEqual([]);
 
+    // What any extension holding `downloads` hears about the save.
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (globalThis as unknown as { seenDownloadUrls: string[] }).seenDownloadUrls = seen;
+      chrome.downloads.onCreated.addListener((item) => seen.push(item.url, item.finalUrl));
+    });
+
     const result = (await call(page, "downloadKeyfile", { walletId: wallet.id, password: PASSWORD })) as Record<string, unknown>;
     expect(Object.keys(result).sort()).toEqual(["filename", "ok"]);
     expect(result.ok).toBe(true);
@@ -122,8 +130,17 @@ test("the background saves the keyfile, records the backup, and the reply carrie
     const state = (await call(page, "getState")) as { wallets: Array<{ id: string; backupConfirmedAt: number | null }> };
     expect(state.wallets.find((entry) => entry.id === wallet.id)?.backupConfirmedAt).toEqual(expect.any(Number));
 
+    const seen = await page.evaluate(() => (globalThis as unknown as { seenDownloadUrls: string[] }).seenDownloadUrls);
+    expect(seen.length).toBeGreaterThan(0);
+    for (const url of seen) {
+      expect(url).toMatch(new RegExp(`^blob:chrome-extension://${harness.extensionId}/`));
+      expect(url).not.toContain(keyfile!.d!.slice(0, 16));
+    }
+    // Revoked once the download settled.
+    await expect(page.evaluate((url) => fetch(url).then(() => "served", () => "gone"), seen[0]!)).resolves.toBe("gone");
+
     const history = await page.evaluate(() => chrome.downloads.search({}));
-    expect(history.filter((item) => item.url.startsWith("data:"))).toEqual([]);
+    expect(history.filter((item) => item.byExtensionId === harness.extensionId)).toEqual([]);
   } finally {
     await harness.cleanup();
   }

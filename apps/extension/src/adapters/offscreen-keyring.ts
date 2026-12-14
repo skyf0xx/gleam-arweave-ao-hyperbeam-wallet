@@ -86,9 +86,10 @@ const CONNECT_TIMEOUT_MS = 5_000;
  * receiving end reaches only the opener. `accept` vets each incoming
  * port; requests wait for an accepted one.
  *
- * Only `importKey` creates the document. Every other call treats a
- * missing document (closed on lock, or gone after a crash) as "no keys",
- * so a wallet whose keys vanished reads as locked rather than failing.
+ * Only `importKey`, `importBackupKey` and `fileUrl` create the document.
+ * Every other call treats a missing document (closed on lock, or gone
+ * after a crash) as "no keys", so a wallet whose keys vanished reads as
+ * locked rather than failing.
  */
 export class OffscreenKeyring implements SessionKeyStorePort {
   private readonly createOnce = singleFlight(() =>
@@ -168,6 +169,21 @@ export class OffscreenKeyring implements SessionKeyStorePort {
   async removeBackupKey(): Promise<void> {
     if (!(await this.host.hasDocument())) return;
     await this.request({ op: "removeBackup" });
+  }
+
+  /**
+   * A `blob:` URL the keyring document serves `bytes` from, for
+   * `downloads.download`. Creates the document if it isn't open.
+   */
+  async fileUrl(bytes: Uint8Array, mimeType: string): Promise<string> {
+    await this.ensureDocument();
+    return this.request({ op: "fileUrl", mimeType, data: bytesToBase64(bytes) });
+  }
+
+  /** A closed document has already dropped every URL it served. */
+  async revokeFileUrl(url: string): Promise<void> {
+    if (!(await this.host.hasDocument())) return;
+    await this.request({ op: "revokeFileUrl", url });
   }
 
   /** Clears the keys, then closes the document, so its whole heap goes too. */
