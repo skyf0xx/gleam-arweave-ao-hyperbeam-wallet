@@ -198,5 +198,7 @@ describe("AO prepareTransfer / finishTransfer", () => {
     expect(() => prepareTransfer(jwk.n, PROCESS_ID, "not-an-id", "1")).toThrow(/recipient must be a 32-byte Arweave id/);
     expect(() => prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "1.5")).toThrow(/whole number/);
     expect(() => prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "-1")).toThrow(/whole number/);
+    expect(() => prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "0")).toThrow(/positive whole number/);
+    expect(() => prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "007")).toThrow(/positive whole number/);
   });
 });
