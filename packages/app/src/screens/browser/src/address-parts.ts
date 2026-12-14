@@ -38,7 +38,9 @@ export function addressParts(url: string): AddressParts | null {
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
   const { hostname } = parsed;
   // Private suffixes (github.io, vercel.app) count, so each user's site is its own.
-  const info = parse(hostname, { allowPrivateDomains: true });
+  // `URL` has parsed the host already. tldts's stricter check would drop the
+  // domain of a host such as `-bazar.arweave.net.evil.com`, hiding `evil.com`.
+  const info = parse(hostname, { allowPrivateDomains: true, validateHostname: false });
   const site = !info.isIp && info.domain ? info.domain : hostname;
   return {
     scheme: `${parsed.protocol}//`,
