@@ -207,7 +207,8 @@ tests check Gleam's ANS-104 bytes against it.
   `apps/site/latest.json` names the newest release per shell that
   doesn't update itself (`{ "android": "1.54.0" }`), an older install
   shows "Gleam x.y.z is out", and `release-app.sh android-apk` sets it
-  through `scripts/publish-latest.sh` after uploading the APK. Chrome and
+  through `scripts/publish-latest.sh` after uploading the APK. That script
+  also points the download page's APK links at the release by version. Chrome and
   TestFlight update on their own, so they stay out of it. Dismissals are stored by `id`, so a changed
   notice needs a new `id`. A `url` must be https on the Gleam site or
   `x.com` (`handlers/announcements.ts`), or the entry is dropped.
