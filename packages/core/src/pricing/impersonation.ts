@@ -56,8 +56,8 @@ const LOOKALIKES: Record<string, string> = {
 /** A wrapped or bridged form of a registered token (wAR, wAO). */
 const WRAPPED_PREFIX = /^w(?=..)/;
 
-export function normalizeTokenLabel(label: string): string {
-  const folded = label
+function foldLabel(label: string): string {
+  return label
     .normalize("NFKC")
     .split("")
     .filter((char) => !isInvisible(char))
@@ -68,8 +68,16 @@ export function normalizeTokenLabel(label: string): string {
     .split("")
     .map((char) => LOOKALIKES[char] ?? char)
     .join("");
-  return folded.replace(/[^a-z0-9]/g, "");
 }
+
+export function normalizeTokenLabel(label: string): string {
+  return foldLabel(label).replace(/[^a-z0-9]/g, "");
+}
+
+// A letter or digit outside a-z0-9 that `normalizeTokenLabel` would delete.
+// LOOKALIKES can't list every script that draws a Latin letter, so a label
+// holding one is treated as an impersonation.
+const DELETED_LETTER = /(?![a-z0-9])[\p{L}\p{N}]/u;
 
 const PROTECTED = new Set(
   DEFAULT_TOKEN_REGISTRY.flatMap((token) => [token.ticker, token.name]).map(normalizeTokenLabel),
@@ -78,6 +86,7 @@ const PROTECTED = new Set(
 export function impersonatesRegisteredToken(token: { ticker: string | null; name: string | null }): boolean {
   return [token.ticker, token.name].some((label) => {
     if (label === null) return false;
+    if (DELETED_LETTER.test(foldLabel(label))) return true;
     const normalized = normalizeTokenLabel(label);
     return PROTECTED.has(normalized) || PROTECTED.has(normalized.replace(WRAPPED_PREFIX, ""));
   });

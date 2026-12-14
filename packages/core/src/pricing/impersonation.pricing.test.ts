@@ -26,6 +26,15 @@ describe("impersonatesRegisteredToken", () => {
     expect(flagged("A\u0585")).toBe(true);
   });
 
+  it("flags a label with a letter that no lookalike table folds", () => {
+    // Lisu, Coptic and Cherokee letters drawn as AR, AO and AR.
+    for (const ticker of ["ꓮꓣ", "Aⲟ", "ᎪᎡ"]) {
+      expect(flagged(ticker), ticker).toBe(true);
+    }
+    expect(flagged("FAKE", "Arweꓮve")).toBe(true);
+    expect(flagged("比特")).toBe(true);
+  });
+
   it("catches U+051D, which renders as the Latin w", () => {
     expect(normalizeTokenLabel("Ar\u051Deave")).toBe("arweave");
     expect(flagged("Ar\u051Deave", "Ar\u051Deave")).toBe(true);
