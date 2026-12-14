@@ -105,7 +105,7 @@ export interface ProviderDeps {
   lifecycle: Pick<WalletLifecycleHandler, "getState">;
   reads: Pick<
     ReadsHandler,
-    "getNetworkSettings" | "getBalance" | "tokenBalance" | "userTokens" | "isTokenAdded" | "previewWatchedToken"
+    "getNetworkSettings" | "getBalance" | "tokenBalance" | "userTokens" | "isTokenAdded" | "resolveWatchedToken"
   >;
   siteWallet: Pick<SiteWalletHandler, "setUseGleam">;
   grants: {
@@ -282,8 +282,13 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       return requestApproval({ kind: "signMessage", origin, walletId: activeWalletId(), payload: data, hashAlgorithm });
     },
 
-    async verifyMessage({ data, signature, publicKey: givenKey, options: hashAlgorithm }, { wallet }) {
+    async verifyMessage({ data, signature, publicKey: givenKey, options: hashAlgorithm }, { wallet, grant }) {
       // Verification uses only public material, so it needs no approval.
+      // Checking against the active key tells the site whether a signature
+      // is the user's, so it takes the grant that reveals that key.
+      if (givenKey === undefined && !grant.permissions.includes("ACCESS_PUBLIC_KEY")) {
+        throw new Error(dappError(`Missing permission(s) for "verifyMessage" without a publicKey: ACCESS_PUBLIC_KEY`));
+      }
       const publicKey = givenKey ?? wallet?.publicKey;
       if (typeof publicKey !== "string" || publicKey.length === 0) {
         throw new Error(dappError("verifyMessage needs a publicKey when no wallet is active."));
@@ -312,7 +317,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       if (await reads.isTokenAdded({ address: wallet.address, processId })) return undefined;
       // Resolving first proves the id answers as a token, and gives the
       // prompt a ticker and name to show instead of only the id.
-      const token = await reads.previewWatchedToken({ address: wallet.address, processId });
+      const token = await reads.resolveWatchedToken({ address: wallet.address, processId });
       return requestApproval({
         kind: "addToken",
         origin,

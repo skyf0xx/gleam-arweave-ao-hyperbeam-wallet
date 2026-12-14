@@ -179,6 +179,11 @@ afterEach(() => {
 });
 
 describe("provider message methods, end to end", () => {
+  const grantWith = (permissions: string[]) =>
+    store.set("local:grants", [
+      { origin: location.origin, walletId: WALLET_ID, permissions, createdAt: 0, expiresAt: null, budget: null },
+    ]);
+
   it("signMessage returns a Uint8Array that verifyMessage accepts with the active key by default", async () => {
     const message = new TextEncoder().encode("hello gleam");
 
@@ -191,6 +196,7 @@ describe("provider message methods, end to end", () => {
     expect(ArrayBuffer.isView(signature)).toBe(true);
     expect(signature.byteLength).toBe(512);
 
+    grantWith(["SIGNATURE", "ACCESS_PUBLIC_KEY"]);
     await expect(wallet.verifyMessage(message, signature)).resolves.toBe(true);
     await expect(wallet.verifyMessage(message, toBase64Url(signature), jwk.n)).resolves.toBe(true);
     await expect(wallet.verifyMessage(new TextEncoder().encode("tampered"), signature)).resolves.toBe(false);
@@ -203,8 +209,18 @@ describe("provider message methods, end to end", () => {
       wallet.signMessage(message, { hashAlgorithm: "SHA-512" }),
     );
 
+    grantWith(["SIGNATURE", "ACCESS_PUBLIC_KEY"]);
     await expect(wallet.verifyMessage(message, signature, undefined, { hashAlgorithm: "SHA-512" })).resolves.toBe(true);
     await expect(wallet.verifyMessage(message, signature)).resolves.toBe(false);
+  });
+
+  it("verifyMessage checks against the active key only with ACCESS_PUBLIC_KEY", async () => {
+    const message = new TextEncoder().encode("whose signature");
+    const { result: signature } = await approved<Uint8Array>(wallet.signMessage(message));
+    grantWith(["SIGNATURE"]);
+
+    await expect(wallet.verifyMessage(message, signature)).rejects.toThrow(/ACCESS_PUBLIC_KEY/);
+    await expect(wallet.verifyMessage(message, signature, jwk.n)).resolves.toBe(true);
   });
 
   it("signature is still defined but refused, without opening a window", async () => {
@@ -370,15 +386,17 @@ describe("provider token list methods, end to end", () => {
       { origin: location.origin, walletId: WALLET_ID, permissions: ["ACCESS_TOKENS"], createdAt: 0, expiresAt: null, budget: null },
     ]);
     // HyperBEAM answers the balance; the gateway answers the spawn tags.
-    globalThis.fetch = vi.fn(async (url: string) => {
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).includes("/graphql")) {
+        // Only PROCESS_ID was spawned as a token.
+        const asksForToken = String(init?.body ?? "").includes(PROCESS_ID);
         return {
           ok: true,
           status: 200,
           json: async () => ({
             data: {
               transactions: {
-                edges: [
+                edges: !asksForToken ? [] : [
                   {
                     node: {
                       id: PROCESS_ID,
@@ -419,6 +437,21 @@ describe("provider token list methods, end to end", () => {
     store.set(`local:watchedProcessIds:${ADDRESS}`, [PROCESS_ID]);
     await expect(wallet.addToken(PROCESS_ID)).resolves.toBeUndefined();
     await expect(wallet.addToken(AO_PROCESS_ID)).resolves.toBeUndefined();
+    expect(windowsCreate).not.toHaveBeenCalled();
+  });
+
+  it("addToken refuses the user's own address as it refuses any id that isn't a token", async () => {
+    store.set("local:grants", [
+      { origin: location.origin, walletId: WALLET_ID, permissions: ["ACCESS_ARWEAVE_CONFIG"], createdAt: 0, expiresAt: null, budget: null },
+    ]);
+    const refusal = (id: string) => wallet.addToken(id).then(
+      () => "resolved",
+      (error: Error) => error.message,
+    );
+
+    const own = await refusal(ADDRESS);
+    expect(own).toBe(await refusal("u".repeat(43)));
+    expect(own).not.toMatch(/your wallet address/);
     expect(windowsCreate).not.toHaveBeenCalled();
   });
 

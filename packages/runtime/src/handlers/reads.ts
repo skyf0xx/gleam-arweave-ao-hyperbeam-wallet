@@ -230,9 +230,21 @@ export class ReadsHandler {
    * the id is a token and returns its ticker and balance without storing
    * anything. A token whose balance can't be read right now still
    * previews (as unavailable, with the reason) and can still be added;
-   * only an id that isn't a token is refused.
+   * only an id that isn't a token is refused, and the user's own address
+   * gets its own message.
    */
   async previewWatchedToken(req: { address: string; processId: string }): Promise<TokenBalance> {
+    if (req.processId.trim() === req.address) throw new Error(userErrorMessage("tokenIsOwnAddress"));
+    return this.resolveWatchedToken(req);
+  }
+
+  /**
+   * `previewWatchedToken` for a dApp's `addToken`, where the user's own
+   * address must fail exactly as any other id that isn't a token does: a
+   * site without `ACCESS_ADDRESS` could otherwise test candidate addresses
+   * against the answer.
+   */
+  async resolveWatchedToken(req: { address: string; processId: string }): Promise<TokenBalance> {
     const processId = req.processId.trim();
     if (processId.length === 0) throw new Error(userErrorMessage("tokenPasteId"));
     if (!isArweaveId(processId)) {
@@ -240,7 +252,6 @@ export class ReadsHandler {
         userErrorMessage("tokenBadId"),
       );
     }
-    if (processId === req.address) throw new Error(userErrorMessage("tokenIsOwnAddress"));
     const settings = await this.loadNetworkSettings();
     const metadata = await loadTokenMetadata(this.storage, processId, settings);
     if (metadata.assetClass === "unique") {
