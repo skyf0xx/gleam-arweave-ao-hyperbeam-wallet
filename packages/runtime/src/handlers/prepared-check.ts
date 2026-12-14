@@ -128,7 +128,7 @@ export interface ExpectedTransaction {
   quantity: string;
   tags: Array<{ name: string; value: string }>;
   data: Uint8Array;
-  reward?: string;
+  reward: string;
 }
 
 export function checkTransaction(payload: UnsignedPayload | undefined, expected: ExpectedTransaction): void {
@@ -137,7 +137,7 @@ export function checkTransaction(payload: UnsignedPayload | undefined, expected:
   if (normalizedQuantity(transaction.quantity) !== normalizedQuantity(expected.quantity)) mismatch("amount");
   if (!sameTags(transaction.tags.map(decodeTransactionTag), expected.tags)) mismatch("tags");
   if (transaction.data !== bytesToBase64Url(expected.data)) mismatch("data");
-  if (expected.reward !== undefined && transaction.reward !== expected.reward) mismatch("fee");
+  if (transaction.reward !== expected.reward) mismatch("fee");
 }
 
 export interface ExpectedDataItem {

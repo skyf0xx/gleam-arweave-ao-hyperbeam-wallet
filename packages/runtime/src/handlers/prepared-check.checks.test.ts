@@ -327,21 +327,10 @@ describe("checkTransaction", () => {
     expect(() => checkTransaction(payload, expected)).toThrow(/doesn't match/);
   });
 
-  it("refuses a different reward when one was approved", () => {
+  it("refuses a different reward", () => {
     expect(() =>
       checkTransaction(tx({ target: RECIPIENT, quantity: "10", reward: "999", tags: [tag("App-Name", "test")], data: bytesToBase64Url(encoder.encode("hello")) }), expected),
     ).toThrow(/doesn't match/);
-  });
-
-  it("accepts any reward when none was approved", () => {
-    expect(() =>
-      checkTransaction(matching(), {
-        target: RECIPIENT,
-        quantity: "10",
-        tags: [{ name: "App-Name", value: "test" }],
-        data: encoder.encode("hello"),
-      }),
-    ).not.toThrow();
   });
 });
 

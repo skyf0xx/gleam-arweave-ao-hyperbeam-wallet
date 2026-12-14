@@ -38,6 +38,8 @@ export function assertPreparedMatches(input: SigningRequestInput, payloads: Unsi
       if (payload?.kind === "dataItem") {
         checkDataItem(payload, { target: input.target ?? "", tags: plainTags(input.tags), data: input.payload });
       } else {
+        // A transaction's reward is the fee the preview showed; without one, the gateway would pick it.
+        if (input.reward === undefined) mismatch("fee");
         checkTransaction(payload, {
           target: input.target ?? "",
           quantity: input.quantity ?? "0",
