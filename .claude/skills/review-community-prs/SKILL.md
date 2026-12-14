@@ -34,12 +34,17 @@ account age (`gh api users/<login>`).
 
 ## 2. Screen for malice
 
-Read the full diff (`gh pr diff <n>`) before running any of it locally.
-Stop and report to Will, without merging or closing, on any of these:
+Read the full diff (`gh pr diff <n>`). Never run an outside PR's code on
+this machine (section 3, step 4). Stop and report to Will, without merging or closing, on any of these:
 
 - Changes to `.github/`, `scripts/`, `lefthook.yml`, `package.json`
   scripts or dependencies, `pnpm-lock.yaml`, build or WXT config,
   `.dependency-cruiser.cjs`, ESLint config, `stryker.config.mjs`.
+- Anything an agent, editor or tool runs or reads as instructions when a
+  branch is checked out: `.claude/`, `CLAUDE.md`, `CLAUDE.local.md`,
+  `AGENTS.md`, `.mcp.json`, `.vscode/`, `.devcontainer/`, `.npmrc`,
+  `pnpm-workspace.yaml` (`allowBuilds`, `overrides`), `vitest.config.ts`,
+  `vitest.setup.ts`, `playwright.config.*`, `e2e/`, `.oss-scanner/`.
 - A new network host, URL, `fetch`, `postMessage` target, permission or
   `host_permissions` entry, or a changed one in `core/models/network.ts`.
 - Removed or weakened checks: a deleted test or assertion, a loosened
@@ -78,8 +83,10 @@ For each PR that passes the screen:
      reaches, adds config or abstraction for a rare edge case, or
      duplicates a check that already holds at another layer for every
      caller. Don't ask Will about rare races or self-gaming cases.
-4. Pull the branch into a scratch worktree and run the tests it touches
-   (`pnpm vitest run <path>`). CI already runs the full suite.
+4. Don't run the PR's code here: tests, config files and Vite plugins run
+   with this machine's credentials. CI runs the full suite; read its
+   results. When a local run is still needed, use a Codespace or a
+   container with no credentials mounted.
 
 ## 4. Stop on user-visible changes
 
@@ -98,9 +105,11 @@ on with the others.
    diff.
 2. **Signed commits.** Check
    `gh api repos/skyf0xx/gleam-arweave-ao-hyperbeam-wallet/pulls/<n>/commits --jq '.[].commit.verification.verified'`.
-   If any is false, in a scratch worktree: fetch the PR head, cherry-pick
-   its commits with `-S` onto `origin/master`, and
-   `git push --force-with-lease` to the contributor's branch. Keep their
+   If any is false, in a scratch worktree with hooks off
+   (`git -c core.hooksPath=/dev/null …`, since the hooks read the
+   branch's `lefthook.yml`): fetch the PR head, cherry-pick its commits
+   with `-S` onto `origin/master`, and `git push --force-with-lease` to
+   the contributor's branch. Keep their
    authorship. Never touch the main checkout, since another agent may be
    using it.
 3. **Run CI.** A push to a fork branch can leave its Actions runs
