@@ -159,11 +159,12 @@ Then `gh api -X PATCH "$API/<GHSA>" -f state=published`.
 
 Nothing below Medium is paid. Pay advisories that carry an attestation id. List any valid one without
 an id for Will with your view of its value. Give Will the list
-(GHSA, attestation id, severity) and wait for his approval. Then, from
-`apps/points-api`, preview each award with `n`:
+(GHSA, attestation id, severity) and wait for his approval. Then open
+the Points database with the `points-db` skill (local to the maintainer's
+machine) and, from `apps/points-api`, preview each award with `n`:
 
 ```bash
-echo n | pnpm exec tsx --env-file=local.env scripts/scan-award.ts \
+echo n | pnpm exec tsx --env-file=$HOME/.secrets/gleam-points/scripts.env scripts/scan-award.ts \
   --attestation <id> --severity <medium|high|critical> \
   --ref https://github.com/skyf0xx/gleam-arweave-ao-hyperbeam-wallet/security/advisories/<GHSA>
 ```
@@ -188,13 +189,15 @@ its points, post the dock comment (§ Acting as the bot), close the
 report, then run the dock with the closed report's link:
 
 ```bash
-echo n | pnpm exec tsx --env-file=local.env scripts/scan-dock.ts \
+echo n | pnpm exec tsx --env-file=$HOME/.secrets/gleam-points/scripts.env scripts/scan-dock.ts \
   --attestation <id> --ref https://github.com/skyf0xx/gleam-arweave-ao-hyperbeam-wallet/security/advisories/<GHSA>
 ```
 
 It removes the scan points of the attestation the report quotes and
 keeps its coverage. A report with no attestation id skips `scan-dock`:
 post the comment without points (§ Acting as the bot) and close it. List docks with the awards for Will's approval.
+
+Close the database with the same skill once the last award or dock runs.
 
 ## 5. Report
 
