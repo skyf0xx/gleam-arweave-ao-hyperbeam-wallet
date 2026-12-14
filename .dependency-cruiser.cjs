@@ -11,6 +11,9 @@
 const SHELL_SDKS = "node_modules/(wxt|@wxt-dev|@capacitor|@capacitor-community|@capgo|@webext-core)/";
 const HARDWARE_LIBS = "node_modules/(@keystonehq|@ngraveio|@ledgerhq)/";
 
+/** Test helpers: tests import them, and shipped code may not. */
+const TEST_HELPERS = "(\\.testing\\.tsx?$|/testing/)";
+
 /** The files that may import `core/src/signer`: the key session, the unlock path and the keyring. */
 const SIGNER_IMPORTERS = [
   "^packages/core/src/signer/",
@@ -24,6 +27,7 @@ const SIGNER_IMPORTERS = [
   "^apps/mobile/src/adapters/session-key-store\\.ts$",
   // Gives tests the in-memory Keyring in place of the offscreen one.
   "^packages/runtime/testing/",
+  "^apps/extension/src/adapters/offscreen-keyring\\.testing\\.ts$",
   // Points API test fixtures sign with throwaway keys.
   "^apps/points-api/src/testing/test-signers\\.ts$",
 ];
@@ -138,6 +142,14 @@ module.exports = {
       to: { path: "^packages/core/src/signer/", pathNot: "^packages/core/src/signer/zeroize\\.ts$", reachable: true },
     },
     {
+      name: "no-test-helpers-in-shipped-code",
+      comment:
+        "Shipped code may not import a test helper. Helpers aren't on the security surface, so code reached through one would skip the release gate.",
+      severity: "error",
+      from: { path: "^(packages|apps)/", pathNot: TEST_HELPERS },
+      to: { path: TEST_HELPERS },
+    },
+    {
       name: "no-circular",
       comment:
         "No runtime import cycles. A cycle makes load order decide which side sees undefined, and two modules that need each other are one module or need a third. Type-only imports are erased, so a cycle through one is allowed.",
@@ -151,8 +163,6 @@ module.exports = {
     exclude: {
       path: [
         "\\.test\\.tsx?$",
-        "\\.testing\\.tsx?$",
-        "/testing/conformance/",
         "\\.d\\.ts$",
         "/(dist|\\.output|\\.wxt|node_modules)/",
       ],
