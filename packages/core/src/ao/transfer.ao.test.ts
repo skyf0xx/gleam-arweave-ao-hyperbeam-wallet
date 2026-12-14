@@ -202,3 +202,28 @@ describe("AO prepareTransfer / finishTransfer", () => {
     expect(() => prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "007")).toThrow(/positive whole number/);
   });
 });
+
+describe("AO finishTransfer's post to the MU", () => {
+  async function signedTransfer() {
+    const unsigned = prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "42");
+    return { unsigned, signature: await signRsaPss(signerFromJwk(jwk, ""), await dataItemSignatureData(unsigned)) };
+  }
+
+  it("gives the post a timeout", async () => {
+    const fetchMock = stubMu();
+    const { unsigned, signature } = await signedTransfer();
+    await finishTransfer(unsigned, signature, jwk.n);
+    expect(fetchMock.mock.calls[0]![1]!.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("cuts the MU's error body short in the message", async () => {
+    stubMu(new Response("x".repeat(100_000), { status: 500 }));
+    const { unsigned, signature } = await signedTransfer();
+    const message = await finishTransfer(unsigned, signature, jwk.n).then(
+      () => "",
+      (caught: unknown) => (caught as Error).message,
+    );
+    expect(message).toContain("(500)");
+    expect(message.length).toBeLessThan(400);
+  });
+});

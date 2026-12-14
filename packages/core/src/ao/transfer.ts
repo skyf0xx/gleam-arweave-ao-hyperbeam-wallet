@@ -1,6 +1,7 @@
 import { applyDataItemSignature, buildUnsignedDataItem } from "../arweave/data-item";
 import { userErrorMessage } from "../models/user-errors";
 import { isArweaveId } from "../models/arweave-id";
+import { readTextCapped, withRequestTimeout } from "../models/http";
 
 export { createSignedDataItem } from "../arweave/data-item";
 
@@ -42,6 +43,14 @@ export interface SubmittedAoTransfer {
 export const AO_TRANSFER_HAS_NO_FEE = true;
 
 type Bytes = Uint8Array<ArrayBuffer>;
+
+// Long enough that an MU which is slow but working accepts the item before
+// the wallet gives up: a send reported failed after the MU took it would
+// invite a second one.
+const MU_TIMEOUT_MS = 60_000;
+// The MU's error body goes into a message the user reads.
+const MU_ERROR_READ_BYTES = 4096;
+const MU_ERROR_DETAIL_CHARS = 200;
 
 const encoder = new TextEncoder();
 
@@ -100,13 +109,14 @@ export async function finishTransfer(
   expectedOwner: string,
 ): Promise<SubmittedAoTransfer> {
   const { id, raw } = await applyDataItemSignature(unsigned, signature, expectedOwner);
-  const response = await fetch(AO_LEGACY_MU_URL, {
+  const response = await withRequestTimeout(fetch, MU_TIMEOUT_MS)(AO_LEGACY_MU_URL, {
     method: "POST",
     headers: { "content-type": "application/octet-stream", accept: "application/json" },
     body: raw,
   });
   if (!response.ok) {
-    const detail = await response.text().catch(() => "");
+    const body = await readTextCapped(response, MU_ERROR_READ_BYTES).catch(() => null);
+    const detail = (body ?? "").trim().slice(0, MU_ERROR_DETAIL_CHARS);
     throw new Error(
       detail
         ? userErrorMessage("aoSubmitFailedDetail", { url: AO_LEGACY_MU_URL, status: response.status, detail })
