@@ -195,6 +195,9 @@
 4 apps/mobile/src/adapters/approval-sheet.ts
 4 apps/mobile/src/adapters/overlay-guard.ts
 4 apps/mobile/android/app/src/main/java/app/gleamwallet/
+4 apps/mobile/ios/App/App/AppDelegate.swift
+4 apps/mobile/ios/App/App/SceneDelegate.swift
+4 apps/mobile/ios/App/App/CameraPermissionPlugin.swift
 4 apps/extension/src/adapters/windows.ts
 4 packages/core/src/recipients/assess.ts
 4 packages/runtime/src/handlers/reads.ts
@@ -230,6 +233,7 @@
 5 apps/mobile/vite.config.ts
 5 apps/mobile/index.html
 5 apps/mobile/ios/App/App/Info.plist
+5 apps/mobile/ios/App/App.xcodeproj/project.pbxproj
 5 apps/mobile/android/app/src/main/AndroidManifest.xml
 5 apps/mobile/android/app/src/main/res/xml/data_extraction_rules.xml
 5 .github/

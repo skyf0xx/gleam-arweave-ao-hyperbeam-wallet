@@ -9,6 +9,12 @@ import { assertCleanBranch, blockingFindings, parseFindings, parseFrontmatter, p
 
 const SHA = "a".repeat(40);
 
+/** The lines of an iOS project file the gate reads, in both build configurations. */
+function pbxproj(version: string, build: number, infoPlist = "App/Info.plist"): string {
+  const config = `\t\t\t\tCURRENT_PROJECT_VERSION = ${build};\n\t\t\t\tINFOPLIST_FILE = ${infoPlist};\n\t\t\t\tMARKETING_VERSION = ${version};\n`;
+  return `// !$*UTF8*$!\n{\n${config}${config}}\n`;
+}
+
 function audit({
   version = "1.2.3",
   commit = SHA,
@@ -168,7 +174,11 @@ describe("runGate against a throwaway repo", () => {
     write("package.json", JSON.stringify({ name: "root", version: "0.0.0", scripts: { "mobile:build": "echo hi" } }));
     write("apps/extension/package.json", JSON.stringify({ version: "1.2.3", scripts: { build: "echo hi" } }));
     write("apps/mobile/package.json", JSON.stringify({ version: "1.2.3", scripts: { build: "echo hi" } }));
-    write("security/surface.txt", "# surface\n1 core/vault/\n5 lock.yaml\n5 package.json\n5 apps/extension/package.json\n5 apps/mobile/package.json\n");
+    write(
+      "security/surface.txt",
+      "# surface\n1 core/vault/\n5 lock.yaml\n5 package.json\n5 apps/extension/package.json\n5 apps/mobile/package.json\n5 apps/mobile/ios/App/App.xcodeproj/project.pbxproj\n",
+    );
+    write("apps/mobile/ios/App/App.xcodeproj/project.pbxproj", pbxproj("1.2.3", 7));
     write("core/vault/key.ts", "export const k = 1;\n");
     write("lock.yaml", "a: 1\n");
     write("README.md", "hello\n");
@@ -245,6 +255,27 @@ describe("runGate against a throwaway repo", () => {
     write("apps/mobile/package.json", JSON.stringify({ version: "1.2.4", scripts: { build: "echo hi" } }));
     commit("version bump");
     expect(runGate({ cwd: repo }).ok).toBe(true);
+  });
+
+  it("passes when only the version and build number changed in the iOS project", () => {
+    const sha = commit("base");
+    write("security/audits/v1.2.4.md", audit({ version: "1.2.4", commit: sha }));
+    commit("audit");
+    write("apps/extension/package.json", JSON.stringify({ version: "1.2.4", scripts: { build: "echo hi" } }));
+    write("apps/mobile/package.json", JSON.stringify({ version: "1.2.4", scripts: { build: "echo hi" } }));
+    write("apps/mobile/ios/App/App.xcodeproj/project.pbxproj", pbxproj("1.2.4", 8));
+    commit("version bump");
+    expect(runGate({ cwd: repo }).ok).toBe(true);
+  });
+
+  it("fails and names the iOS project when anything else in it changed", () => {
+    audited();
+    write("apps/mobile/ios/App/App.xcodeproj/project.pbxproj", pbxproj("1.2.3", 7, "App/Other.plist"));
+    commit("point at another Info.plist");
+    const result = runGate({ cwd: repo });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.details).toEqual(["apps/mobile/ios/App/App.xcodeproj/project.pbxproj"]);
   });
 
   it("fails and names the file when a script changed in the root package.json", () => {

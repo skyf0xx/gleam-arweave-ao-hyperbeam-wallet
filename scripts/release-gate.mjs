@@ -201,26 +201,40 @@ export function readVersion(root) {
  */
 export const VERSION_ONLY_FILES = ["apps/extension/package.json", "apps/mobile/package.json"];
 
+/** The iOS project, whose version and build number the release bump rewrites. */
+export const PBXPROJ = "apps/mobile/ios/App/App.xcodeproj/project.pbxproj";
+
+const PBX_VERSION_LINE = /^(\s*(?:MARKETING_VERSION|CURRENT_PROJECT_VERSION) = )[^;\s]+(;\s*)$/gm;
+
+/** @param {string} text */
+const withoutPbxVersions = (text) => text.trim().replace(PBX_VERSION_LINE, "$1$2");
+
+/** @param {string} text */
+function withoutPackageVersion(text) {
+  const pkg = JSON.parse(text);
+  delete pkg.version;
+  return JSON.stringify(pkg);
+}
+
 /**
  * True when `file` differs between `commit` and the working tree only in
- * its top-level "version" field. Any other difference — a script, a
- * dependency, a reordered file, unparseable JSON — returns false, so the
- * gate still fails on it.
+ * what the release bump writes: an app package.json's top-level "version",
+ * or the iOS project's MARKETING_VERSION and CURRENT_PROJECT_VERSION
+ * values. Any other difference (a script, a dependency, a build phase, a
+ * reordered file, unparseable JSON) returns false, so the gate still
+ * fails on it.
  * @param {string} root
  * @param {string} commit
  * @param {string} file
  * @returns {boolean}
  */
 export function isVersionOnlyChange(root, commit, file) {
-  if (!VERSION_ONLY_FILES.includes(file)) return false;
+  const strip = file === PBXPROJ ? withoutPbxVersions : VERSION_ONLY_FILES.includes(file) ? withoutPackageVersion : null;
+  if (strip === null) return false;
   const then = git(root, ["show", `${commit}:${file}`]);
   if (!then.ok) return false;
   try {
-    const oldPkg = JSON.parse(then.out);
-    const newPkg = JSON.parse(readFileSync(join(root, file), "utf8"));
-    delete oldPkg.version;
-    delete newPkg.version;
-    return JSON.stringify(oldPkg) === JSON.stringify(newPkg);
+    return strip(then.out) === strip(readFileSync(join(root, file), "utf8"));
   } catch {
     return false;
   }
@@ -286,9 +300,9 @@ export function runGate({ cwd = process.cwd() } = {}) {
 
   const diff = git(root, ["diff", "--name-only", meta.commit, "HEAD", "--", ...paths]);
   if (!diff.ok) return { ok: false, reason: `git diff failed: ${diff.out}` };
-  // The release bump rewrites the version in the two app package.json
-  // files on every release, so a change to nothing but that field is not
-  // a surface change. Anything else in those files still fails the gate.
+  // The release bump rewrites the versions in the two app package.json
+  // files and the iOS project on every release, so a change to nothing
+  // but those is not a surface change. Anything else still fails the gate.
   const changed =
     diff.out === "" ? [] : diff.out.split("\n").filter((file) => !isVersionOnlyChange(root, meta.commit, file));
   if (changed.length > 0) {
