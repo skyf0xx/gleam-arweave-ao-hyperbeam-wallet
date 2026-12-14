@@ -29,16 +29,9 @@ jobs:
       # writes what ships, so those get a human review; so does a security
       # advisory for a package with no patched version (see
       # elliptic/GHSA-848j-6mx2-7j84). scripts/workflows.ci.test.ts checks
-      # every gh step keeps all four conditions.
-      - if: >-
-          steps.metadata.outputs.update-type != 'version-update:semver-major' &&
-          steps.metadata.outputs.package-ecosystem == 'npm_and_yarn' &&
-          steps.metadata.outputs.dependency-type == 'direct:development' &&
-          steps.metadata.outputs.dependency-group != 'build-toolchain'
-        run: gh pr review --approve "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # every gh step keeps all four conditions. No approval step: the
+      # ruleset needs none, and Actions may not approve pull requests.
+      #
       # Merge commit: the master ruleset requires signed commits and allows
       # only merge commits. GitHub signs the merge commit, and Dependabot's
       # own commit keeps its signature. GitHub can't sign rebase merges.

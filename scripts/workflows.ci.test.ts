@@ -83,8 +83,9 @@ describe("dependabot-automerge.yml", () => {
   const steps = jobsOf(workflow("dependabot-automerge.yml")).flatMap((job) => job.steps);
   const ghSteps = steps.filter((step) => /\bgh pr (review|merge)\b/.test(step));
 
-  it("approves and merges through gh steps the checks below can see", () => {
-    expect(ghSteps.length).toBe(2);
+  it("merges through one gh step the checks below can see, without approving", () => {
+    expect(ghSteps.length).toBe(1);
+    expect(ghSteps[0]).not.toMatch(/\bgh pr review\b/);
   });
 
   it.each([
