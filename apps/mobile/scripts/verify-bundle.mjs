@@ -15,8 +15,11 @@
 //
 // GLEAM_ALLOW_UNVERIFIED_BUNDLE=1 skips step 1 only, for a release whose
 // manifest has no `mobileBundleSha256`. Step 2 always runs.
-// GLEAM_RELEASE_BASE_URL overrides the download base, as in verify-release.sh;
-// when it doesn't serve the manifest, gh downloads it from the draft release.
+// GLEAM_RELEASE_BASE_URL overrides the download base for
+// verify-bundle.release.test.ts only, which sets GLEAM_VERIFY_BUNDLE_TEST=1,
+// as scripts/pack-release.sh does: a manifest from anywhere else would pass
+// any bundle. When the base doesn't serve the manifest, gh downloads it
+// from the draft release.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -25,6 +28,10 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { hashDirectory } from "./bundle-hash.mjs";
 
+if (process.env.GLEAM_RELEASE_BASE_URL && process.env.GLEAM_VERIFY_BUNDLE_TEST !== "1") {
+  console.error("FAIL GLEAM_RELEASE_BASE_URL is for verify-bundle.release.test.ts only; unset it");
+  process.exit(1);
+}
 const BASE_URL =
   process.env.GLEAM_RELEASE_BASE_URL ?? "https://github.com/skyf0xx/gleam-arweave-ao-hyperbeam-wallet/releases/download";
 const REPO = "skyf0xx/gleam-arweave-ao-hyperbeam-wallet";
