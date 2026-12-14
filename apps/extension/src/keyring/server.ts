@@ -10,6 +10,7 @@ import {
   type KeyringResponse,
   type KeyringResults,
 } from "@gleam/messaging/src/keyring-protocol.ts";
+import { createFileUrls, type FileUrls } from "./file-urls";
 
 /**
  * The keyring offscreen document's side of `keyring-protocol.ts`. Plain
@@ -49,6 +50,9 @@ export interface ReconnectOptions {
  * signatures and decrypted plaintexts and ask for more, but it can never
  * receive the key itself.
  */
+/** This document's file URLs: one set, so a revoke finds the URL its create made. */
+const documentFileUrls = createFileUrls();
+
 export function keepKeyringConnected(
   runtime: KeyringDocumentRuntime,
   keyring: SessionKeyStorePort,
@@ -77,21 +81,29 @@ export function keepKeyringConnected(
 }
 
 /** Answers one envelope, or null when it has no usable id to answer to. */
-export async function serveKeyringEnvelope(keyring: SessionKeyStorePort, message: unknown): Promise<KeyringResponse | null> {
+export async function serveKeyringEnvelope(
+  keyring: SessionKeyStorePort,
+  message: unknown,
+  files: FileUrls = documentFileUrls,
+): Promise<KeyringResponse | null> {
   if (message === null || typeof message !== "object") return null;
   const { id, request } = message as Record<string, unknown>;
   if (!Number.isSafeInteger(id)) return null;
-  return { id: id as number, reply: await serveKeyringRequest(keyring, request) };
+  return { id: id as number, reply: await serveKeyringRequest(keyring, request, files) };
 }
 
 const HASHES: readonly MessageHashAlgorithm[] = ["SHA-256", "SHA-384", "SHA-512"];
 
 /** Answers one request. Never throws: every failure becomes an `{ ok: false }` reply. */
-export async function serveKeyringRequest(keyring: SessionKeyStorePort, message: unknown): Promise<KeyringReply> {
+export async function serveKeyringRequest(
+  keyring: SessionKeyStorePort,
+  message: unknown,
+  files: FileUrls = documentFileUrls,
+): Promise<KeyringReply> {
   const request = parseRequest(message);
   if (request === null) return { ok: false, error: "Malformed keyring request." };
   try {
-    return { ok: true, result: await run(keyring, request) };
+    return { ok: true, result: await run(keyring, files, request) };
   } catch (error) {
     if (error instanceof KeyringLockedError) return { ok: false, error: error.message, locked: true };
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -106,7 +118,11 @@ export async function serveKeyringRequest(keyring: SessionKeyStorePort, message:
   }
 }
 
-async function run(keyring: SessionKeyStorePort, request: KeyringRequest): Promise<KeyringResults[KeyringRequest["op"]]> {
+async function run(
+  keyring: SessionKeyStorePort,
+  files: FileUrls,
+  request: KeyringRequest,
+): Promise<KeyringResults[KeyringRequest["op"]]> {
   switch (request.op) {
     case "import":
       await keyring.importKey(request.walletId, request.jwk);
@@ -148,6 +164,17 @@ async function run(keyring: SessionKeyStorePort, request: KeyringRequest): Promi
       return bytesToBase64(await keyring.openBackup(base64ToBytes(request.data), request.backupId));
     case "removeBackup":
       await keyring.removeBackupKey();
+      return null;
+    case "fileUrl": {
+      const bytes = base64ToBytes(request.data);
+      try {
+        return files.create(bytes, request.mimeType);
+      } finally {
+        zeroize(bytes);
+      }
+    }
+    case "revokeFileUrl":
+      files.revoke(request.url);
       return null;
     case "clear":
       await keyring.clear();
@@ -196,6 +223,13 @@ function parseRequest(message: unknown): KeyringRequest | null {
     }
     case "removeBackup":
       return { op: "removeBackup" };
+    case "fileUrl": {
+      const { mimeType, data } = value;
+      if (typeof mimeType !== "string" || typeof data !== "string") return null;
+      return { op: "fileUrl", mimeType, data };
+    }
+    case "revokeFileUrl":
+      return typeof value.url === "string" ? { op: "revokeFileUrl", url: value.url } : null;
     case "clear":
       return { op: "clear" };
     default:

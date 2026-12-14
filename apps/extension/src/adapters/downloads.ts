@@ -1,20 +1,23 @@
 import { browser, type Browser } from "wxt/browser";
-import { errorMessage, bytesToBase64, type DownloadPort, type FileDownloadResult } from "@gleam/core";
+import { errorMessage, type DownloadPort, type FileDownloadResult } from "@gleam/core";
 
 type DownloadsApi = Pick<typeof Browser.downloads, "download" | "search" | "erase" | "onChanged">;
 type PermissionsApi = Pick<typeof Browser.permissions, "contains" | "onAdded">;
 
 export const DOWNLOADS_PERMISSION = "downloads";
 
-/**
- * Every file this adapter saves goes out as a `data:` URL with this
- * prefix. Chrome keeps a download's URL in its history, so for a keyfile
- * the history row holds the key itself and has to be erased.
- */
-const DATA_URL_PREFIX = "data:application/json;base64,";
+/** Download URLs whose history rows the sweep erases: this adapter's `blob:` URLs. */
+const SAVED_URL_PATTERN = "^blob:chrome-extension://";
+const SAVED_URL = new RegExp(SAVED_URL_PATTERN);
 
 const PERMISSION_WAIT_MS = 60_000;
 const SETTLE_TIMEOUT_MS = 120_000;
+
+/** Where a file's bytes are served from while Chrome downloads them. */
+export interface FileUrlSource {
+  create(bytes: Uint8Array, mimeType: string): Promise<string>;
+  revoke(url: string): Promise<void>;
+}
 
 export interface DownloadPortOptions {
   downloads?: DownloadsApi;
@@ -31,15 +34,17 @@ export interface DownloadPortOptions {
  * popup when that prompt opens, so the popup sends its request first and
  * `ensureAllowed` waits here for the grant.
  *
- * A service worker has no `URL.createObjectURL`, so the bytes go out as a
- * `data:` URL. The history row is erased once the download settles;
- * `watchDownloadHistory` catches the rows a stopped worker left behind.
- * Erasing removes the history row only, never the file.
+ * Chrome reports each download's URL to every extension that holds the
+ * `downloads` permission, so the bytes never go in the URL: `fileUrls`
+ * serves them from a `blob:` URL, which only this extension can fetch,
+ * and the URL is revoked once the download settles. The history row is
+ * erased then too; `watchDownloadHistory` catches the rows a stopped
+ * worker left behind. Erasing removes the history row only, never the file.
  *
  * `saveAs` is left unset, so Chrome's own "ask where to save" setting
  * decides whether a dialog opens, the same as for a page's `<a download>`.
  */
-export function createDownloadPort(options: DownloadPortOptions = {}): DownloadPort {
+export function createDownloadPort(fileUrls: FileUrlSource, options: DownloadPortOptions = {}): DownloadPort {
   const permissionWaitMs = options.permissionWaitMs ?? PERMISSION_WAIT_MS;
   const settleTimeoutMs = options.settleTimeoutMs ?? SETTLE_TIMEOUT_MS;
   return {
@@ -79,22 +84,28 @@ export function createDownloadPort(options: DownloadPortOptions = {}): DownloadP
 
     async saveFile({ filename, mimeType, bytes }) {
       const api = options.downloads ?? browser.downloads;
-      let id: number;
+      let url: string;
       try {
-        id = await api.download({
-          url: `data:${mimeType};base64,${bytesToBase64(bytes)}`,
-          filename,
-          conflictAction: "uniquify",
-        });
-      } catch (error) {
-        // Chrome rejects with "Download canceled" when the user dismisses
-        // the save dialog before the download is created.
-        const message = errorMessage(error);
-        return { ok: false, reason: /cancel/i.test(message) ? "cancelled" : "failed" };
+        url = await fileUrls.create(bytes, mimeType);
+      } catch {
+        return { ok: false, reason: "failed" };
       }
-      const result = await settled(api, id, filename, settleTimeoutMs);
-      await api.erase({ id }).catch(() => {});
-      return result;
+      try {
+        let id: number;
+        try {
+          id = await api.download({ url, filename, conflictAction: "uniquify" });
+        } catch (error) {
+          // Chrome rejects with "Download canceled" when the user dismisses
+          // the save dialog before the download is created.
+          const message = errorMessage(error);
+          return { ok: false, reason: /cancel/i.test(message) ? "cancelled" : "failed" };
+        }
+        const result = await settled(api, id, filename, settleTimeoutMs);
+        await api.erase({ id }).catch(() => {});
+        return result;
+      } finally {
+        await fileUrls.revoke(url).catch(() => {});
+      }
     },
   };
 }
@@ -123,7 +134,7 @@ function settled(api: DownloadsApi, id: number, filename: string, timeoutMs: num
     // A save dialog left open can keep a download pending indefinitely.
     const timer = setTimeout(() => end({ ok: false, reason: "failed" }), timeoutMs);
     api.onChanged.addListener(listener);
-    // A data: URL can finish before the listener above is attached.
+    // A small download can finish before the listener above is attached.
     void api.search({ id }).then(
       ([item]) => finish(item?.state, item?.error, item?.filename),
       () => {},
@@ -136,20 +147,20 @@ function basename(path: string | undefined): string | undefined {
   return path.split(/[\\/]/).pop() || undefined;
 }
 
-function isOwnSettledDataDownload(item: Browser.downloads.DownloadItem, extensionId: string): boolean {
+function isOwnSettledSave(item: Browser.downloads.DownloadItem, extensionId: string): boolean {
   return (
     item.byExtensionId === extensionId &&
-    item.url.startsWith(DATA_URL_PREFIX) &&
+    SAVED_URL.test(item.url) &&
     item.state !== "in_progress"
   );
 }
 
-/** Erases every settled `data:` download this extension started. */
-export async function eraseDataDownloads(api: DownloadsApi, extensionId: string): Promise<void> {
-  const items = await api.search({ urlRegex: "^data:application/json;base64," }).catch(() => []);
+/** Erases every settled download this adapter started. */
+export async function eraseSavedDownloads(api: DownloadsApi, extensionId: string): Promise<void> {
+  const items = await api.search({ urlRegex: SAVED_URL_PATTERN }).catch(() => []);
   await Promise.all(
     items
-      .filter((item) => isOwnSettledDataDownload(item, extensionId))
+      .filter((item) => isOwnSettledSave(item, extensionId))
       .map((item) => api.erase({ id: item.id }).catch(() => [])),
   );
 }
@@ -180,18 +191,16 @@ export function watchDownloadHistory(
         (items) =>
           Promise.all(
             items
-              .filter((item) => isOwnSettledDataDownload(item, extensionId))
+              .filter((item) => isOwnSettledSave(item, extensionId))
               .map((item) => downloads.erase({ id: item.id }).catch(() => [])),
           ),
         () => {},
       );
     });
-    void eraseDataDownloads(downloads, extensionId);
+    void eraseSavedDownloads(downloads, extensionId);
   };
   start();
   (apis.permissions ?? browser.permissions)?.onAdded.addListener((added) => {
     if (added.permissions?.includes(DOWNLOADS_PERMISSION)) start();
   });
 }
-
-export const browserDownloads: DownloadPort = createDownloadPort();

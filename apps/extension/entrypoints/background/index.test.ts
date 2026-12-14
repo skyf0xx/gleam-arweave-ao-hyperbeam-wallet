@@ -297,7 +297,10 @@ describe("background.ts: providerCall privilege-tier choke point", () => {
     expect(downloadsDownload).toHaveBeenCalledOnce();
     const { url, filename } = downloadsDownload.mock.calls[0]![0];
     expect(filename).toBe("main-arweave-keyfile.json");
-    const jwk = JSON.parse(atob(url!.slice("data:application/json;base64,".length))) as Record<string, string>;
+    expect(url).toMatch(/^blob:/);
+    // `vitest.setup.ts` stands in for the keyring document's file URLs.
+    const { servedFiles } = (await import("@/src/adapters/session-key-store")) as unknown as { servedFiles: Map<string, string> };
+    const jwk = JSON.parse(servedFiles.get(url!)!) as Record<string, string>;
     expect(jwk.kty).toBe("RSA");
     expect(jwk.d).toEqual(expect.any(String));
     expect(JSON.stringify(result)).not.toContain(jwk.n!.slice(0, 32));
