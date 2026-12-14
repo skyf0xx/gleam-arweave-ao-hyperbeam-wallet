@@ -141,8 +141,9 @@ function ActionRow({ tags }: { tags: readonly Tag[] }) {
 /** The tags the headline didn't read, each one listed, so nothing the item says goes unshown. */
 function OtherTags({ tags, reader }: { tags: readonly Tag[]; reader: TransferTagReader }) {
   const t = useT();
-  // The Action has its own row above.
-  const rest = otherTags(tags, reader).filter((tag) => tag.name.toLowerCase() !== "action");
+  // A single Action has its own row above; two or more are listed here.
+  const actionShown = actionOf(tags) !== null;
+  const rest = otherTags(tags, reader).filter((tag) => !(actionShown && tag.name.toLowerCase() === "action"));
   if (rest.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5 pt-4">
