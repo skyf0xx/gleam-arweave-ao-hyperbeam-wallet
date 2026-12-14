@@ -49,8 +49,8 @@ describe("AddTokenScreen", () => {
     const onReject = vi.fn();
     render(<AddTokenScreen origin="https://bazar.arweave.net" preview={PREVIEW} onReject={onReject} onAdd={onAdd} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Add token" }));
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add token" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onReject).toHaveBeenCalledTimes(1);
   });

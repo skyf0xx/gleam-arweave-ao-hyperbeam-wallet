@@ -9,16 +9,14 @@ export function ApprovalActions({
   onConfirm,
   confirmVariant = "primary",
   submitting,
-  disableRejectWhileSubmitting = false,
   padTop = true,
 }: {
   onReject: () => void;
   confirmLabel: ReactNode;
   onConfirm: () => void;
   confirmVariant?: "primary" | "destructive";
-  /** Set by approvals that sign: disables the confirm button and marks it busy. */
+  /** Set by approvals that sign: disables both buttons and marks confirm busy, since the request can't be rejected once signing starts. */
   submitting?: boolean;
-  disableRejectWhileSubmitting?: boolean;
   padTop?: boolean;
 }) {
   const t = useT();
@@ -27,7 +25,7 @@ export function ApprovalActions({
       <Button
         type="button"
         variant="secondary"
-        disabled={disableRejectWhileSubmitting ? submitting : undefined}
+        disabled={submitting}
         onClick={onReject}
         className="flex-1"
       >

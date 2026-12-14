@@ -259,7 +259,6 @@ function AttestationReview({
 
       <ApprovalActions
         onReject={onReject}
-        disableRejectWhileSubmitting
         submitting={submitting}
         onConfirm={() => void handleSign()}
         confirmLabel={submitting ? t("approval.signing") : <ArmingLabel>{t("approval.sign")}</ArmingLabel>}

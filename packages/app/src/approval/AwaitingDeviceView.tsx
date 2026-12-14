@@ -145,6 +145,7 @@ export function AwaitingDeviceView({
       primaryLabel={error ? t("approval.tryAgain") : undefined}
       onPrimary={error ? retry : undefined}
       warned={false}
+      busy={submitting}
     />
   );
 
