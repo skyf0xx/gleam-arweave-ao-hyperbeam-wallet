@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { l1TransferTags } from "@gleam/core/src/ao/l1-transfer.ts";
-import { prepareTransfer } from "@gleam/core/src/ao/transfer.ts";
+import { aoTransferTags, prepareTransfer } from "@gleam/core/src/ao/transfer.ts";
 import { buildUnsignedDataItem } from "@gleam/core/src/arweave/data-item.ts";
 import type { ArweaveTransactionJson } from "@gleam/core/src/arweave/transaction.ts";
 import { bytesToBase64Url } from "@gleam/core/src/vault/base64.ts";
@@ -232,6 +232,20 @@ describe("assertTransferMatches: AO sends", () => {
 
   it("refuses a different token process", () => {
     expect(() => assertTransferMatches(approved, aoItem(RECIPIENT, "7", OTHER))).toThrow(/doesn't match/);
+  });
+
+  it.each([
+    ["an extra tag", { tags: [...aoTransferTags(RECIPIENT, "7"), { name: "X-Action", value: "Swap" }] }],
+    ["other data", { data: encoder.encode("swap") }],
+    ["an anchor", { anchor: "a".repeat(32) }],
+  ])("refuses a transfer that adds %s", (_label, change) => {
+    const raw = buildUnsignedDataItem(OWNER, {
+      data: encoder.encode(" "),
+      target: PROCESS_ID,
+      tags: aoTransferTags(RECIPIENT, "7"),
+      ...change,
+    });
+    expect(() => assertTransferMatches(approved, { kind: "dataItem", raw })).toThrow(/doesn't match/);
   });
 
   it("refuses an item whose transfer tags have no single reading", () => {

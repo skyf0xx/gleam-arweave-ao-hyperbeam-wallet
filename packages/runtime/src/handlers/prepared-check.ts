@@ -10,6 +10,7 @@ import { collectibleTransferTags, readCollectibleTransfer, COLLECTIBLE_TRANSFER_
 import { L1_ACTIVATION_WINSTON, l1TransferTags, readL1TokenTransfer } from "@gleam/core/src/ao/l1-transfer.ts";
 import { NAME_TARGET_WINSTON, nameTargetTags, readNameTarget } from "@gleam/core/src/ao/name-target.ts";
 import { readAoTransferMessage } from "@gleam/core/src/ao/transfer-message.ts";
+import { AO_TRANSFER_BODY, aoTransferTags } from "@gleam/core/src/ao/transfer.ts";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { dappError } from "../dapp-error";
 
@@ -219,11 +220,18 @@ export function assertTransferMatches(approved: ApprovedTransfer, payload: Unsig
     return;
   }
   if (payload?.kind !== "dataItem") mismatch("AO transfer");
+  // The named fields first, so the error says which one differs.
   const summary = summarize(payload);
   if (summary.kind !== "aoTransfer") mismatch("AO transfer");
   if (summary.process !== approved.token) mismatch("token");
   if (summary.recipient !== approved.recipient) mismatch("recipient");
   if (summary.quantity !== approved.amount) mismatch("amount");
+  checkDataItem(payload, {
+    target: approved.token,
+    tags: aoTransferTags(approved.recipient, approved.amount),
+    data: new TextEncoder().encode(AO_TRANSFER_BODY),
+    anchor: "",
+  });
 }
 
 /** The name change the review showed: `fee` is the reward plus the 1 winston the set carries. */
