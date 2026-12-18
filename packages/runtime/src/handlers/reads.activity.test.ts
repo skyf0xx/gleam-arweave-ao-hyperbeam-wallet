@@ -869,7 +869,7 @@ describe("ReadsHandler: getWatchedTokens / previewWatchedToken / addWatchedToken
     expect(await handler.getWatchedTokens({ address: "addr1" })).toEqual([]);
   });
 
-  it("refuses a process whose ticker impersonates a registered token, without writing to storage", async () => {
+  it("adds a process whose ticker impersonates a registered token, marked as a lookalike", async () => {
     const storage = createFakeStorage();
     await peerSettings(storage);
     const fakeAo = "F".repeat(43);
@@ -892,13 +892,11 @@ describe("ReadsHandler: getWatchedTokens / previewWatchedToken / addWatchedToken
     ) as unknown as typeof fetch;
 
     const handler = new ReadsHandler(storage, undefined, noDiscovery);
-    await expect(handler.addWatchedToken({ address: "addr1", processId: fakeAo })).rejects.toThrow(
-      /presents itself as a registered token/,
-    );
-    expect(await handler.getWatchedTokens({ address: "addr1" })).toEqual([]);
+    await expect(handler.addWatchedToken({ address: "addr1", processId: fakeAo })).resolves.toMatchObject({ lookalike: true });
+    expect(await handler.getWatchedTokens({ address: "addr1" })).toEqual([fakeAo]);
   });
 
-  it("refuses a lookalike ticker too, not just an exact match", async () => {
+  it("marks a lookalike ticker too, not just an exact match", async () => {
     const storage = createFakeStorage();
     await peerSettings(storage);
     const fakeAo = "F".repeat(43);
@@ -922,10 +920,8 @@ describe("ReadsHandler: getWatchedTokens / previewWatchedToken / addWatchedToken
     ) as unknown as typeof fetch;
 
     const handler = new ReadsHandler(storage, undefined, noDiscovery);
-    await expect(handler.addWatchedToken({ address: "addr1", processId: fakeAo })).rejects.toThrow(
-      /presents itself as a registered token/,
-    );
-    expect(await handler.getWatchedTokens({ address: "addr1" })).toEqual([]);
+    await expect(handler.addWatchedToken({ address: "addr1", processId: fakeAo })).resolves.toMatchObject({ lookalike: true });
+    expect(await handler.getWatchedTokens({ address: "addr1" })).toEqual([fakeAo]);
   });
 
   it("does not add a duplicate when the process id is already watched", async () => {
@@ -1752,7 +1748,7 @@ describe("ReadsHandler: discovered tokens", () => {
     };
   }
 
-  it("lists a discovered token with a balance, and drops empty, hidden and AO-impersonating ones", async () => {
+  it("lists a discovered token with a balance, marks an AO lookalike, and drops empty and hidden ones", async () => {
     const storage = createFakeStorage();
     await peerSettings(storage);
     await storage.set(`local:hiddenProcessIds:${WALLET}`, [SPAM]);
@@ -1767,8 +1763,10 @@ describe("ReadsHandler: discovered tokens", () => {
     const handler = new ReadsHandler(storage, undefined, discover);
     const balances = await handler.getTokenBalances({ address: WALLET });
 
-    expect(balances.map((b) => b.processId)).toEqual([AO, FODDER]);
+    expect(balances.map((b) => b.processId)).toEqual([AO, FODDER, FAKE_AO]);
     expect(balances[1]).toMatchObject({ ticker: "FODDER", source: "discovered", quantity: "1000000000000" });
+    expect(balances[1]!.lookalike).toBeUndefined();
+    expect(balances[2]).toMatchObject({ source: "discovered", lookalike: true });
     // Discovery doesn't seed token details: they come from the lookup that checks the decimals across gateways.
     expect(await storage.get(`local:tokenMetadata:${FODDER}`)).toMatchObject({ denomination: 12 });
 

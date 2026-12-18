@@ -4,6 +4,7 @@ import { useFreshAfterCache } from "../../primitives/loading-bar";
 import { formatPercent } from "../../format/currency";
 import { FigurePlaceholder } from "./FigurePlaceholder";
 import { TokenGlyph, type TokenGlyphProps } from "./TokenGlyph";
+import { LookalikeBadge } from "./LookalikeBadge";
 
 /**
  * A token balance row, reused verbatim on the "all tokens" list and
@@ -34,6 +35,8 @@ export interface TokenRowProps {
    */
   icon?: ReactNode;
   name: string;
+  /** Shows the Lookalike badge beside the name. */
+  lookalike?: boolean;
   /** A formatted string. It swaps in place; only the portfolio total ticks. */
   amount: ReactNode;
   /**
@@ -62,7 +65,7 @@ function ChangeLine({ change }: { change: number }) {
   );
 }
 
-export function TokenRow({ glyph, icon, name, amount, amountFull, value, unitPrice, change, loading = false, cached = false, onClick, className }: TokenRowProps) {
+export function TokenRow({ glyph, icon, name, lookalike = false, amount, amountFull, value, unitPrice, change, loading = false, cached = false, onClick, className }: TokenRowProps) {
   const Component = onClick ? "button" : "div";
   const fresh = useFreshAfterCache(cached);
   const priced = unitPrice ? ` @ ${unitPrice}` : null;
@@ -78,7 +81,14 @@ export function TokenRow({ glyph, icon, name, amount, amountFull, value, unitPri
     >
       {icon ?? <TokenGlyph {...glyph} />}
       <div className="flex min-w-0 flex-1 flex-col gap-px">
-        <div className="truncate text-label font-semibold text-foreground">{name}</div>
+        {lookalike ? (
+          <div className="flex min-w-0 items-center gap-1.5 text-label font-semibold text-foreground">
+            <span className="truncate">{name}</span>
+            <LookalikeBadge />
+          </div>
+        ) : (
+          <div className="truncate text-label font-semibold text-foreground">{name}</div>
+        )}
         <div className={cn("text-caption tabular-nums text-muted", fresh && !loading && "gleam-fresh")} title={loading ? undefined : amountFull}>
           {loading ? (
             <FigurePlaceholder>{amount}</FigurePlaceholder>

@@ -1,5 +1,4 @@
 import { discoverTokens, type DiscoverTokensOptions } from "@gleam/core/src/ao/index.ts";
-import { isRegisteredProcessId, impersonatesRegisteredToken } from "@gleam/core/src/pricing/index.ts";
 import { getBalance as getArBalance } from "@gleam/core/src/arweave/balance.ts";
 import { getArTotalSupply } from "@gleam/core/src/arweave/total-supply.ts";
 import { POINTS_API_URL, isArweaveId } from "@gleam/core";
@@ -268,24 +267,11 @@ export class ReadsHandler {
    * Re-resolves rather than trusting a client-supplied preview. No-op
    * (but not an error) for an id that's already watched, or for the
    * default AO process id, which is always shown without being stored.
-   *
-   * Refuses a process whose ticker or name presents itself as a
-   * registered token, unless it is that registered token: the same
-   * impersonation filter `getTokenBalances` applies to discovered
-   * tokens. Both add paths — a dApp's `addToken` approval and the
-   * manual paste-a-process-id flow — funnel through here, so the one
-   * check covers both.
+   * A lookalike is added like any other token; its row carries the flag.
    */
   async addWatchedToken(req: { address: string; processId: string }): Promise<TokenBalance> {
     const resolved = await this.previewWatchedToken(req);
     const processId = resolved.processId;
-
-    if (
-      !isRegisteredProcessId(processId) &&
-      impersonatesRegisteredToken({ ticker: resolved.ticker, name: resolved.name })
-    ) {
-      throw new Error(userErrorMessage("tokenImpersonatesRegistered"));
-    }
 
     if (processId !== DEFAULT_AO_PROCESS_ID) {
       await updateStored(this.storage, `${WATCHED_PROCESS_IDS_KEY_PREFIX}${req.address}`, (raw) => {
@@ -339,9 +325,9 @@ export class ReadsHandler {
    * history. Anyone can make a process that credits a wallet, so a
    * discovered token's ticker, name and balance are the stranger's
    * claims: it is listed only while it holds a readable, positive balance,
-   * never when it presents itself as a registry token
-   * (`impersonatesRegisteredToken`), and always marked `"discovered"` so
-   * the popup groups it as unverified and never prices it.
+   * and always marked `"discovered"` so the popup groups it as unverified
+   * and never prices it. A lookalike of a registered token is listed with
+   * its `lookalike` flag.
    */
   async getTokenBalances(req: { address: string }): Promise<TokenBalance[]> {
     const settings = await this.loadNetworkSettings();
@@ -368,8 +354,7 @@ export class ReadsHandler {
       (row) =>
         row.available !== false &&
         /^\d+$/.test(row.quantity) &&
-        BigInt(row.quantity) > 0n &&
-        !impersonatesRegisteredToken({ ticker: row.ticker, name: row.name }),
+        BigInt(row.quantity) > 0n,
     );
     return [...base, ...kept];
   }

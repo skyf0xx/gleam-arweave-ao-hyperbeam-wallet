@@ -139,6 +139,7 @@ export function TokensPanel({
               logoUrl: shownTokenLogo(token, rowVisibility, tokenLogos),
             }}
             name={shownName}
+            lookalike={token.lookalike}
             amount={
               token.available === false
                 ? unavailableBalanceLabel(t)

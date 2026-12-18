@@ -159,6 +159,7 @@ export interface AddTokenApprovalPreview {
   name: string | null;
   /** The address whose token list the token joins. */
   address: string;
+  lookalike?: true;
 }
 
 /**

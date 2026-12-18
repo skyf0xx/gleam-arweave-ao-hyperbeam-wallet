@@ -58,6 +58,7 @@ export function LocalizedRoot({ children }: { children: ReactNode }) {
       browseHint: t("common.browseHint"),
       tryAnotherFile: t("common.tryAnotherFile"),
       watchOnly: t("common.watchOnly"),
+      lookalikeToken: t("common.lookalikeToken"),
       send: t("common.send"),
       receive: t("common.receive"),
       securityPhrasePicker: { word: t("common.securityPhraseWord"), suggestAnother: t("common.suggestAnotherPhrase") },

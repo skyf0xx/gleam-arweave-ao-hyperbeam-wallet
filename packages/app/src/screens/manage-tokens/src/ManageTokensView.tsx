@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isValidArweaveAddress, type RuntimePort, type TokenBalance } from "@gleam/core";
-import { NetworkErrorBanner, TokenGlyph } from "@gleam/ui/src/components/wallet/index.ts";
+import { LookalikeBadge, NetworkErrorBanner, TokenGlyph } from "@gleam/ui/src/components/wallet/index.ts";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
@@ -139,6 +139,7 @@ export function ManageTokensView({ runtime, address, onBack }: ManageTokensViewP
                         <span className="font-normal text-muted"> · {preview.name}</span>
                       ) : null}
                     </span>
+                    {preview.lookalike ? <LookalikeBadge /> : null}
                   </span>
                   <span className="flex-shrink-0 font-mono text-label text-muted">
                     {preview.available === false ? t("manageTokens.unavailable") : localizeAmount(formatAtomicAsDisplay(preview.quantity, preview.denomination), locale)}

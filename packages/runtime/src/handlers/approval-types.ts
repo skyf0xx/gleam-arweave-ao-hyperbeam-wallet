@@ -204,6 +204,7 @@ export interface AddTokenRequestInput {
   processId: string;
   ticker: string | null;
   name: string | null;
+  lookalike?: true;
 }
 
 export interface ConnectRequestInput {

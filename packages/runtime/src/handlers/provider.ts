@@ -327,6 +327,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
         // `getTokenBalance` echoes the process id when it finds no ticker.
         ticker: token.ticker === processId ? null : token.ticker,
         name: token.name,
+        ...(token.lookalike ? { lookalike: true as const } : {}),
       });
     },
   };

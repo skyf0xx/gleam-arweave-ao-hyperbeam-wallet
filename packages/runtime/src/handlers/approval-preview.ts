@@ -72,6 +72,7 @@ export function buildAddTokenPreview(input: AddTokenRequestInput): AddTokenAppro
     ticker: input.ticker,
     name: input.name,
     address: input.address,
+    ...(input.lookalike ? { lookalike: true as const } : {}),
   };
 }
 

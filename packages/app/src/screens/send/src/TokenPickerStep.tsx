@@ -134,6 +134,7 @@ export function TokenPickerStep({
               key={candidate.processId}
               glyph={{ label: displayTicker(candidate.ticker).slice(0, 2).toUpperCase(), tone: 2, logoUrl: shownTokenLogo(candidate, visibility, tokenLogos) }}
               name={displayTicker(candidate.ticker)}
+              lookalike={candidate.lookalike}
               amount={
                 candidate.available === false
                   ? unavailableTokenBalanceLabel()
