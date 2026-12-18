@@ -187,6 +187,40 @@ describe("ApprovalRoot outcome", () => {
     expect(vi.mocked(runtime.send).mock.calls.filter(([message]) => message.type === "resolveApproval")).toHaveLength(1);
   });
 
+  it("shows Request rejected only once the reject goes through", async () => {
+    const runtime = runtimeResolvingWith(SIGN_MESSAGE_REQUEST, async () => undefined);
+    render(<ApprovalRoot armDelayMs={0} requestId="req-2" runtime={runtime} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+
+    expect(await screen.findByText("Request rejected.")).toBeTruthy();
+  });
+
+  it("shows the error, not Request rejected, when the reject fails", async () => {
+    const runtime = runtimeResolvingWith(SIGN_MESSAGE_REQUEST, async () => {
+      throw new Error('Wallet "wallet-1" is locked. Unlock it to continue.');
+    });
+    render(<ApprovalRoot armDelayMs={0} requestId="req-2" runtime={runtime} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+
+    expect(await screen.findByText(/is locked/)).toBeTruthy();
+    expect(screen.queryByText("Request rejected.")).toBeNull();
+  });
+
+  it("leaves the outcome to an approval already under way when the reject is refused", async () => {
+    const runtime = runtimeResolvingWith(SIGN_MESSAGE_REQUEST, async () => {
+      throw new Error('Approval request "req-2" is already being resolved.');
+    });
+    render(<ApprovalRoot armDelayMs={0} requestId="req-2" runtime={runtime} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+
+    await waitFor(() => expect(runtime.send).toHaveBeenCalledWith(expect.objectContaining({ type: "resolveApproval" })));
+    await waitFor(() => expect(screen.queryByText("Request rejected.")).toBeNull());
+    expect(screen.getByRole("button", { name: "Sign message" })).toBeTruthy();
+  });
+
   it("shows success once resolveApproval succeeds", async () => {
     const runtime = runtimeResolvingWith(SIGN_MESSAGE_REQUEST, async () => undefined);
     render(<ApprovalRoot armDelayMs={0} requestId="req-2" runtime={runtime} />);

@@ -181,7 +181,6 @@ function ApprovalRootContent({
   }, [requestId]);
 
   const rejectRequest = async (runtime: RuntimePort, request: ApprovalRequest) => {
-    const rejected = () => setState({ kind: "done", message: t("approval.requestRejected") });
     try {
       await runtime.send<{ requestId: string; approved: boolean }, void>({
         type: "resolveApproval",
@@ -190,10 +189,10 @@ function ApprovalRootContent({
     } catch (error) {
       // An approval already under way decides the outcome, so the reject never happened.
       if (error instanceof Error && matchUserError(error.message)?.code === "approvalResolving") return;
-      rejected();
-      throw error;
+      setState({ kind: "failed", message: errorText(error) });
+      return;
     }
-    rejected();
+    setState({ kind: "done", message: t("approval.requestRejected") });
   };
 
   const reviewing = state.kind === "ready" || state.kind === "awaiting-device" ? state : null;
