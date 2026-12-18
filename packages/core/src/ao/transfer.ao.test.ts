@@ -150,6 +150,16 @@ describe("AO submitTransfer", () => {
     await expect(submitTransfer(signerFromJwk(jwk, ""), PROCESS_ID, RECIPIENT, "1")).rejects.toThrow(/failed \(400\): bad item/);
   });
 
+  it("posts through the fetch it is given", async () => {
+    globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new Error("used the global fetch"));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
+    const unsigned = prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "1");
+
+    await finishTransfer(unsigned, await signDataItemWithSigner(unsigned, signerFromJwk(jwk, "")), jwk.n, fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledWith(AO_LEGACY_MU_URL, expect.objectContaining({ method: "POST" }));
+  });
+
   it("propagates a network failure reaching the MU", async () => {
     globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new Error("network error"));
     await expect(submitTransfer(signerFromJwk(jwk, ""), PROCESS_ID, RECIPIENT, "1")).rejects.toThrow(/network error/);

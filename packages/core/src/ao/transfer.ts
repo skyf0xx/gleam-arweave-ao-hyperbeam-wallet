@@ -107,9 +107,10 @@ export async function finishTransfer(
   unsigned: Uint8Array,
   signature: Uint8Array,
   expectedOwner: string,
+  fetchImpl: typeof fetch = fetch,
 ): Promise<SubmittedAoTransfer> {
   const { id, raw } = await applyDataItemSignature(unsigned, signature, expectedOwner);
-  const response = await withRequestTimeout(fetch, MU_TIMEOUT_MS)(AO_LEGACY_MU_URL, {
+  const response = await withRequestTimeout(fetchImpl, MU_TIMEOUT_MS)(AO_LEGACY_MU_URL, {
     method: "POST",
     headers: { "content-type": "application/octet-stream", accept: "application/json" },
     body: raw,
