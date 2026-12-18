@@ -160,6 +160,11 @@ describe("AO submitTransfer", () => {
     expect(fetchImpl).toHaveBeenCalledWith(AO_LEGACY_MU_URL, expect.objectContaining({ method: "POST" }));
   });
 
+  it("says the send may have gone through when the MU post times out", async () => {
+    globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new DOMException("signal timed out", "TimeoutError"));
+    await expect(submitTransfer(signerFromJwk(jwk, ""), PROCESS_ID, RECIPIENT, "1")).rejects.toThrow(/may have gone through/);
+  });
+
   it("propagates a network failure reaching the MU", async () => {
     globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new Error("network error"));
     await expect(submitTransfer(signerFromJwk(jwk, ""), PROCESS_ID, RECIPIENT, "1")).rejects.toThrow(/network error/);

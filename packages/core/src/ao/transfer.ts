@@ -110,11 +110,18 @@ export async function finishTransfer(
   fetchImpl: typeof fetch = fetch,
 ): Promise<SubmittedAoTransfer> {
   const { id, raw } = await applyDataItemSignature(unsigned, signature, expectedOwner);
-  const response = await withRequestTimeout(fetchImpl, MU_TIMEOUT_MS)(AO_LEGACY_MU_URL, {
-    method: "POST",
-    headers: { "content-type": "application/octet-stream", accept: "application/json" },
-    body: raw,
-  });
+  let response: Response;
+  try {
+    response = await withRequestTimeout(fetchImpl, MU_TIMEOUT_MS)(AO_LEGACY_MU_URL, {
+      method: "POST",
+      headers: { "content-type": "application/octet-stream", accept: "application/json" },
+      body: raw,
+    });
+  } catch (error) {
+    // The MU may have accepted the item before the timeout fired.
+    if ((error as { name?: unknown } | null)?.name === "TimeoutError") throw new Error(userErrorMessage("aoSubmitTimedOut"));
+    throw error;
+  }
   if (!response.ok) {
     const body = await readTextCapped(response, MU_ERROR_READ_BYTES).catch(() => null);
     const detail = (body ?? "").trim().slice(0, MU_ERROR_DETAIL_CHARS);
