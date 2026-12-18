@@ -62,6 +62,36 @@ async function encryptV1(text: string, password = PASSWORD): Promise<VaultEnvelo
   };
 }
 
+/** A version 2 envelope as releases before NFC normalization wrote it: keyed from the password as typed. */
+async function encryptAsTyped(text: string, password: string): Promise<VaultEnvelope> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const raw = (await hashWasm.argon2id({
+    password: encode(password),
+    salt,
+    memorySize: PARAMS.memoryKiB,
+    iterations: PARAMS.iterations,
+    parallelism: PARAMS.parallelism,
+    hashLength: 32,
+    outputType: "binary",
+  })) as Uint8Array<ArrayBuffer>;
+  const key = await crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt"]);
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: encode(`gleam:v2:${WALLET_ID}:${ADDRESS}`) },
+    key,
+    encode(text),
+  );
+  return {
+    version: 2,
+    algorithm: "AES-GCM",
+    kdf: "Argon2id",
+    ...PARAMS,
+    salt: bytesToBase64(salt),
+    iv: bytesToBase64(iv),
+    ciphertext: bytesToBase64(new Uint8Array(ciphertext)),
+  };
+}
+
 describe("envelope encrypt/decrypt round trip", () => {
   it("decrypts a version 2 envelope back to the original plaintext", async () => {
     const envelope = await encrypt(JSON.stringify({ kty: "RSA", n: "example" }));
@@ -133,6 +163,15 @@ describe("envelope encrypt/decrypt round trip", () => {
     expect(nfd).not.toBe(nfc);
     expect(await decryptText(await encrypt("secret bytes", nfc), nfd)).toBe("secret bytes");
     expect(await decryptText(await encrypt("secret bytes", nfd), nfc)).toBe("secret bytes");
+  });
+
+  it("opens an envelope sealed from a non-NFC password as typed", async () => {
+    const typed = "Mật khẩu ví của tôi".normalize("NFD");
+    const envelope = await encryptAsTyped("secret bytes", typed);
+
+    expect(await decryptText(envelope, typed)).toBe("secret bytes");
+    expect(await decryptText(await encryptV1("secret bytes", typed), typed)).toBe("secret bytes");
+    await expect(decryptText(envelope, "Mật khẩu ví của tôi!".normalize("NFD"))).rejects.toThrow(/didn't unlock/);
   });
 
   it("rejects decryption when the walletId in the AAD doesn't match (moved to a different wallet record)", async () => {

@@ -42,6 +42,8 @@ export type KdfSpec =
  * (different `walletId`/`address`) fails with a GCM tag mismatch rather
  * than silently decrypting.
  */
+const WRONG_PASSWORD = "That password didn't unlock this wallet. Try again, or use your recovery method.";
+
 function buildAAD(version: 1 | 2, walletId: string, address: string): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(`gleam:v${version}:${walletId}:${address}`);
 }
@@ -112,9 +114,7 @@ async function deriveKey(password: string, spec: KdfSpec): Promise<CryptoKey> {
 }
 
 async function runKdf(password: string, spec: KdfSpec, salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
-
-  // One visible password can arrive as NFC or NFD; every device must derive the same key.
-  const passwordBytes = new TextEncoder().encode(password.normalize("NFC"));
+  const passwordBytes = new TextEncoder().encode(password);
   try {
     if (spec.kdf === "PBKDF2-HMAC-SHA256") {
       const keyMaterial = await crypto.subtle.importKey("raw", passwordBytes, "PBKDF2", false, ["deriveKey"]);
@@ -158,11 +158,24 @@ export class VaultKeys {
 
   constructor(private readonly password: string) {}
 
+  /** One visible password can arrive as NFC or NFD, so every new key comes from its NFC form. */
   derive(spec: KdfSpec): Promise<CryptoKey> {
-    const cacheKey = cacheKeyOf(spec);
+    return this.cached(`nfc:${cacheKeyOf(spec)}`, this.password.normalize("NFC"), spec);
+  }
+
+  /**
+   * The key from the password as typed, for envelopes sealed before
+   * passwords were normalized. Null when the typed form is already NFC.
+   */
+  deriveAsTyped(spec: KdfSpec): Promise<CryptoKey> | null {
+    if (this.password === this.password.normalize("NFC")) return null;
+    return this.cached(`typed:${cacheKeyOf(spec)}`, this.password, spec);
+  }
+
+  private cached(cacheKey: string, password: string, spec: KdfSpec): Promise<CryptoKey> {
     let key = this.keys.get(cacheKey);
     if (!key) {
-      key = deriveKey(this.password, spec);
+      key = deriveKey(password, spec);
       this.keys.set(cacheKey, key);
       // A failed derivation must not poison later attempts.
       key.catch(() => this.keys.delete(cacheKey));
@@ -263,21 +276,27 @@ export async function decryptFromEnvelope(
   // A wrong-length IV would fail inside AES-GCM and read as a wrong password.
   if (iv.length !== IV_LENGTH_BYTES) throw new VaultKdfError(CORRUPTED);
 
-  const key = await keysFor(password).derive(spec);
-  let plaintext: ArrayBuffer;
+  const keys = keysFor(password);
+  const additionalData = buildAAD(envelope.version, walletId, address);
+  const open = async (key: CryptoKey) =>
+    new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData }, key, ciphertext));
   try {
-    plaintext = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv, additionalData: buildAAD(envelope.version, walletId, address) },
-      key,
-      ciphertext,
-    );
-  } catch {
-    throw new Error("That password didn't unlock this wallet. Try again, or use your recovery method.");
+    const key = await keys.derive(spec);
+    try {
+      return await open(key);
+    } catch {
+      const asTyped = keys.deriveAsTyped(spec);
+      if (asTyped === null) throw new Error(WRONG_PASSWORD);
+      const legacyKey = await asTyped;
+      try {
+        return await open(legacyKey);
+      } catch {
+        throw new Error(WRONG_PASSWORD);
+      }
+    }
   } finally {
     zeroize(ciphertext);
   }
-
-  return new Uint8Array(plaintext);
 }
 
 /** Whether `envelope` should be re-encrypted at `params` the next time its password is known. */
