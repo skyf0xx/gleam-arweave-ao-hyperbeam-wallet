@@ -98,6 +98,9 @@ export class OffscreenKeyring implements SessionKeyStorePort {
     }),
   );
   private port: KeyringBackgroundPort | null = null;
+  /** True while the document is open only to serve file URLs, e.g. a keyfile saved while locked. */
+  private openForFilesOnly = false;
+  private liveFileUrls = 0;
   private portWaiters: Array<(port: KeyringBackgroundPort) => void> = [];
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
@@ -124,6 +127,7 @@ export class OffscreenKeyring implements SessionKeyStorePort {
   }
 
   async importKey(walletId: string, jwk: JWKInterface): Promise<void> {
+    this.openForFilesOnly = false;
     await this.ensureDocument();
     await this.request({ op: "import", walletId, jwk });
   }
@@ -152,6 +156,7 @@ export class OffscreenKeyring implements SessionKeyStorePort {
   }
 
   async importBackupKey(raw: Bytes): Promise<void> {
+    this.openForFilesOnly = false;
     await this.ensureDocument();
     await this.request({ op: "importBackup", raw: bytesToBase64(raw) });
   }
@@ -173,17 +178,29 @@ export class OffscreenKeyring implements SessionKeyStorePort {
 
   /**
    * A `blob:` URL the keyring document serves `bytes` from, for
-   * `downloads.download`. Creates the document if it isn't open.
+   * `downloads.download`. Creates the document if it isn't open; one
+   * created here, with no keys in it, closes again once its last URL is
+   * revoked, so a locked wallet doesn't leave it open.
    */
   async fileUrl(bytes: Uint8Array, mimeType: string): Promise<string> {
+    if (!(await this.host.hasDocument())) this.openForFilesOnly = true;
     await this.ensureDocument();
-    return this.request({ op: "fileUrl", mimeType, data: bytesToBase64(bytes) });
+    this.liveFileUrls += 1;
+    try {
+      return await this.request({ op: "fileUrl", mimeType, data: bytesToBase64(bytes) });
+    } catch (error) {
+      await this.releaseFileUrl();
+      throw error;
+    }
   }
 
   /** A closed document has already dropped every URL it served. */
   async revokeFileUrl(url: string): Promise<void> {
-    if (!(await this.host.hasDocument())) return;
-    await this.request({ op: "revokeFileUrl", url });
+    try {
+      if (await this.host.hasDocument()) await this.request({ op: "revokeFileUrl", url });
+    } finally {
+      await this.releaseFileUrl();
+    }
   }
 
   /** Clears the keys, then closes the document, so its whole heap goes too. */
@@ -192,10 +209,22 @@ export class OffscreenKeyring implements SessionKeyStorePort {
     try {
       await this.request({ op: "clear" });
     } finally {
-      await this.host.closeDocument().catch(async (error: unknown) => {
-        if (await this.host.hasDocument()) throw error;
-      });
+      await this.closeDocument();
     }
+  }
+
+  private async releaseFileUrl(): Promise<void> {
+    this.liveFileUrls = Math.max(0, this.liveFileUrls - 1);
+    if (this.liveFileUrls > 0 || !this.openForFilesOnly) return;
+    if (await this.host.hasDocument()) await this.closeDocument();
+  }
+
+  private async closeDocument(): Promise<void> {
+    this.openForFilesOnly = false;
+    this.liveFileUrls = 0;
+    await this.host.closeDocument().catch(async (error: unknown) => {
+      if (await this.host.hasDocument()) throw error;
+    });
   }
 
   private attach(port: KeyringBackgroundPort): void {

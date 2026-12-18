@@ -127,6 +127,42 @@ describe("OffscreenKeyring", () => {
       expect(served.has(url)).toBe(false);
     });
 
+    it("closes a document it opened only for the file once the URL is revoked", async () => {
+      const url = await keyring.fileUrl(bytes('{"kty":"RSA"}'), "application/json");
+
+      await keyring.revokeFileUrl(url);
+
+      expect(host.document).toBeNull();
+    });
+
+    it("keeps the document open until the last file URL it opened for is revoked", async () => {
+      const first = await keyring.fileUrl(bytes("a"), "application/json");
+      const second = await keyring.fileUrl(bytes("b"), "application/json");
+
+      await keyring.revokeFileUrl(first);
+      expect(host.document).not.toBeNull();
+      await keyring.revokeFileUrl(second);
+      expect(host.document).toBeNull();
+    });
+
+    it("keeps the document open when keys are imported while a file is served", async () => {
+      const url = await keyring.fileUrl(bytes("a"), "application/json");
+      await keyring.importKey("wallet-a", jwk);
+
+      await keyring.revokeFileUrl(url);
+
+      expect(await keyring.has(["wallet-a"])).toEqual(["wallet-a"]);
+    });
+
+    it("keeps an unlocked wallet's document open after a file is served", async () => {
+      await keyring.importKey("wallet-a", jwk);
+      const url = await keyring.fileUrl(bytes("a"), "application/json");
+
+      await keyring.revokeFileUrl(url);
+
+      expect(await keyring.has(["wallet-a"])).toEqual(["wallet-a"]);
+    });
+
     it("never creates the document just to revoke", async () => {
       await keyring.revokeFileUrl("blob:chrome-extension://gleam-id/1");
       expect(host.creates).toBe(0);

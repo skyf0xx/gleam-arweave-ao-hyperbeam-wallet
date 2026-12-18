@@ -6,6 +6,7 @@
 declare namespace chrome {
   namespace runtime {
     function sendMessage(message: unknown, reply: (response: { res?: unknown; err?: { message: string } } | undefined) => void): void;
+    function getContexts(filter: { contextTypes: string[] }): Promise<unknown[]>;
   }
   namespace downloads {
     interface DownloadItem {

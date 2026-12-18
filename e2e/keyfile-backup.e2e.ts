@@ -146,6 +146,24 @@ test("the background saves the keyfile, records the backup, and the reply carrie
   }
 });
 
+test("a keyfile saved while locked leaves no keyring document open", async () => {
+  const harness = await launch(true);
+  try {
+    const { page, wallet } = await createWallet(harness);
+    await call(page, "lockWallet");
+    const keyringDocuments = () => page.evaluate(() => chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] }));
+    await expect.poll(keyringDocuments).toEqual([]);
+
+    const result = (await call(page, "downloadKeyfile", { walletId: wallet.id, password: PASSWORD })) as { ok: boolean };
+    expect(result.ok).toBe(true);
+    await expect.poll(() => savedKeyfiles(harness.downloadsPath).length).toBe(1);
+
+    await expect.poll(keyringDocuments).toEqual([]);
+  } finally {
+    await harness.cleanup();
+  }
+});
+
 test.describe("the background erases a keyfile download its own save never cleaned up", () => {
   for (const kind of ["blob", "data"] as const) {
     // `data:` is how releases before the `blob:` change saved, with the key in the URL.
