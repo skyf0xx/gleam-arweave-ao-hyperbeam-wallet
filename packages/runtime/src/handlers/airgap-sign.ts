@@ -12,7 +12,6 @@ import {
   type Tag,
   type UnsignedPayload,
 } from "@gleam/core";
-import { isPointsMessage } from "@gleam/core/src/points/index.ts";
 import { dataItemOwner } from "@gleam/core/src/arweave/data-item.ts";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { dappError } from "../dapp-error";
@@ -81,18 +80,9 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/**
- * The payload a request asks to sign, refused unless it names `owner`. Throws on anything unreadable.
- *
- * A Points message is refused as the page tier refuses it: Gleam never
- * sends one here, since a Keystone wallet proves ownership with the
- * `Gleam-Points` transaction instead, which the phone still signs.
- */
+/** The payload a request asks to sign, refused unless it names `owner`. Throws on anything unreadable. */
 function readPayload(kind: AirgapSignRequest["kind"], bytes: Uint8Array<ArrayBuffer>, owner: string): UnsignedPayload {
-  if (kind === "message") {
-    if (isPointsMessage(bytes)) throw new AirgapRequestError("unsupported", "Gleam Points messages can only be signed from Gleam itself.");
-    return { kind: "message", data: bytes };
-  }
+  if (kind === "message") return { kind: "message", data: bytes };
   if (kind === "dataItem") {
     readDataItemFields(bytes);
     if (!sameKey(dataItemOwner(bytes), owner)) throw new AirgapRequestError("wrong-account", "The data item names another owner.");

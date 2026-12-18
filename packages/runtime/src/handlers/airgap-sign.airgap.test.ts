@@ -10,7 +10,6 @@ import {
   type AirgapSignRequest,
   type ArweaveTransactionJson,
 } from "@gleam/core";
-import { buildOwnershipTransaction } from "@gleam/core/src/points/index.ts";
 import { generateJWK, Keyring } from "@gleam/core/signer";
 import { buildUnsignedDataItem } from "@gleam/core/src/arweave/data-item.ts";
 import { InMemoryStorage } from "../../testing";
@@ -202,18 +201,6 @@ describe("Airgap signing refuses a request it can't sign", () => {
     await expect(handler.prepare(request("transaction", encode("{")))).rejects.toMatchObject({ reason: "unsupported" });
     const format1 = { ...transaction(), format: 1 };
     await expect(handler.prepare(request("transaction", encode(JSON.stringify(format1))))).rejects.toMatchObject({ reason: "unsupported" });
-  });
-
-  it("refuses a Gleam Points message, which a site could use to leave or move the wallet", async () => {
-    const address = await addressFromOwner(owner);
-    const leave = encode(`gleam-points:leave:v1:${address}:${Math.floor(Date.now() / 1000)}`);
-    await expect(handler.prepare(request("message", leave))).rejects.toMatchObject({ reason: "unsupported" });
-  });
-
-  it("still signs the Points ownership transaction a Keystone wallet joins with", async () => {
-    const proof = await buildOwnershipTransaction(owner, "gleam-points:register:v1:test");
-    const review = await handler.prepare(request("transaction", encode(JSON.stringify(proof))));
-    await expect(handler.sign({ id: review.id })).resolves.toMatchObject({ signature: expect.any(String) });
   });
 
   it("refuses a wallet without a keyfile", async () => {

@@ -59,6 +59,8 @@ Accepted risks, ranked by risk within each group.
 - **`GET /scan/challenge` writes one row per call.**
 - **The scan CLI prints server-supplied error text into an agent's
   context.**
+- **The Airgap phone has no way of confirming the origin of Gleam Points
+  signature requests.**
 
 ## Build and CI
 
