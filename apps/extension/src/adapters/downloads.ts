@@ -6,8 +6,12 @@ type PermissionsApi = Pick<typeof Browser.permissions, "contains" | "onAdded">;
 
 export const DOWNLOADS_PERMISSION = "downloads";
 
-/** Download URLs whose history rows the sweep erases: this adapter's `blob:` URLs. */
-const SAVED_URL_PATTERN = "^blob:chrome-extension://";
+/**
+ * Download URLs whose history rows the sweep erases: this adapter's
+ * `blob:` URLs, and the `data:` URLs releases before it saved with. A
+ * `data:` row a stopped worker left behind holds the keyfile itself.
+ */
+const SAVED_URL_PATTERN = "^(blob:chrome-extension://|data:application/json;base64,)";
 const SAVED_URL = new RegExp(SAVED_URL_PATTERN);
 
 const PERMISSION_WAIT_MS = 60_000;

@@ -233,8 +233,17 @@ describe("download history cleanup", () => {
   it("erases only this extension's settled blob: downloads", async () => {
     const { api } = fakeDownloadsApi({ history });
     await eraseSavedDownloads(api, EXTENSION_ID);
-    expect(api.search).toHaveBeenCalledWith({ urlRegex: "^blob:chrome-extension://" });
     expect(api.erase.mock.calls.map(([query]) => query)).toEqual([{ id: 1 }, { id: 2 }]);
+  });
+
+  it("erases a keyfile's data: row an earlier release left behind", async () => {
+    const { api } = fakeDownloadsApi({
+      history: [{ id: 7, url: "data:application/json;base64,eyJrdHkiOiJSU0EifQ==", byExtensionId: EXTENSION_ID, state: "complete" }],
+    });
+    await eraseSavedDownloads(api, EXTENSION_ID);
+    const query = api.search.mock.calls[0]![0];
+    expect(new RegExp(query.urlRegex!).test("data:application/json;base64,eyJrdHkiOiJSU0EifQ==")).toBe(true);
+    expect(api.erase).toHaveBeenCalledWith({ id: 7 });
   });
 
   it("sweeps on start and erases a keyfile download that settles later", async () => {

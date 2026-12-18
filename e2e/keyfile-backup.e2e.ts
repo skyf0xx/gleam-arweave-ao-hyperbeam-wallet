@@ -146,23 +146,33 @@ test("the background saves the keyfile, records the backup, and the reply carrie
   }
 });
 
-test("the background erases a keyfile download its own save never cleaned up", async () => {
-  const harness = await launch(true);
-  try {
-    const page = await harness.context.newPage();
-    await page.goto(`chrome-extension://${harness.extensionId}/passkey.html?mode=setup`);
+test.describe("the background erases a keyfile download its own save never cleaned up", () => {
+  for (const kind of ["blob", "data"] as const) {
+    // `data:` is how releases before the `blob:` change saved, with the key in the URL.
+    test(`from a ${kind}: URL`, async () => {
+      const harness = await launch(true);
+      try {
+        const page = await harness.context.newPage();
+        await page.goto(`chrome-extension://${harness.extensionId}/passkey.html?mode=setup`);
 
-    // Stands in for a save whose worker stopped before it could erase the row.
-    const id = await page.evaluate(() =>
-      chrome.downloads.download({
-        url: URL.createObjectURL(new Blob(['{"kty":"RSA"}'], { type: "application/json" })),
-        filename: "orphan.json",
-      }),
-    );
+        // Stands in for a save whose worker stopped before it could erase the row.
+        const id = await page.evaluate(
+          (kind) =>
+            chrome.downloads.download({
+              url:
+                kind === "blob"
+                  ? URL.createObjectURL(new Blob(['{"kty":"RSA"}'], { type: "application/json" }))
+                  : `data:application/json;base64,${btoa('{"kty":"RSA"}')}`,
+              filename: "orphan.json",
+            }),
+          kind,
+        );
 
-    await expect.poll(() => page.evaluate((downloadId) => chrome.downloads.search({ id: downloadId }), id)).toEqual([]);
-  } finally {
-    await harness.cleanup();
+        await expect.poll(() => page.evaluate((downloadId) => chrome.downloads.search({ id: downloadId }), id)).toEqual([]);
+      } finally {
+        await harness.cleanup();
+      }
+    });
   }
 });
 
