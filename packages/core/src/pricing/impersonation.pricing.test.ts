@@ -32,7 +32,13 @@ describe("impersonatesRegisteredToken", () => {
       expect(flagged(ticker), ticker).toBe(true);
     }
     expect(flagged("FAKE", "Arweꓮve")).toBe(true);
-    expect(flagged("比特")).toBe(true);
+    expect(flagged("ARꓪ")).toBe(true);
+  });
+
+  it("passes labels written in one script, Latin or not", () => {
+    for (const label of ["ПЕПЕ", "Złoty", "Straße", "Øre", "ドージ", "토큰", "دينار", "शक्ति", "比特", "Ethereum 以太坊"]) {
+      expect(flagged(label, label), label).toBe(false);
+    }
   });
 
   it("catches U+051D, which renders as the Latin w", () => {

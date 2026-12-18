@@ -56,7 +56,8 @@ const LOOKALIKES: Record<string, string> = {
 /** A wrapped or bridged form of a registered token (wAR, wAO). */
 const WRAPPED_PREFIX = /^w(?=..)/;
 
-function foldLabel(label: string): string {
+/** The label without invisible characters, accents or case. */
+function bareLabel(label: string): string {
   return label
     .normalize("NFKC")
     .split("")
@@ -64,20 +65,28 @@ function foldLabel(label: string): string {
     .join("")
     .normalize("NFD")
     .replace(COMBINING, "")
-    .toLowerCase()
-    .split("")
-    .map((char) => LOOKALIKES[char] ?? char)
-    .join("");
+    .toLowerCase();
 }
 
 export function normalizeTokenLabel(label: string): string {
-  return foldLabel(label).replace(/[^a-z0-9]/g, "");
+  return bareLabel(label)
+    .split("")
+    .map((char) => LOOKALIKES[char] ?? char)
+    .join("")
+    .replace(/[^a-z0-9]/g, "");
 }
 
-// A letter or digit outside a-z0-9 that `normalizeTokenLabel` would delete.
-// LOOKALIKES can't list every script that draws a Latin letter, so a label
-// holding one is treated as an impersonation.
-const DELETED_LETTER = /(?![a-z0-9])[\p{L}\p{N}]/u;
+// LOOKALIKES can't list every letter drawn like a Latin one. These scripts
+// are mostly such letters, and a word mixing Latin with another script is
+// how the rest get in, so either marks a label as an impersonation.
+const LATIN_LOOKALIKE_SCRIPT = /[\p{Script=Lisu}\p{Script=Cherokee}\p{Script=Coptic}]/u;
+const LATIN = /\p{Script=Latin}/u;
+const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+
+function looksLatinButIsNot(bare: string): boolean {
+  if (LATIN_LOOKALIKE_SCRIPT.test(bare)) return true;
+  return bare.split(/\s+/).some((word) => LATIN.test(word) && NON_LATIN_LETTER.test(word));
+}
 
 const PROTECTED = new Set(
   DEFAULT_TOKEN_REGISTRY.flatMap((token) => [token.ticker, token.name]).map(normalizeTokenLabel),
@@ -86,7 +95,7 @@ const PROTECTED = new Set(
 export function impersonatesRegisteredToken(token: { ticker: string | null; name: string | null }): boolean {
   return [token.ticker, token.name].some((label) => {
     if (label === null) return false;
-    if (DELETED_LETTER.test(foldLabel(label))) return true;
+    if (looksLatinButIsNot(bareLabel(label))) return true;
     const normalized = normalizeTokenLabel(label);
     return PROTECTED.has(normalized) || PROTECTED.has(normalized.replace(WRAPPED_PREFIX, ""));
   });
