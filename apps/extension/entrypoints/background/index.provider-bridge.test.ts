@@ -220,6 +220,7 @@ describe("provider message methods, end to end", () => {
     grantWith(["SIGNATURE"]);
 
     await expect(wallet.verifyMessage(message, signature)).rejects.toThrow(/ACCESS_PUBLIC_KEY/);
+    await expect(wallet.verifyMessage(message, signature, null)).rejects.toThrow(/ACCESS_PUBLIC_KEY/);
     await expect(wallet.verifyMessage(message, signature, jwk.n)).resolves.toBe(true);
   });
 

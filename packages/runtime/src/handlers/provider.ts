@@ -286,7 +286,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       // Verification uses only public material, so it needs no approval.
       // Checking against the active key tells the site whether a signature
       // is the user's, so it takes the grant that reveals that key.
-      if (givenKey === undefined && !grant.permissions.includes("ACCESS_PUBLIC_KEY")) {
+      if (givenKey == null && !grant.permissions.includes("ACCESS_PUBLIC_KEY")) {
         throw new Error(dappError(`Missing permission(s) for "verifyMessage" without a publicKey: ACCESS_PUBLIC_KEY`));
       }
       const publicKey = givenKey ?? wallet?.publicKey;
