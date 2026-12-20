@@ -27,11 +27,13 @@ import {
   encryptToEnvelope,
   envelopeNeedsUpgrade,
   newVaultSalt,
+  openBackupKey,
   VaultKdfError,
   VaultKeys,
   zeroize,
   type EncryptOptions,
   generateJWK,
+  wrapBackupKey,
 } from "@gleam/core/signer";
 import { openSessionUnlockedAt, type KeySession } from "./key-session";
 import {
@@ -50,6 +52,8 @@ import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { ACTIVE_WALLET_ID_KEY, BACKUP_KEY, BACKUP_STATE_KEY, WATCHED_PROCESS_IDS_KEY_PREFIX } from "../storage-keys";
 import { activityLogKey, loadWallets } from "../stored-data";
 import { dappError } from "../dapp-error";
+import { updateStored } from "../storage-update";
+import { isStoredBackupKey, loadBackupKey, updateBackupState, type StoredBackupKey } from "./backup-state";
 
 /**
  * Background-side implementation of `ProtocolMap`'s wallet-lifecycle
@@ -631,7 +635,12 @@ export class WalletLifecycleHandler {
         await saveSession(this.storage, session);
         await this.keySession.cacheBackupKey(keys);
 
-        this.pendingUpgrade = this.upgradeEnvelopes(opened, keys, req.password);
+        this.pendingUpgrade = Promise.all([
+          this.upgradeEnvelopes(opened, keys, req.password),
+          this.resealBackupKey(keys, req.password).catch((error: unknown) => {
+            console.warn("Gleam kept the backup key's wrap; the reseal will retry on the next unlock.", error);
+          }),
+        ]).then(() => {});
         return { unlockedWalletIds };
       } catch (error) {
         // Keys this attempt imported must not outlive it: no session will list them.
@@ -644,6 +653,37 @@ export class WalletLifecycleHandler {
   /** Settles once the envelope upgrade started by the last unlock has finished or given up. */
   envelopeUpgradeSettled(): Promise<void> {
     return this.pendingUpgrade;
+  }
+
+  /**
+   * Wraps the stored backup key again under the NFC form of the password
+   * when only the password as typed opens it, as `upgradeEnvelopes` does
+   * for the wallets, so the backup keeps working once the NFC form is
+   * typed. Keeps the wrap's salt and cost, reads the new wrap back with a
+   * key derived afresh, and replaces only the wrap it opened. The backup
+   * is then marked changed, so the account's file gets the new wrap too.
+   */
+  private async resealBackupKey(keys: VaultKeys, password: string): Promise<void> {
+    const stored = await loadBackupKey(this.storage);
+    if (stored?.wrapped.version !== 2) return;
+    const { backupId, wrapped } = stored;
+    const opened = await openBackupKey(wrapped, keys, backupId);
+    try {
+      if (!opened.sealedAsTyped) return;
+      const { memoryKiB, iterations, parallelism, salt } = wrapped;
+      const params = { memoryKiB, iterations, parallelism };
+      const resealed = await wrapBackupKey(opened.raw.slice(), keys, backupId, { params, salt });
+      const check = await openBackupKey(resealed, new VaultKeys(password), backupId);
+      const matches = !check.sealedAsTyped && sameBytes(check.raw, opened.raw);
+      zeroize(check.raw);
+      if (!matches) throw new Error(dappError("The rewrapped backup key didn't read back."));
+      const written = await updateStored<StoredBackupKey>(this.storage, BACKUP_KEY, (current) =>
+        isStoredBackupKey(current) && sameEnvelope(current.wrapped, wrapped) ? { backupId, wrapped: resealed } : undefined,
+      );
+      if (written) await updateBackupState(this.storage, (state) => ({ ...state, dirtyAt: Date.now() }));
+    } finally {
+      zeroize(opened.raw);
+    }
   }
 
   /**

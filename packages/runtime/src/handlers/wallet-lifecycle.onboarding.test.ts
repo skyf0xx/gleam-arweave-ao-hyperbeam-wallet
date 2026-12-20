@@ -7,9 +7,10 @@ import {
   type JWKInterface,
   type StoragePort,
   type VaultEnvelope,
+  type VaultEnvelopeV2,
   type Wallet,
 } from "@gleam/core";
-import { VaultKdfError, Keyring } from "@gleam/core/signer";
+import { VaultKdfError, Keyring, unwrapBackupKey } from "@gleam/core/signer";
 import { WalletLifecycleHandler } from "./wallet-lifecycle";
 import { POINTS_STORAGE_KEYS } from "./points";
 import { createKeySession, SESSION_KEY } from "./key-session";
@@ -965,7 +966,12 @@ describe("WalletLifecycleHandler: Argon2id envelope upgrade on unlock", () => {
   });
 
   /** A version 2 envelope as releases before NFC normalization sealed it: keyed from the password as typed. */
-  async function sealAsTyped(text: string, password: string, wallet: Wallet): Promise<VaultEnvelope> {
+  async function sealAsTyped(
+    plaintext: Uint8Array<ArrayBuffer>,
+    password: string,
+    recordId: string,
+    address: string,
+  ): Promise<VaultEnvelopeV2> {
     const encode = (value: string) => new TextEncoder().encode(value);
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -980,8 +986,8 @@ describe("WalletLifecycleHandler: Argon2id envelope upgrade on unlock", () => {
       outputType: "binary",
     })) as Uint8Array<ArrayBuffer>;
     const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
-    const additionalData = encode(`gleam:v2:${wallet.id}:${wallet.address}`);
-    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, encode(text));
+    const additionalData = encode(`gleam:v2:${recordId}:${address}`);
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, plaintext);
     return {
       version: 2,
       algorithm: "AES-GCM",
@@ -1000,7 +1006,7 @@ describe("WalletLifecycleHandler: Argon2id envelope upgrade on unlock", () => {
     await handler.createWallet({ name: "Main", password: typed });
     const [wallet] = await storedWallets();
     const jwk = await downloadedJwk(storage, wallet!.id, typed);
-    const legacy = await sealAsTyped(JSON.stringify(jwk), typed, wallet!);
+    const legacy = await sealAsTyped(new TextEncoder().encode(JSON.stringify(jwk)), typed, wallet!.id, wallet!.address);
     await storage.set("local:wallets", [{ ...wallet!, encryptedKeyfile: legacy }]);
     await handler.lockWallet();
 
@@ -1012,6 +1018,24 @@ describe("WalletLifecycleHandler: Argon2id envelope upgrade on unlock", () => {
     await expect(handler.unlockWallet({ password: typed.normalize("NFC") })).resolves.toMatchObject({
       unlockedWalletIds: [wallet!.id],
     });
+  });
+
+  it("rewraps a backup key the as-typed password opens under the NFC form, and marks the backup changed", async () => {
+    const typed = "Mật khẩu ví của tôi".normalize("NFD");
+    await handler.createWallet({ name: "Main", password: typed });
+    const raw = crypto.getRandomValues(new Uint8Array(32));
+    const legacy = await sealAsTyped(raw, typed, "backup", "backup-1");
+    await storage.set("local:backupKey", { backupId: "backup-1", wrapped: legacy });
+    await storage.set("local:backupState", { writer: "w", lastWriteAt: 1, dirtyAt: null, problem: null });
+    await handler.lockWallet();
+
+    await handler.unlockWallet({ password: typed });
+    await handler.envelopeUpgradeSettled();
+
+    const stored = (await storage.get<{ backupId: string; wrapped: VaultEnvelopeV2 }>("local:backupKey"))!;
+    expect(stored.wrapped.ciphertext).not.toBe(legacy.ciphertext);
+    expect(await unwrapBackupKey(stored.wrapped, typed.normalize("NFC"), "backup-1")).toEqual(raw);
+    expect((await storage.get<{ dirtyAt: number | null }>("local:backupState"))!.dirtyAt).not.toBeNull();
   });
 });
 
