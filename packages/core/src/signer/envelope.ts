@@ -263,6 +263,26 @@ export async function decryptFromEnvelope(
   walletId: string,
   address: string,
 ): Promise<Uint8Array> {
+  return (await openEnvelope(envelope, password, walletId, address)).plaintext;
+}
+
+export interface OpenedEnvelope {
+  plaintext: Uint8Array;
+  /**
+   * The envelope opened only with the key from the password as typed, not
+   * its NFC form: it was sealed before passwords were normalized and needs
+   * re-encrypting, or the NFC form of the same password won't open it.
+   */
+  sealedAsTyped: boolean;
+}
+
+/** `decryptFromEnvelope`, also reporting which form of the password opened the envelope. */
+export async function openEnvelope(
+  envelope: VaultEnvelope,
+  password: string | VaultKeys,
+  walletId: string,
+  address: string,
+): Promise<OpenedEnvelope> {
   const spec = kdfSpecOf(envelope);
 
   let iv: Uint8Array<ArrayBuffer>;
@@ -283,13 +303,13 @@ export async function decryptFromEnvelope(
   try {
     const key = await keys.derive(spec);
     try {
-      return await open(key);
+      return { plaintext: await open(key), sealedAsTyped: false };
     } catch {
       const asTyped = keys.deriveAsTyped(spec);
       if (asTyped === null) throw new Error(WRONG_PASSWORD);
       const legacyKey = await asTyped;
       try {
-        return await open(legacyKey);
+        return { plaintext: await open(legacyKey), sealedAsTyped: true };
       } catch {
         throw new Error(WRONG_PASSWORD);
       }

@@ -8,6 +8,7 @@ import {
   encryptToEnvelope,
   envelopeNeedsUpgrade,
   isValidArgon2idParams,
+  openEnvelope,
 } from "./envelope";
 import { base64ToBytes, bytesToBase64 } from "../vault/base64";
 import type { Argon2idParams, VaultEnvelope, VaultEnvelopeV1 } from "../models/wallet";
@@ -172,6 +173,15 @@ describe("envelope encrypt/decrypt round trip", () => {
     expect(await decryptText(envelope, typed)).toBe("secret bytes");
     expect(await decryptText(await encryptV1("secret bytes", typed), typed)).toBe("secret bytes");
     await expect(decryptText(envelope, "Mật khẩu ví của tôi!".normalize("NFD"))).rejects.toThrow(/didn't unlock/);
+  });
+
+  it("reports which form of the password opened the envelope", async () => {
+    const typed = "Mật khẩu ví của tôi".normalize("NFD");
+
+    const legacy = await openEnvelope(await encryptAsTyped("secret bytes", typed), typed, WALLET_ID, ADDRESS);
+    expect(legacy.sealedAsTyped).toBe(true);
+    const current = await openEnvelope(await encrypt("secret bytes", typed), typed, WALLET_ID, ADDRESS);
+    expect(current.sealedAsTyped).toBe(false);
   });
 
   it("rejects decryption when the walletId in the AAD doesn't match (moved to a different wallet record)", async () => {

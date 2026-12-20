@@ -22,6 +22,7 @@ import {
 import { BROWSER_HISTORY_KEY, BROWSER_RECENT_SITES_KEY, BROWSER_SAVED_SITES_KEY, BROWSER_SITE_ICONS_KEY } from "./browser-sites";
 import {
   decryptFromEnvelope,
+  openEnvelope,
   DEFAULT_ARGON2ID_PARAMS,
   encryptToEnvelope,
   envelopeNeedsUpgrade,
@@ -105,6 +106,13 @@ interface EnvelopeUpgrade {
   walletId: string;
   from: VaultEnvelope;
   to: VaultEnvelope;
+}
+
+/** A wallet an unlock opened, and whether only the password as typed (not its NFC form) opened it. */
+interface OpenedWallet {
+  wallet: Wallet;
+  envelope: VaultEnvelope;
+  sealedAsTyped: boolean;
 }
 
 function jwkToBytes(jwk: JWKInterface): Uint8Array<ArrayBuffer> {
@@ -535,9 +543,10 @@ export class WalletLifecycleHandler {
    * (`key-session.ts`) so later signing calls (transfer/approval)
    * don't need the password again for the rest of this unlocked session.
    *
-   * Envelopes below the current KDF cost (every PBKDF2 one) are then
-   * re-encrypted under Argon2id, since this is the only time the password
-   * is known. That runs after the session is saved and is not awaited, so
+   * Envelopes below the current KDF cost (every PBKDF2 one), and those
+   * only the password as typed opens (sealed before passwords were
+   * NFC-normalized), are then re-encrypted under Argon2id from the NFC
+   * form, since this is the only time the password is known. That runs after the session is saved and is not awaited, so
    * it never delays or fails the unlock.
    */
   async unlockWallet(req: { password: string; onlyIfSessionUnlockedAt?: number | null }): Promise<{ unlockedWalletIds: string[] }> {
@@ -556,7 +565,7 @@ export class WalletLifecycleHandler {
 
       const keys = new VaultKeys(req.password);
       const unlockedWalletIds: string[] = [];
-      const opened: { wallet: Wallet; envelope: VaultEnvelope }[] = [];
+      const opened: OpenedWallet[] = [];
       let kdfError: VaultKdfError | null = null;
       let keyError: unknown = null;
       const importedWalletIds: string[] = [];
@@ -564,13 +573,11 @@ export class WalletLifecycleHandler {
         for (const wallet of ordered) {
           if (!wallet.encryptedKeyfile) continue;
           let jwk: JWKInterface;
+          let sealedAsTyped: boolean;
           try {
-            const plaintext = await decryptFromEnvelope(
-              wallet.encryptedKeyfile,
-              keys,
-              wallet.id,
-              wallet.address,
-            );
+            const result = await openEnvelope(wallet.encryptedKeyfile, keys, wallet.id, wallet.address);
+            const { plaintext } = result;
+            sealedAsTyped = result.sealedAsTyped;
             try {
               jwk = JSON.parse(new TextDecoder().decode(plaintext)) as JWKInterface;
             } finally {
@@ -596,7 +603,7 @@ export class WalletLifecycleHandler {
             continue;
           }
           unlockedWalletIds.push(wallet.id);
-          opened.push({ wallet, envelope: wallet.encryptedKeyfile });
+          opened.push({ wallet, envelope: wallet.encryptedKeyfile, sealedAsTyped });
         }
 
         if (unlockedWalletIds.length === 0 && keyError) throw keyError;
@@ -651,14 +658,16 @@ export class WalletLifecycleHandler {
    * deleted or re-keyed meanwhile is left alone.
    */
   private async upgradeEnvelopes(
-    opened: { wallet: Wallet; envelope: VaultEnvelope }[],
+    opened: OpenedWallet[],
     keys: VaultKeys,
     password: string,
   ): Promise<void> {
     try {
-      const outdated = opened.filter(({ envelope }) => envelopeNeedsUpgrade(envelope, this.kdfParams));
+      const isOutdated = ({ envelope, sealedAsTyped }: OpenedWallet) =>
+        sealedAsTyped || envelopeNeedsUpgrade(envelope, this.kdfParams);
+      const outdated = opened.filter(isOutdated);
       if (outdated.length === 0) return;
-      const current = opened.find(({ envelope }) => !envelopeNeedsUpgrade(envelope, this.kdfParams));
+      const current = opened.find((entry) => !isOutdated(entry));
       const encryptOptions = this.encryptOptionsFor(current?.envelope ?? null);
       // Without a current envelope to share, every upgrade still shares one
       // fresh salt, so the next unlock derives a single key.
@@ -676,9 +685,10 @@ export class WalletLifecycleHandler {
             wallet.address,
             { ...encryptOptions, salt },
           );
-          const check = await decryptFromEnvelope(upgraded, verifyKeys, wallet.id, wallet.address);
-          const matches = sameBytes(check, plaintext);
-          zeroize(check);
+          const check = await openEnvelope(upgraded, verifyKeys, wallet.id, wallet.address);
+          // The rewrite must open under the NFC form, or the fallback would hide a failed reseal.
+          const matches = !check.sealedAsTyped && sameBytes(check.plaintext, plaintext);
+          zeroize(check.plaintext);
           if (!matches) throw new Error(userErrorMessage("keyfileReadBackFailed"));
           upgrades.push({ walletId: wallet.id, from: envelope, to: upgraded });
         } finally {
