@@ -92,11 +92,25 @@ const PROTECTED = new Set(
   DEFAULT_TOKEN_REGISTRY.flatMap((token) => [token.ticker, token.name]).map(normalizeTokenLabel),
 );
 
-export function impersonatesRegisteredToken(token: { ticker: string | null; name: string | null }): boolean {
-  return [token.ticker, token.name].some((label) => {
-    if (label === null) return false;
-    if (looksLatinButIsNot(bareLabel(label))) return true;
-    const normalized = normalizeTokenLabel(label);
-    return PROTECTED.has(normalized) || PROTECTED.has(normalized.replace(WRAPPED_PREFIX, ""));
-  });
+type TokenLabels = { ticker: string | null; name: string | null };
+
+function namesRegisteredToken(label: string): boolean {
+  const normalized = normalizeTokenLabel(label);
+  return PROTECTED.has(normalized) || PROTECTED.has(normalized.replace(WRAPPED_PREFIX, ""));
+}
+
+/**
+ * Whether the ticker or name folds onto a registered token's: a copy, not
+ * a near miss. Gleam refuses to add such a token and leaves it out of
+ * discovered balances.
+ */
+export function copiesRegisteredToken(token: TokenLabels): boolean {
+  return [token.ticker, token.name].some((label) => label !== null && namesRegisteredToken(label));
+}
+
+/** `copiesRegisteredToken`, or a label in a script drawn like Latin, which is shown as a lookalike. */
+export function impersonatesRegisteredToken(token: TokenLabels): boolean {
+  return [token.ticker, token.name].some(
+    (label) => label !== null && (looksLatinButIsNot(bareLabel(label)) || namesRegisteredToken(label)),
+  );
 }
