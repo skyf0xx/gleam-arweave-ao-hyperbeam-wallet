@@ -103,8 +103,10 @@ export default tseslint.config(
       "packages/core/src/signer/**",
       // Validates and addresses keyfiles.
       "packages/core/src/keys/jwk.ts",
-      // Derives a keyfile from a recovery phrase for import.
+      // Derive a keyfile from a recovery phrase for import.
       "packages/core/src/keys/mnemonic-jwk.ts",
+      "packages/core/src/keys/standard-seeds/index.ts",
+      "packages/core/src/keys/standard-seeds/rsa-key.ts",
       // Where `JWKInterface` is defined and re-exported.
       "packages/core/src/models/wallet.ts",
       "packages/core/src/models/index.ts",

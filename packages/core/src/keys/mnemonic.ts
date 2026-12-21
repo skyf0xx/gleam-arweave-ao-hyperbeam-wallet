@@ -101,7 +101,7 @@ export async function checkMnemonic(words: readonly string[]): Promise<MnemonicC
  * passphrase. The caller owns the returned bytes and should zero them
  * when done.
  */
-export async function mnemonicToSeed(words: readonly string[], passphrase = ""): Promise<Uint8Array> {
+export async function mnemonicToSeed(words: readonly string[], passphrase = ""): Promise<Uint8Array<ArrayBuffer>> {
   const encoder = new TextEncoder();
   const password = encoder.encode(words.join(" ").normalize("NFKD"));
   const salt = encoder.encode(`mnemonic${passphrase}`.normalize("NFKD"));
