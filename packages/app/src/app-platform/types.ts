@@ -313,6 +313,11 @@ export interface AirgapSignerPort {
   PairingQr: ComponentType<AirgapQrProps & { publicKey: string }>;
   /** A base64url signature as the `arweave-signature` QR answering `requestId`. */
   SignatureQr: ComponentType<AirgapQrProps & { signature: string; requestId: string | null }>;
+  /**
+   * Drops taps that pass through another app's window until the returned
+   * function runs, and calls `onBlocked` for each one dropped. Android only.
+   */
+  guardTaps?(onBlocked: () => void): () => void;
 }
 
 export interface AppPlatform {
