@@ -97,21 +97,24 @@ export async function checkMnemonic(words: readonly string[]): Promise<MnemonicC
 
 /**
  * BIP-39 seed: PBKDF2-HMAC-SHA512 over the space-joined words, salt
- * `"mnemonic"` (no passphrase, as Wander uses none), 2048 rounds, 64 bytes.
- * The caller owns the returned bytes and should zero them when done.
+ * `"mnemonic"` plus the passphrase, 2048 rounds, 64 bytes. Wander uses no
+ * passphrase. The caller owns the returned bytes and should zero them
+ * when done.
  */
-export async function mnemonicToSeed(words: readonly string[]): Promise<Uint8Array> {
+export async function mnemonicToSeed(words: readonly string[], passphrase = ""): Promise<Uint8Array> {
   const encoder = new TextEncoder();
   const password = encoder.encode(words.join(" ").normalize("NFKD"));
+  const salt = encoder.encode(`mnemonic${passphrase}`.normalize("NFKD"));
   try {
     const key = await crypto.subtle.importKey("raw", password, "PBKDF2", false, ["deriveBits"]);
     const bits = await crypto.subtle.deriveBits(
-      { name: "PBKDF2", hash: "SHA-512", salt: encoder.encode("mnemonic"), iterations: 2048 },
+      { name: "PBKDF2", hash: "SHA-512", salt, iterations: 2048 },
       key,
       512,
     );
     return new Uint8Array(bits);
   } finally {
     password.fill(0);
+    salt.fill(0);
   }
 }
