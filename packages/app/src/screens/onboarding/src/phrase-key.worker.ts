@@ -1,5 +1,6 @@
-import { MNEMONIC_WORD_COUNTS, mnemonicToSeed } from "@gleam/core/src/keys/mnemonic.ts";
+import { mnemonicToSeed } from "@gleam/core/src/keys/mnemonic.ts";
 import { jwkFromSeed } from "@gleam/core/src/keys/mnemonic-jwk.ts";
+import { isFromOwner, isPhraseWords } from "./key-worker-guards";
 
 /**
  * Derives a recovery phrase's key off the UI thread: the prime search runs
@@ -13,24 +14,6 @@ import { jwkFromSeed } from "@gleam/core/src/keys/mnemonic-jwk.ts";
 const scope = self as unknown as { Worker?: unknown };
 delete scope.Worker;
 if (typeof scope.Worker !== "undefined") scope.Worker = undefined;
-
-/**
- * Only the page that created a dedicated worker can message it, and the
- * browser delivers those messages with an empty origin (some engines may
- * use the worker's own). Anything else didn't come from that page.
- */
-export function isFromOwner(event: MessageEvent): boolean {
-  return event.origin === "" || event.origin === self.location.origin;
-}
-
-/** BIP-39 English words are 3 to 8 lowercase letters, in a phrase of 12 to 24. */
-export function isPhraseWords(data: unknown): data is string[] {
-  return (
-    Array.isArray(data) &&
-    (MNEMONIC_WORD_COUNTS as readonly number[]).includes(data.length) &&
-    data.every((word) => typeof word === "string" && /^[a-z]{3,8}$/u.test(word))
-  );
-}
 
 self.onmessage = async (event: MessageEvent<unknown>) => {
   if (!isFromOwner(event)) return;
