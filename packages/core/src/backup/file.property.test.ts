@@ -20,6 +20,7 @@ import {
   mergeBackupDevices,
   planPull,
   pulledItemId,
+  readableBackupData,
   removedOf,
   walletsOf,
   watchedTokensBackupKey,
@@ -168,8 +169,8 @@ function expectOnlyGuardedValues(data: BackupData): void {
   }
 }
 
-describe("decodeBackupBody refuses a hostile body before anything merges it", () => {
-  it("accepts only bodies whose every backed-up value passes its guard", () => {
+describe("a hostile body: what a restore writes and a sync pulls passes every guard", () => {
+  it("drops each value that fails its guard before anything merges it", () => {
     let accepted = 0;
     fc.assert(
       fc.property(
@@ -180,7 +181,7 @@ describe("decodeBackupBody refuses a hostile body before anything merges it", ()
           accepted += 1;
           expect(isValidBackupBody(decoded)).toBe(true);
           expect(Object.keys(decoded.devices).length).toBeLessThanOrEqual(MAX_BACKUP_DEVICES);
-          for (const device of Object.values(decoded.devices)) expectOnlyGuardedValues(device.data);
+          for (const device of Object.values(decoded.devices)) expectOnlyGuardedValues(readableBackupData(device.data));
 
           // What a restore writes and what a sync pulls are values Gleam could have stored.
           const merged = mergeBackupDevices(decoded.devices);

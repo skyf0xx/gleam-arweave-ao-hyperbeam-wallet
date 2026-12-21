@@ -194,6 +194,7 @@ final class DappWebView: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         if scheme == "http" || scheme == "https" {
             declinedToLeave = false
         }
+        emitNavigation()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -251,8 +252,11 @@ final class DappWebView: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     // MARK: Private
 
+    /// Names the page on screen: the back-forward list's current item.
+    /// `webView.url` reports a load the app started before it commits,
+    /// while the page before it still runs.
     private func emitNavigation() {
-        guard let url = webView.url else { return }
+        guard let url = webView.backForwardList.currentItem?.url else { return }
         events.navigation([
             "url": url.absoluteString,
             "canGoBack": webView.canGoBack,

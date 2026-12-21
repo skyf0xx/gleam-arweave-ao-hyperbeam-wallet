@@ -129,6 +129,7 @@ packages/ui/src/components/wallet/TokenRow.tsx Wallet, balance and activity disp
 packages/ui/src/components/wallet/WatchOnlyBadge.tsx Wallet, balance and activity display outside the approval preview.
 packages/ui/src/components/wallet/image-cache.ts Wallet, balance and activity display outside the approval preview.
 packages/ui/src/components/wallet/index.ts Wallet, balance and activity display outside the approval preview.
+packages/ui/src/components/wallet/LookalikeBadge.tsx Static badge text; the add-token approval it marks signs nothing.
 packages/ui/src/components/wallet/logo-cache.ts Wallet, balance and activity display outside the approval preview.
 packages/ui/src/format/currency.ts Barrel, labels, fiat formatting and token defaults; display only.
 packages/ui/src/index.ts Barrel, labels, fiat formatting and token defaults; display only.

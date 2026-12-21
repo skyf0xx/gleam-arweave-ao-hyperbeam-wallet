@@ -1,5 +1,6 @@
 import { browser, type Browser } from "wxt/browser";
 import type { SessionKeyStorePort } from "@gleam/core";
+import type { FileUrlSource } from "./downloads";
 import {
   isKeyringSender,
   OffscreenKeyring,
@@ -28,9 +29,10 @@ const chromeOffscreenHost: OffscreenHost = {
   createDocument() {
     return browser.offscreen.createDocument({
       url: KEYRING_PATH,
-      reasons: ["WORKERS"],
+      // No reason covers holding keys in memory. WORKERS is the closest. BLOBS covers the keyfile's save URL.
+      reasons: ["WORKERS", "BLOBS"],
       justification:
-        "Holds the unlocked wallet's signing keys in memory, as non-extractable WebCrypto keys, so they are never written to disk. It is closed when the wallet locks.",
+        "Holds the unlocked wallet's signing keys in memory, as non-extractable WebCrypto keys, so they are never written to disk, and serves an exported keyfile to the download as a blob URL. It is closed when the wallet locks.",
     });
   },
   closeDocument() {
@@ -52,3 +54,9 @@ export function listenForKeyringConnections(): void {
 }
 
 export const sessionKeyStore: SessionKeyStorePort = keyring;
+
+/** `blob:` URLs for the downloads adapter, served by the same document. */
+export const keyringFileUrls: FileUrlSource = {
+  create: (bytes, mimeType) => keyring.fileUrl(bytes, mimeType),
+  revoke: (url) => keyring.revokeFileUrl(url),
+};

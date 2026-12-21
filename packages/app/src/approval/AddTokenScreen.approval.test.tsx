@@ -30,6 +30,15 @@ describe("AddTokenScreen", () => {
     expect(screen.getByText(/set by whoever created the token/)).toBeTruthy();
   });
 
+  it("shows the Lookalike badge for a token that passes for a registered one", () => {
+    const { rerender } = render(<AddTokenScreen origin="https://bazar.arweave.net" preview={PREVIEW} onReject={vi.fn()} onAdd={vi.fn()} />);
+    expect(screen.queryByText("Lookalike")).toBeNull();
+    rerender(
+      <AddTokenScreen origin="https://bazar.arweave.net" preview={{ ...PREVIEW, lookalike: true }} onReject={vi.fn()} onAdd={vi.fn()} />,
+    );
+    expect(screen.getByText("Lookalike")).toBeTruthy();
+  });
+
   it("names an unresolved token plainly instead of inventing a ticker", () => {
     render(
       <AddTokenScreen
@@ -49,8 +58,8 @@ describe("AddTokenScreen", () => {
     const onReject = vi.fn();
     render(<AddTokenScreen origin="https://bazar.arweave.net" preview={PREVIEW} onReject={onReject} onAdd={onAdd} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Add token" }));
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add token" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onReject).toHaveBeenCalledTimes(1);
   });

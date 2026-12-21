@@ -126,6 +126,7 @@ export const USER_ERRORS = {
   computeUnitFailed: "The AO compute unit answered {status}.",
   aoSubmitFailed: "AO message submission to {url} failed ({status}).",
   aoSubmitFailedDetail: "AO message submission to {url} failed ({status}): {detail}.",
+  aoSubmitTimedOut: "The send may have gone through. Check your activity before sending again.",
   transferSubmitFailed: "Failed to submit transfer to {gateway} (HTTP {status}: {statusText}).",
   dispatchFailed: "Failed to dispatch transaction to {gateway} (HTTP {status}: {statusText}).",
   bundlerSubmitFailed: "Failed to submit data item to bundler {bundler} (HTTP {status}: {statusText}).",

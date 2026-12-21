@@ -40,6 +40,13 @@ describe("addressParts", () => {
     expect(parts?.insecure).toBe(true);
   });
 
+  it.each([
+    ["https://-bazar.arweave.net.evil.com/", "evil.com", "-bazar.arweave.net"],
+    ["https://bazar-.arweave.net.evil.com/", "evil.com", "bazar-.arweave.net"],
+  ])("finds the site of a host with a label tldts calls invalid: %s", (url, site, subdomain) => {
+    expect(addressParts(url)).toMatchObject({ site, subdomain });
+  });
+
   it("keeps the port apart from the site", () => {
     expect(addressParts("https://node.example:8443/")).toMatchObject({ site: "node.example", port: "8443" });
   });

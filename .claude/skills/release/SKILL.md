@@ -22,8 +22,11 @@ key or store credential.
    `COMMUNITY_HYPERBEAM_PEER_URLS` (`core/models/network.ts`) from what it
    prints. Installs refresh the list daily on their own; the shipped list
    is what they start from. Then write `security/audits/v<version>.md`
-   (`security/audits/TEMPLATE.md`). The gate refuses to tag while any
-   security-surface file changed after the audited commit or a
+   (`security/audits/TEMPLATE.md`). Check the diff against the patterns
+   in `security/audits/README.md` § Patterns, and add a section for the
+   version to `security/audits/changes-since-external-audit.md` with the
+   surface files the audit's range changed. The gate refuses to tag while
+   any security-surface file changed after the audited commit or a
    critical/high finding is open.
 3. **Changelog.** Write the `CHANGELOG.md` entry for v<version> from the
    commits and PR titles since the last tag

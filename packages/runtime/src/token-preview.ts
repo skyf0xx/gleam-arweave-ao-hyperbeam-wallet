@@ -1,6 +1,5 @@
 import { estimateL1TransferFee } from "@gleam/core/src/ao/l1-transfer.ts";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
-import { impersonatesRegisteredToken, isRegisteredProcessId } from "@gleam/core/src/pricing/index.ts";
 import type { Winston } from "@gleam/core";
 import type { ReadsHandler } from "./handlers/reads";
 import type { TokenPreview } from "./handlers/provider";
@@ -45,10 +44,7 @@ export function createTokenPreview(reads: TokenReads) {
               tokenDenomination,
               tokenTicker: balance.ticker,
               collectible: false,
-              // As `addWatchedToken` refuses: a process may name itself anything.
-              impersonating:
-                !isRegisteredProcessId(processId) &&
-                impersonatesRegisteredToken({ ticker: balance.ticker, name: balance.name }),
+              impersonating: balance.lookalike === true,
             },
       )
       .catch((error: unknown) =>

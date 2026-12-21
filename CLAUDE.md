@@ -131,7 +131,12 @@ tests check Gleam's ANS-104 bytes against it.
   worst outcome a bug in it could cause (the tiers head `surface.txt`),
   judged on its own rather than copied from a neighbour, with a
   matching line in `.github/CODEOWNERS`. The keyring page loads only key code,
-  which `pnpm check:bundles` checks in the build.
+  which `pnpm check:bundles` checks in the build. Tier 1 and
+  `prepared-check.ts` change only for a bug fix or a feature that needs
+  them, never for a refactor or tidy-up. Kann Audits audited the surface
+  at `c0c2301`; every release audit checks its diff against the patterns
+  in `security/audits/README.md` and adds its files to
+  `security/audits/changes-since-external-audit.md`.
 - **Signing keys** are decrypted on unlock and imported, by wallet id,
   as non-extractable WebCrypto keys into the keyring offscreen document
   (`entrypoints/keyring/`), which holds them in memory only.
@@ -272,7 +277,8 @@ tests check Gleam's ANS-104 bytes against it.
   promises.
 - **Surface files.** A refactor of a `security/surface.txt` path costs
   the next release an audit like any other change there, so make one in
-  passing only when the change already edits that file.
+  passing only when the change already edits that file, and never in
+  tier 1 or `prepared-check.ts` (§ Security surface).
 
 ## Build and check
 

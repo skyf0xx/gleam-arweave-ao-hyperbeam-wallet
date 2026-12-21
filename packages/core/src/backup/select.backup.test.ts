@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isBackedUpKey, isValidBackupBody, isValidBackupData, newBackupId, watchedTokensBackupKey, type BackupData } from "./file";
+import { isBackedUpKey, isValidBackupBody, isValidBackupData, newBackupId, readableBackupData, walletsOf, watchedTokensBackupKey, type BackupData } from "./file";
+import { mergeBackupDevices } from "./merge";
 import { readBackupData, writeBackupData } from "./select";
 import { address, contact, keyfileWallet, memoryStorage } from "./fixtures.testing";
 
@@ -112,9 +113,18 @@ describe("isValidBackupBody", () => {
     expect(isValidBackupBody({ ...body, devices: { ...body.devices, [newBackupId()]: { updatedAt: 1, data: {} } } })).toBe(true);
   });
 
+  it("accepts a device with a value this release can't read, which only that value costs", () => {
+    const other = newBackupId();
+    const newer = { "local:wallets": [keyfileWallet("2"), { id: "broken" }], "local:displaySettings": { style: "from-a-newer-release" } };
+    const mixed = { ...body, devices: { ...body.devices, [other]: { updatedAt: 3, data: newer } } };
+    expect(isValidBackupBody(mixed)).toBe(true);
+    expect(readableBackupData(newer)).toEqual({ "local:wallets": [keyfileWallet("2")] });
+    expect(walletsOf(mergeBackupDevices(mixed.devices)).map((wallet) => wallet.id)).toContain(keyfileWallet("2").id);
+  });
+
   it.each<[string, unknown]>([
     ["no vault for its writer", { ...body, devices: {} }],
-    ["a device with a malformed wallet", { ...body, devices: { ...body.devices, [newBackupId()]: { updatedAt: 1, data: { "local:wallets": [{ id: "broken" }] } } } }],
+    ["a device whose data isn't a record", { ...body, devices: { ...body.devices, [newBackupId()]: { updatedAt: 1, data: [] } } }],
     ["a device id that is not one", { ...body, devices: { ...body.devices, "../x": { updatedAt: 1, data: {} } } }],
     ["more devices than Gleam writes", { ...body, devices: { ...body.devices, ...Object.fromEntries(Array.from({ length: 16 }, () => [newBackupId(), { updatedAt: 1, data: {} }])) } }],
     ["another version", { ...body, v: 2 }],

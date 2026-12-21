@@ -191,6 +191,9 @@
 /apps/mobile/src/adapters/approval-sheet.ts                                @skyf0xx
 /apps/mobile/src/adapters/overlay-guard.ts                                 @skyf0xx
 /apps/mobile/android/app/src/main/java/app/gleamwallet/                    @skyf0xx
+/apps/mobile/ios/App/App/AppDelegate.swift                                 @skyf0xx
+/apps/mobile/ios/App/App/SceneDelegate.swift                               @skyf0xx
+/apps/mobile/ios/App/App/CameraPermissionPlugin.swift                      @skyf0xx
 /apps/extension/src/adapters/windows.ts                                @skyf0xx
 /packages/core/src/recipients/assess.ts                                @skyf0xx
 /packages/runtime/src/handlers/reads.ts                                @skyf0xx
@@ -227,6 +230,7 @@
 /apps/mobile/vite.config.ts                                                @skyf0xx
 /apps/mobile/index.html                                                    @skyf0xx
 /apps/mobile/ios/App/App/Info.plist                                        @skyf0xx
+/apps/mobile/ios/App/App.xcodeproj/project.pbxproj                         @skyf0xx
 /apps/mobile/android/app/src/main/AndroidManifest.xml                      @skyf0xx
 /apps/mobile/android/app/src/main/res/xml/data_extraction_rules.xml        @skyf0xx
 /.github/                                                                  @skyf0xx

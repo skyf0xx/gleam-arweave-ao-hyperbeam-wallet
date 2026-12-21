@@ -20,6 +20,9 @@ export type KeyringRequest =
   | { op: "sealBackup"; backupId: string; data: string }
   | { op: "openBackup"; backupId: string; data: string }
   | { op: "removeBackup" }
+  /** `data` is the file's base64 bytes. */
+  | { op: "fileUrl"; mimeType: string; data: string }
+  | { op: "revokeFileUrl"; url: string }
   | { op: "clear" };
 
 export interface KeyringResults {
@@ -32,6 +35,9 @@ export interface KeyringResults {
   sealBackup: string;
   openBackup: string;
   removeBackup: null;
+  /** A `blob:` URL for the file, served by the keyring document. */
+  fileUrl: string;
+  revokeFileUrl: null;
   clear: null;
 }
 

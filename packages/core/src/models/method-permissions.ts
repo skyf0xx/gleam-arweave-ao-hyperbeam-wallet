@@ -30,7 +30,7 @@ export const METHOD_PERMISSIONS: Readonly<Record<ProviderMethod, readonly Permis
   signDataItem: ["SIGN_TRANSACTION"],
   batchSignDataItem: ["SIGN_TRANSACTION"],
   transferAoTokens: ["SIGN_TRANSACTION"],
-  tokenBalance: ["ACCESS_TOKENS"],
+  tokenBalance: ["ACCESS_ADDRESS", "ACCESS_TOKENS"],
   userTokens: ["ACCESS_TOKENS"],
   addToken: [],
   isTokenAdded: [],

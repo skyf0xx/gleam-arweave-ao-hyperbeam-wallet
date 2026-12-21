@@ -58,12 +58,28 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
   dapps.listening.catch(() => undefined);
   const approvalSheet = createApprovalSheet();
   serveApprovalSheet(worker, approvalSheet);
-  // While the sheet is up, another app's overlay could take taps meant for Approve.
+  // Another app's overlay could take taps meant for Approve while the sheet is up, or for Sign while the Airgap review is.
   const overlayGuard = !preview && Capacitor.getPlatform() === "android" ? createOverlayGuard() : null;
+  let sheetUp = false;
+  let airgapHolds = 0;
+  const applyGuard = () => overlayGuard?.setGuarded(sheetUp || airgapHolds > 0);
   approvalSheet.subscribe((requestId) => {
-    dappBrowser.setSheetUp(requestId !== null).catch(() => undefined);
-    overlayGuard?.setGuarded(requestId !== null);
+    sheetUp = requestId !== null;
+    dappBrowser.setSheetUp(sheetUp).catch(() => undefined);
+    applyGuard();
   });
+  const guardTaps = overlayGuard
+    ? (onBlocked: () => void) => {
+        airgapHolds += 1;
+        applyGuard();
+        const stopListening = overlayGuard.onTouchBlocked(onBlocked);
+        return () => {
+          airgapHolds -= 1;
+          applyGuard();
+          stopListening();
+        };
+      }
+    : undefined;
   const runtime = guardLock(
     workerRuntime,
     () => {
@@ -132,7 +148,7 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
     backButton: createBackButton(),
     approvalSheet: overlayGuard ? { ...approvalSheet, onTouchBlocked: overlayGuard.onTouchBlocked } : approvalSheet,
     ...(preview ? {} : { secureScreen: createSecureScreen(), connectivity: createConnectivity(), cameraPermission: createCameraPermission() }),
-    airgapSigner,
+    airgapSigner: guardTaps ? { ...airgapSigner, guardTaps } : airgapSigner,
     notices: createLinkNotices(worker),
     activeSite: { subscribe: dapps.subscribe },
     downloads: { requestPermission: async () => true },

@@ -21,7 +21,7 @@ export interface BackupState {
 }
 
 // `unwrapBackupKey` checks the envelope's fields; a malformed one reads as a failed unlock of the backup.
-const isStoredBackupKey = schemaGuard<StoredBackupKey>(
+export const isStoredBackupKey = schemaGuard<StoredBackupKey>(
   z.object({ backupId: z.string().min(1), wrapped: z.unknown().refine(isRecord) }),
 );
 

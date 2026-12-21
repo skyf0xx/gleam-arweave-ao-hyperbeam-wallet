@@ -7,6 +7,7 @@ import { validateJWKShape } from "@gleam/core/src/keys/jwk.ts";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { StepForm, StepIntro } from "@gleam/ui/src/components/onboarding/index.ts";
 import { useT } from "../../../i18n";
+import { PRIVATE_INPUT } from "./private-input";
 import { errorText } from "../../../i18n/errors";
 
 /**
@@ -91,6 +92,7 @@ export function Import({ onBack, onValidJWK }: ImportProps) {
         </div>
 
         <textarea
+          {...PRIVATE_INPUT}
           value={pasteValue}
           onChange={(event) => {
             setPasteValue(event.target.value);

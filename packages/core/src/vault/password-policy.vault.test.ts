@@ -27,6 +27,13 @@ describe("validatePassword", () => {
     expect(validatePassword(password)).toMatchObject({ valid: false, reason: expect.stringMatching(/too common/i) });
   });
 
+  it.each(["password1234", "Password2024!", "qwertyuiop12", "iloveyou1234", "123456789012", "!!!!!!!!!!!!"])(
+    "rejects %s, a common password padded to length",
+    (password) => {
+      expect(validatePassword(password)).toEqual({ valid: false, reason: expect.stringMatching(/too common/i) });
+    },
+  );
+
   it("accepts a sufficiently long, non-common password", () => {
     const result = validatePassword("Tr0ub4dor&Skyfoxx!");
     expect(result).toEqual({ valid: true });

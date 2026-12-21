@@ -255,10 +255,31 @@ export function backupPasskeysOf(devices: Record<string, BackupDevice>): BackupP
   return passkeys;
 }
 
+/**
+ * A device's values are checked when they are used (`readableBackupData`),
+ * not here. Another install may run a newer release whose values this one
+ * can't read, and its copy must still be carried through a write.
+ */
 function isBackupDevice(value: unknown): value is BackupDevice {
   if (!isRecord(value)) return false;
   const { updatedAt, data } = value;
-  return typeof updatedAt === "number" && Number.isSafeInteger(updatedAt) && isValidBackupData(data);
+  return typeof updatedAt === "number" && Number.isSafeInteger(updatedAt) && isPlainRecord(data);
+}
+
+/**
+ * The values of a device's copy this release can read. A value that fails
+ * its guard is dropped alone, and so is a list item. The active wallet goes
+ * with its wallet.
+ */
+export function readableBackupData(data: BackupData): BackupData {
+  const readable: BackupData = {};
+  for (const [key, value] of Object.entries(data)) {
+    const kept = backupValueOf(key, value);
+    if (kept !== undefined) readable[key] = kept;
+  }
+  const active = readable[ACTIVE_WALLET_BACKUP_KEY];
+  if (active !== undefined && !walletsOf(readable).some((wallet) => wallet.id === active)) delete readable[ACTIVE_WALLET_BACKUP_KEY];
+  return readable;
 }
 
 export function isValidBackupBody(value: unknown): value is BackupBody {

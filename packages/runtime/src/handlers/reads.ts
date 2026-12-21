@@ -1,5 +1,5 @@
 import { discoverReferences, discoverTokens, type DiscoverTokensOptions } from "@gleam/core/src/ao/index.ts";
-import { isRegisteredProcessId, impersonatesRegisteredToken } from "@gleam/core/src/pricing/index.ts";
+import { copiesRegisteredToken, isRegisteredProcessId } from "@gleam/core/src/pricing/index.ts";
 import { getBalance as getArBalance } from "@gleam/core/src/arweave/balance.ts";
 import { getArTotalSupply } from "@gleam/core/src/arweave/total-supply.ts";
 import { POINTS_API_URL, isArweaveId } from "@gleam/core";
@@ -163,6 +163,17 @@ export class ReadsHandler {
 
   /** A token whose balance can't be read right now still previews (as unavailable, with the reason) and can still be added. */
   async previewWatchedToken(req: { address: string; processId: string }): Promise<TokenBalance> {
+    if (req.processId.trim() === req.address) throw new Error(userErrorMessage("tokenIsOwnAddress"));
+    return this.resolveWatchedToken(req);
+  }
+
+  /**
+   * `previewWatchedToken` for a dApp's `addToken`, where the user's own
+   * address must fail exactly as any other id that isn't a token does: a
+   * site without `ACCESS_ADDRESS` could otherwise test candidate addresses
+   * against the answer.
+   */
+  async resolveWatchedToken(req: { address: string; processId: string }): Promise<TokenBalance> {
     const processId = req.processId.trim();
     if (processId.length === 0) throw new Error(userErrorMessage("tokenPasteId"));
     if (!isArweaveId(processId)) {
@@ -170,7 +181,6 @@ export class ReadsHandler {
         userErrorMessage("tokenBadId"),
       );
     }
-    if (processId === req.address) throw new Error(userErrorMessage("tokenIsOwnAddress"));
     const settings = await this.loadNetworkSettings();
     const metadata = await loadTokenMetadata(this.storage, processId, settings);
     if (metadata.assetClass === "unique") {
@@ -184,17 +194,15 @@ export class ReadsHandler {
 
   /**
    * Re-resolves rather than trusting a client-supplied preview, and refuses a process whose ticker or name
-   * presents itself as a registered token, unless it is that token — the same filter `getTokenBalances` applies
+   * copies a registered token's, unless it is that token — the same filter `getTokenBalances` applies
    * to discovered tokens. Both add paths (a dApp's `addToken` approval and the manual paste flow) funnel through here.
+   * A lookalike the script rule catches is added with its `lookalike` flag.
    */
   async addWatchedToken(req: { address: string; processId: string }): Promise<TokenBalance> {
     const resolved = await this.previewWatchedToken(req);
     const processId = resolved.processId;
 
-    if (
-      !isRegisteredProcessId(processId) &&
-      impersonatesRegisteredToken({ ticker: resolved.ticker, name: resolved.name })
-    ) {
+    if (!isRegisteredProcessId(processId) && copiesRegisteredToken({ ticker: resolved.ticker, name: resolved.name })) {
       throw new Error(userErrorMessage("tokenImpersonatesRegistered"));
     }
 
@@ -243,8 +251,9 @@ export class ReadsHandler {
 
   /**
    * Anyone can make a process that credits a wallet, so a discovered token's ticker, name and balance are the
-   * stranger's claims: listed only while it holds a readable, positive balance, never when it presents itself as a
+   * stranger's claims: listed only while it holds a readable, positive balance, never when it copies a
    * registry token, and always marked `"discovered"` so the popup groups it as unverified and never prices it.
+   * A lookalike the script rule catches is listed with its `lookalike` flag.
    */
   async getTokenBalances(req: { address: string }): Promise<TokenBalance[]> {
     const settings = await this.loadNetworkSettings();
@@ -272,7 +281,7 @@ export class ReadsHandler {
         row.available !== false &&
         /^\d+$/.test(row.quantity) &&
         BigInt(row.quantity) > 0n &&
-        !impersonatesRegisteredToken({ ticker: row.ticker, name: row.name }),
+        !copiesRegisteredToken({ ticker: row.ticker, name: row.name }),
     );
     return [...base, ...kept];
   }

@@ -12,7 +12,7 @@ import {
   tokenLogoUrl,
   type TokenMetadataCheck,
 } from "@gleam/core/src/arweave/token-metadata.ts";
-import { AO_TOKEN } from "@gleam/core/src/pricing/index.ts";
+import { AO_TOKEN, impersonatesRegisteredToken, isRegisteredProcessId } from "@gleam/core/src/pricing/index.ts";
 import { errorMessage } from "@gleam/core";
 import type { NetworkSettings, StoragePort, TokenBalance, TokenMetadata } from "@gleam/core";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
@@ -69,6 +69,11 @@ function tokenIdentity(
     // A token that mints later spawns with a supply of 0, which isn't its supply.
     ...(totalSupply !== null && /^\d+$/.test(totalSupply) && BigInt(totalSupply) > 0n ? { totalSupply } : {}),
     ...(description?.trim() ? { description: description.trim() } : {}),
+    // A process may name itself anything, so a registered token's name is shown as a lookalike.
+    ...(!isRegisteredProcessId(metadata.processId) &&
+    impersonatesRegisteredToken({ ticker: metadata.ticker, name: metadata.name })
+      ? { lookalike: true as const }
+      : {}),
   };
 }
 

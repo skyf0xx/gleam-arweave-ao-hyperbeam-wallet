@@ -384,7 +384,7 @@ describe("SendView token decimals", () => {
 
 describe("SendView impersonating tokens", () => {
   it("warns on the review when a watched token copies AO's ticker", async () => {
-    const impostor: TokenBalance = { ...AO_TOKEN, processId: "I".repeat(43), ticker: "AO", name: "AO", denomination: 12 };
+    const impostor: TokenBalance = { ...AO_TOKEN, processId: "I".repeat(43), ticker: "AO", name: "AO", denomination: 12, lookalike: true };
     const send = routedSend({ getTokenBalances: () => [impostor], estimateTransfer: () => ({ fee: null }) });
     renderSendView({ runtime: fakeRuntime({ send }), wallet: WALLET, token: impostor, onBack: vi.fn(), onDone: vi.fn() });
 
