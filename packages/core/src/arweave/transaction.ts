@@ -10,16 +10,16 @@ import { sha256 } from "../models/bytes";
 import { isSuccessStatus } from "../models/http";
 
 /**
- * Format-2 Arweave transactions split into build, sign and apply, so a
- * keyfile and a hardware device sign the same unsigned transaction.
- * arweave-js still builds the transaction (anchor, price and data_root)
- * and posts it; only the signing step moves out.
+ * Format-2 Arweave transactions, split into build, sign and apply
+ * steps. This lets a keyfile and a hardware device sign the exact same
+ * unsigned transaction. arweave-js still builds the transaction
+ * (anchor, price, data root) and posts it. Only signing moves out.
  */
 
 /**
- * arweave-js's `Transaction.toJSON()`, in the same key order, so
- * `JSON.stringify` of it is what Keystone expects. Tags and `data` are
- * base64url. Unsigned, `id` and `signature` are empty.
+ * Matches arweave-js's own JSON shape, key order included, so
+ * `JSON.stringify` of it is exactly what Keystone expects. Tags and
+ * data are base64url. Unsigned, id and signature are empty strings.
  */
 export interface ArweaveTransactionJson {
   format: number;
@@ -37,9 +37,9 @@ export interface ArweaveTransactionJson {
 }
 
 /**
- * The attributes handed to arweave-js's `createTransaction`. Leaving
- * `reward` or `last_tx` out makes it fetch them from the gateway; leaving
- * `data` out requires `target` and `quantity`.
+ * The attributes handed to arweave-js's transaction builder. Leaving
+ * out reward or last_tx makes it fetch them from the gateway. Leaving
+ * out data requires target and quantity instead.
  */
 export interface TransactionAttributes {
   data?: Uint8Array;
@@ -59,7 +59,6 @@ type Transaction = ReturnType<ReturnType<typeof clientForGateway>["transactions"
 
 const SIGNATURE_LENGTH = 512;
 
-/** For decoding and posting only; arweave-js's `fromRaw` never touches the network. */
 let offlineClient: ReturnType<typeof clientForGateway> | undefined;
 function fromJson(json: ArweaveTransactionJson): Transaction {
   offlineClient ??= clientForGateway("https://arweave.net");
@@ -84,10 +83,10 @@ function toJson(transaction: Transaction): ArweaveTransactionJson {
 }
 
 /**
- * Builds an unsigned format-2 transaction owned by `ownerB64Url`. Needs no
- * key: arweave-js fills `owner` from the attribute. `gatewayUrl` serves
- * the anchor and price fetches when `attributes` leaves them out. Tags
- * are plain text; they are stored base64url.
+ * Builds an unsigned format-2 transaction for the given owner. Needs
+ * no key: arweave-js just fills in the owner field. The gateway serves
+ * the anchor and price when the attributes leave them out. Tags are
+ * given as plain text and stored as base64url.
  */
 export async function buildUnsignedTransaction(
   gatewayUrl: string,
@@ -104,9 +103,9 @@ export async function buildUnsignedTransaction(
 }
 
 /**
- * The deep hash a signer signs, recomputed from the transaction's fields.
- * `data_root` is recomputed from `data` too, so a header that doesn't
- * describe its own data never gets a signature.
+ * The hash a signer signs, recomputed from the transaction's fields.
+ * The data root is also recomputed from the data itself. A header that
+ * doesn't actually describe its own data never gets a signature.
  */
 export async function transactionSignatureData(unsigned: ArweaveTransactionJson): Promise<Bytes> {
   if (unsigned.format !== 2) {
@@ -128,11 +127,6 @@ function sameOwner(a: string, b: string): boolean {
   }
 }
 
-/**
- * True only when `signature` is a valid RSA-PSS signature by
- * `ownerB64Url` over this transaction's deep hash, and the transaction
- * names that same owner.
- */
 export async function verifyTransactionSignature(
   unsigned: ArweaveTransactionJson,
   signature: Uint8Array,
@@ -148,11 +142,6 @@ export async function verifyTransactionSignature(
   return verifyRsaPss(ownerB64Url, message, new Uint8Array(signature));
 }
 
-/**
- * Sets `id` and `signature` after checking that the transaction names
- * `expectedOwner` (the wallet's stored public key) and the signature
- * verifies against it.
- */
 export async function applyTransactionSignature(
   unsigned: ArweaveTransactionJson,
   signature: Uint8Array,
@@ -165,7 +154,6 @@ export async function applyTransactionSignature(
   return { id, transaction: { ...unsigned, id, signature: bytesToBase64Url(signature) } };
 }
 
-/** Signs an unsigned transaction's deep hash with a keyfile. Returns the raw 512-byte signature. */
 export async function signTransactionWithSigner(unsigned: ArweaveTransactionJson, signer: Signer): Promise<Bytes> {
   if (!sameOwner(unsigned.owner, signer.owner)) {
     throw new Error(userErrorMessage("transactionOwnerMismatch"));
@@ -173,11 +161,6 @@ export async function signTransactionWithSigner(unsigned: ArweaveTransactionJson
   return signRsaPss(signer, await transactionSignatureData(unsigned));
 }
 
-/**
- * Posts a signed transaction through arweave-js, which uploads it in
- * chunks when its data is large. Returns the gateway's status for the
- * caller to judge.
- */
 export async function postTransaction(gatewayUrl: string, signed: ArweaveTransactionJson): Promise<{ status: number; statusText: string }> {
   const client = clientForGateway(gatewayUrl);
   const response = await client.transactions.post(fromJson(signed));
@@ -185,9 +168,9 @@ export async function postTransaction(gatewayUrl: string, signed: ArweaveTransac
 }
 
 /**
- * arweave-js puts a rejection's parsed JSON body in `statusText` when it
- * has no `error` field. arweave.net (HyperBEAM) answers with its whole
- * response as JSON, the reason under `body`.
+ * arweave-js puts a rejection's parsed JSON body in `statusText` when
+ * it has no error field. arweave.net answers with its whole response
+ * as JSON, with the real reason under `body`.
  */
 function rejectionReason(statusText: unknown): string {
   if (typeof statusText === "string") return statusText;
@@ -203,21 +186,22 @@ function rejectionReason(statusText: unknown): string {
 
 const BROADCAST_RETRY_DELAYS_MS = [1_000, 2_000];
 
-/** A 400 is the network judging the transaction. These say nothing about it, so another try can land. */
+/** A 400 means the network judged the transaction. These codes don't, so a retry can still succeed. */
 function worthRetrying(status: number): boolean {
   return status === 404 || status === 408 || status === 429 || status >= 500;
 }
 
 /**
- * Posts a signed transaction, retrying where the gateway fell over rather
- * than judged it: arweave.net routes each request to one of several
- * backends, and one can answer 404 `necessary-message-not-found` while the
- * next accepts the same post. Tries the gateway, then `L1_TOKEN_NODE_URLS`.
+ * Posts a signed transaction, retrying when the gateway fell over
+ * rather than actually judged the transaction bad. arweave.net routes
+ * each request to one of several backends, and one can fail while the
+ * next accepts the same post. Tries the gateway first, then the known
+ * L1 nodes.
  *
- * Every try sends the same signed bytes, so it can't spend twice, and a
- * node answers 200 for a transaction it already has. Returns the gateway's
- * last answer when nothing accepts it, and throws only if no attempt got
- * an answer at all.
+ * Every attempt sends the same signed bytes, so nothing can be spent
+ * twice. A node answers success for a transaction it already has.
+ * Returns the gateway's last answer if nothing accepts it, and throws
+ * only if no attempt got any answer at all.
  */
 export async function broadcastTransaction(
   gatewayUrl: string,
@@ -241,7 +225,7 @@ export async function broadcastTransaction(
       const response = await postTransaction(node, signed);
       if (isSuccessStatus(response.status)) return response;
     } catch {
-      // Try the next node; the gateway's answer is the one worth reporting.
+      // Try the next node. The gateway's answer is the one worth reporting in the end.
     }
   }
   if (gatewayAnswer) return gatewayAnswer;

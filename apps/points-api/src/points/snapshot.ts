@@ -5,14 +5,12 @@ import type { Db } from "../db";
 import { errorMessage } from "@gleam/core/src/models/error-message.ts";
 
 export const LIVENESS_WINDOW_MS = 3 * 86_400_000;
-/** Percent of a day's holding points that joins the bounty pool (SCANS.md § Points). */
 export const POOL_GROWTH_PERCENT = 2;
 
 export interface SnapshotOptions {
   readBalances: BalanceReader;
   concurrency?: number;
   attempts?: number;
-  /** First retry's delay; each later one doubles it. */
   retryDelayMs?: number;
   log?: (line: string) => void;
 }
@@ -24,20 +22,7 @@ export interface SnapshotSummary {
   failedCount: number;
 }
 
-/**
- * Takes today's (UTC) snapshot and credits its points, or returns null if
- * today already has one. A live wallet whose balance reads keep failing
- * is credited from the last balance read while it was live, so a bad
- * spell at the gateway doesn't cost it the day; one with no earlier read
- * is left out. Both count in `snapshot_runs.failed_count`.
- *
- * Balance reads take minutes, so a wallet can leave mid-run; the inserts
- * skip any address no longer in `wallets`.
- *
- * Callers serialize runs with `Db.withLock`; inserting the
- * `snapshot_runs` row first also makes a racing duplicate fail its
- * transaction instead of crediting a day twice.
- */
+// If today's read fails, credits a live wallet from its last good balance. The insert into `snapshot_runs` comes first. A racing run then fails its transaction, so no day is credited twice.
 export async function runSnapshot(db: Db, now: Date, options: SnapshotOptions): Promise<SnapshotSummary | null> {
   const day = now.toISOString().slice(0, 10);
   const done = await db.query("SELECT 1 FROM snapshot_runs WHERE day = $1", [day]);
@@ -105,8 +90,6 @@ export async function runSnapshot(db: Db, now: Date, options: SnapshotOptions): 
         credited.map(([, p]) => p.referrerBonusAtomic),
       ],
     );
-    // Summed from the stored rows so it matches what members were credited,
-    // wallets that left mid-run excluded.
     await tx.query(
       `INSERT INTO bounty_pool (day, delta_atomic, reason, created_at)
        SELECT $1::date, div(t.total * $2, 100), 'daily', $3
@@ -133,7 +116,6 @@ async function lastLiveBalances(db: Db, day: string): Promise<Map<string, { arAt
   return new Map(rows.map((row) => [row.address, { arAtomic: row.ar, aoAtomic: row.ao }]));
 }
 
-/** Defaults wait 5, 10, 20 and 40 seconds, outlasting a gateway's short bad spell. */
 async function withRetries<T>(
   read: () => Promise<T>,
   options: Pick<SnapshotOptions, "attempts" | "retryDelayMs">,

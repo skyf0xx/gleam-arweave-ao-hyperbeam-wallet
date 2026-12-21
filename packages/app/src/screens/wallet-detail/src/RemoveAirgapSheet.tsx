@@ -13,11 +13,6 @@ export interface RemoveAirgapSheetProps {
   onConfirm: () => void;
 }
 
-/**
- * Removing an air-gapped wallet loses nothing: the key is on the phone and
- * its pairing code adds it back. So it asks in a sheet, without the
- * keyfile warnings of the remove step.
- */
 export function RemoveAirgapSheet({ open, onOpenChange, container, walletName, removing, error, onConfirm }: RemoveAirgapSheetProps) {
   const t = useT();
   return (

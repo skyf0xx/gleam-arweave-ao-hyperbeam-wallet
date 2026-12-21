@@ -58,7 +58,7 @@ changes the setting without users.
     - Code from remote sources runs in extension pages, the service
       worker, the wallet WebView or the runtime worker.
     - Gleam sends or receives wallet data over a non-https connection.
-- **Dependency advisories that affect only development tools** (`elliptic`, `css-what` 6).
+- **Dependency advisories that affect only development tools** (`elliptic`, `css-what` 6, `parse5` 7, `plist` 3).
   `osv-scanner.toml` lists them.
   - _Still a finding if:_
     - `.output/chrome-mv3` or `apps/mobile/dist` contains code from them.

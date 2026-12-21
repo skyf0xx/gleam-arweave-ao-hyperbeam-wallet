@@ -33,11 +33,6 @@ import { ReviewButtons, TransferReview } from "../../../transfer-review/Transfer
 import type { TransferRequest } from "../../../transfer-review/model";
 import { useKnownAddresses } from "./useKnownAddresses";
 
-/**
- * Compose → review → success for one collectible: recipient only, since
- * a collectible is sent whole. The network fee is AR, quoted while the
- * recipient is entered and fixed on Review send.
- */
 export interface SendCollectibleViewProps {
   runtime: RuntimePort;
   wallet: WalletSummary;
@@ -101,7 +96,6 @@ export function SendCollectibleView({ runtime, wallet, collectible, onBack, onDo
   );
   const queryClient = useQueryClient();
   const ref = refOf(collectible);
-  // Only a recipient the send would accept is quoted; the others fail Continue with their own message.
   const quotedRecipient =
     step.kind === "review"
       ? step.recipient
@@ -114,7 +108,6 @@ export function SendCollectibleView({ runtime, wallet, collectible, onBack, onDo
   if (step.kind === "compose") {
     const unsupported = capabilityRefusal(wallet.method, "signTransaction", "send collectibles");
     const parsed = recipientSchema.safeParse(step.recipient);
-    // A gateway failure can clear on retry; a balance short of the fee can't, so Review waits for AR.
     const feeUncovered =
       feeQuoteQuery.isError && matchUserError(feeQuoteQuery.error.message)?.code === "networkFeeNeeded";
     const canContinue = !step.submitting && unsupported === null && parsed.success && !feeUncovered;
@@ -190,7 +183,6 @@ export function SendCollectibleView({ runtime, wallet, collectible, onBack, onDo
             savingAddress={saveContactMutation.isPending}
           />
 
-          {/* A collectible send has no amount field to carry a failed quote, so the reason shows where the fee would. */}
           {quotedRecipient !== undefined && unsupported === null && !step.error ? (
             feeQuoteQuery.isError ? (
               <InlineError size="label" as="div">
@@ -237,7 +229,6 @@ export function SendCollectibleView({ runtime, wallet, collectible, onBack, onDo
 
   if (step.kind === "review") {
     const known = contactFor(step.recipient) ?? ownWalletFor(step.recipient);
-    // Send waits for the history check, so a warning can't arrive after the tap. A failed check reads as first-time.
     const checkingRecipient = assessmentQuery.isPending && !known;
     const assessment = assessmentQuery.data;
     const signsOnDevice = isHardwareWalletMethod(wallet.method);

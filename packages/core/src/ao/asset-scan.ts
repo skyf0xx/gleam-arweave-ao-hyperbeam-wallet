@@ -49,17 +49,10 @@ const DESCRIPTOR_QUERY = `query ($ids: [ID!]!, $first: Int!) {
 }`;
 
 /**
- * Classifies a process by its spawn tags. Only a token@1.0 process
- * classifies, so unrelated processes that merely received a message never
- * reach the balance check. A style tag decides when present: "unique" is
- * the NFT shape (non-fungible style, denomination 0 and supply 1). The
- * ticker is free: a permaweb app published as an atomic asset carries `APP`.
- *
- * Some spawners leave the style tag off. Such a process classifies by its
- * shape, once it has a denomination to scale amounts with: denomination 0
- * and supply 1 is unique, anything else fungible. The tags say only what
- * kind of asset a process is, never that it is genuine: anyone can spawn
- * either shape, which is why a discovered token stays unverified.
+ * Classifies a process by its spawn tags: by style when one is given
+ * ("unique" means denomination 0, supply 1), else by that same shape
+ * once a denomination is present to scale amounts with. Anyone can spawn
+ * either shape. This says what a process claims to be, not that it's real.
  */
 export function classifyAsset(tags: Tag[]): AssetClass | null {
   const t = tagMap(tags);
@@ -89,11 +82,6 @@ export interface ScanFilter {
   recipients?: string[];
 }
 
-/**
- * Paged gateway scans for the process ids an address has touched, and a
- * batched spawn-tag lookup for them. Bounded by `maxPages` per scan and
- * by `deadline` overall.
- */
 export function createAssetScanner(options: AssetScannerOptions) {
   const { gatewayUrl, fetchImpl, maxPages, concurrency, deadline, describe } = options;
 
@@ -124,13 +112,9 @@ export function createAssetScanner(options: AssetScannerOptions) {
     return ids;
   };
 
-  /**
-   * Pages several tag scans in one aliased query per round, so N sources
-   * cost one request per page instead of N. The public gateways rate-limit
-   * (HTTP 429) on request count, and a failed round loses every source
-   * anyway, so batching only removes calls. Sources that run out of pages
-   * drop out of later rounds. Results come back in `sources` order.
-   */
+  // Runs many tag scans as one combined query per page. Public gateways
+  // rate-limit by request count, and one failed round loses every
+  // source anyway. A source that runs out of pages drops out of later rounds.
   const scanMany = async (
     sources: Array<{ filter: Omit<ScanFilter, "recipients">; pick?: (node: ScanNode) => string | null | undefined }>,
   ): Promise<string[][]> => {
@@ -196,7 +180,6 @@ export function createAssetScanner(options: AssetScannerOptions) {
         failures.push(error);
       }
     });
-    // One failed batch must not discard the descriptors that did load.
     if (failures.length > 0 && found.size === 0) throw failures[0];
     return found;
   };

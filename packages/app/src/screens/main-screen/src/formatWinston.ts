@@ -50,7 +50,6 @@ export function formatAtomicAsDisplay(atomic: string, denomination: number, maxF
   return trimmed.length > 0 ? `${whole.toString()}.${trimmed}` : whole.toString();
 }
 
-/** AR's decimal places: 1 AR = 10^12 Winston. */
 export const AR_DENOMINATION = 12;
 
 /**

@@ -1,7 +1,6 @@
 import type { Grant } from "./grant";
 import type { PermissionType } from "./permission";
 
-/** `ActiveSite.otherWallet` for a wallet whose reported name Gleam doesn't recognise. */
 export const UNKNOWN_WALLET_NAME = "another wallet";
 
 /**

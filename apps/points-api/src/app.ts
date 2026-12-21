@@ -32,15 +32,11 @@ export interface AppDeps {
   db: Db;
   now?: () => Date;
   newInviteCode?: () => string;
-  /** Defaults to 1, like `POINTS_PHASE`. */
   pointsPhase?: 1 | 2;
-  /** Reads releases and their files from GitHub; defaults to the public repo. */
   github?: GithubClient;
-  /** Looks up CoinGecko/CoinPaprika prices; defaults to the live providers. */
   prices?: PriceService;
 }
 
-/** `GET /scan/rewards`; amounts are atomic-unit integer strings. */
 interface ScanRewards {
   day: string | null;
   issuedAtomic: string;
@@ -53,7 +49,6 @@ const HOUR_MS = 3_600_000;
 const STATS_TTL_MS = 60_000;
 const SHARED_CACHE_CONTROL = `public, max-age=${STATS_TTL_MS / 1000}`;
 const ATTESTATION_PATHS = ["/attestations", "/attestations/check"];
-// An attestation carries a report of up to 20,000 characters.
 const ATTESTATION_BODY_LIMIT = 160 * 1024;
 
 export function createApp(deps: AppDeps): Hono {
@@ -70,11 +65,7 @@ export function createApp(deps: AppDeps): Hono {
   const scoreByDevice = new RateLimiter(60, HOUR_MS);
   const statsByIp = new RateLimiter(600, HOUR_MS);
   const pricesByIp = new RateLimiter(1200, HOUR_MS);
-  // Shared by check and redeem, so codes can't be enumerated through either.
-  // 30 an hour covers a person retrying typos and reopening the invite page.
   const inviteByIp = new RateLimiter(30, HOUR_MS);
-  // The scan limits are per IP. Agents rerun `pnpm scan finish` several
-  // times, so the dry run gets more room than the real submission.
   const attestationListings = new AttestationListCache(() => now().getTime());
   const challengeByIp = new RateLimiter(30, HOUR_MS);
   const checkByIp = new RateLimiter(120, HOUR_MS);
@@ -88,13 +79,11 @@ export function createApp(deps: AppDeps): Hono {
   const areasCache = ttlCache<{ release: string; areas: AreaSummary[] }>(STATS_TTL_MS, nowMs);
   const statsCache = ttlCache<number>(STATS_TTL_MS, nowMs);
 
-  // Route middleware, so the limit runs before the body is read.
   const limit = (limiter: RateLimiter) =>
     createMiddleware(async (c, next) => {
       if (!limiter.allow(clientIp(c), now().getTime())) return tooManyRequests(c);
       await next();
     });
-  // Marks only the success answers cacheable, so an error is never shared.
   const sharedCache = createMiddleware(async (c, next) => {
     await next();
     if (c.res.ok) c.header("Cache-Control", SHARED_CACHE_CONTROL);
@@ -106,8 +95,6 @@ export function createApp(deps: AppDeps): Hono {
     });
 
   const app = new Hono();
-  // The JSON validator throws on a body that isn't JSON, before a route's
-  // own invalid-input answer can run, so that answer is given here.
   app.onError((err, c) => {
     if (err instanceof HTTPException && err.status === 400 && err.message === MALFORMED_JSON) {
       if (ATTESTATION_PATHS.includes(c.req.path)) return scanMalformed(c);
@@ -122,18 +109,13 @@ export function createApp(deps: AppDeps): Hono {
     return bodyLimit({ maxSize: limit })(c, next);
   });
 
-  // The extension and the mobile app's WebView (Capacitor's fixed
-  // `https://localhost` on Android, `capacitor://localhost` on iOS) call
-  // these from a browser context, so CORS applies. Any extension id is
-  // allowed so unpacked dev builds work too; every one of these requests is
-  // checked on its own merits, so the origin is never what authorises it.
+  // An origin alone never grants access. Each request is checked on its own.
   const walletCors = cors({
     origin: (origin) => (origin.startsWith("chrome-extension://") || MOBILE_ORIGINS.has(origin) ? origin : null),
   });
   for (const path of ["/invite/redeem", "/register", "/heartbeat", "/leave", "/me", "/prices", "/prices/history", "/prices/fx"]) app.use(path, walletCors);
 
-  // Scan endpoints are open to any origin: the CLI sends no origin, the site
-  // reads the list and rewards, and the signature (not the origin) authorises a submission.
+  // Scan endpoints accept any origin. A signature authorizes each submission.
   for (const path of [...ATTESTATION_PATHS, "/attestations/count", "/scan/challenge", "/scan/rewards", "/scan/areas", "/scan/next"]) app.use(path, cors({ origin: "*" }));
 
   app.get("/health", async (c) => {
@@ -141,7 +123,6 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ ok: true });
   });
 
-  // Read by static pages on other origins.
   app.use("/stats", cors({ origin: "*" }));
   app.get("/stats", limit(statsByIp), sharedCache, async (c) => {
     const foundingMembers =
@@ -152,8 +133,7 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ foundingMembers });
   });
 
-  // Proxies CoinGecko/CoinPaprika for users whose network blocks them. Only
-  // registry ids are accepted, so this can't be used to relay arbitrary lookups.
+  // Accepts only registry ids. Arbitrary lookups are rejected.
   app.get("/prices", limit(pricesByIp), queryOf(spotQuery, "Unknown or missing price ids."), async (c) => {
     return c.json({ prices: await prices.spot(c.req.valid("query").ids) });
   });
@@ -168,7 +148,6 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ currency, rate: await prices.fx(currency) });
   });
 
-  // Read by invite.html, a static page on another origin.
   app.use("/invite/check", cors({ origin: "*" }));
   app.post("/invite/check", limit(inviteByIp), jsonBody(inviteCheckRequest, "Malformed invite code."), async (c) => {
     return c.json(await checkInviteCode(deps.db, c.req.valid("json").code, pointsPhase));
@@ -321,7 +300,6 @@ function queryOf<S extends z.ZodType>(schema: S, error: string) {
   });
 }
 
-/** Answers with the first problem, so a scan agent reads which parameter to fix. */
 function scanQuery<S extends z.ZodType>(schema: S) {
   return zValidator("query", schema, (result, c) => {
     if (result.success) return;
@@ -336,9 +314,6 @@ function scanBody<S extends z.ZodType>(schema: S) {
   });
 }
 
-// Railway's edge replaces any X-Forwarded-For the client sends, so its first
-// entry is the connecting client and can't be spoofed (checked against the
-// live service on 2026-10-09). Recheck if the API moves off Railway.
 function clientIp(c: Context): string {
   return c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }

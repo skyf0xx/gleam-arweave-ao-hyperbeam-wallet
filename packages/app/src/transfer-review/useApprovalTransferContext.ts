@@ -7,15 +7,8 @@ import { useOrderbookPrices, useTokenPrices } from "../screens/main-screen/src/u
 import { readRowVisibility } from "../token-visibility";
 import type { TransferContext } from "./model";
 
-/**
- * Balances, prices and display settings for an approval's transfer, read
- * once when it opens, through the same queries the main screen uses. Every
- * read is best effort: a failed one only hides the fiat line, the logo or
- * the balance after.
- *
- * Only a token the wallet added by hand is priced from its orderbook, as
- * on the main screen; any other token's price would be its creator's claim.
- */
+// Only a token the wallet added by hand is priced from its orderbook, matching the
+// main screen. Any other token's price would just be its creator's claim.
 export function useApprovalTransferContext(
   runtime: RuntimePort,
   address: string | null,
@@ -37,7 +30,7 @@ export function useApprovalTransferContext(
   const registryPrices = useTokenPrices(runtime, active ? currency : undefined);
   const orderbookPrices = useOrderbookPrices(runtime, active ? currency : undefined, watched);
 
-  // Undefined until every price read has settled, so a row never flips from AR-only to priced.
+  // Undefined until every price read settles. A row then never flips from AR-only to priced.
   const settled = currency !== undefined && !registryPrices.isPending && (watched.length === 0 || !orderbookPrices.isPending);
   const prices = settled ? [...(registryPrices.data ?? []), ...(orderbookPrices.data ?? [])] : undefined;
 

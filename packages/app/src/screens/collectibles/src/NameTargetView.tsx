@@ -21,15 +21,12 @@ import { NameTargetReview, ReviewButtons } from "../../../transfer-review/Transf
 export interface NameTargetViewProps {
   runtime: RuntimePort;
   wallet: WalletSummary;
-  /** A held, unlisted Permaweb Name. */
   collectible: Collectible & { permawebName: NonNullable<Collectible["permawebName"]> };
   target: string;
   onBack: () => void;
-  /** Gets the name with its new target. */
   onDone: (collectible: Collectible) => void;
 }
 
-/** The review for pointing a name at `target`; the fee is quoted on open and fixed on sign. */
 export function NameTargetView({ runtime, wallet, collectible, target, onBack, onDone }: NameTargetViewProps) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -39,7 +36,6 @@ export function NameTargetView({ runtime, wallet, collectible, target, onBack, o
     queryKey: ["nameTargetQuote", wallet.id, collectible.id] as const,
     queryFn: () => runtime.send<NameTargetDraft, TransferFeeQuote>({ type: "estimateNameTarget", payload: draft }),
     retry: false,
-    // The reward is fixed at sign, so a cached quote from an earlier visit isn't signed before a fresh one lands.
     staleTime: 0,
     refetchOnMount: "always",
   });

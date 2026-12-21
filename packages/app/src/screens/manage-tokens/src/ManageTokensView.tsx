@@ -12,11 +12,6 @@ import { walletQueryKeys } from "../../activity";
 import { errorText } from "../../../i18n/errors";
 import { InlineInput } from "@gleam/ui/src/primitives/inline-input.tsx";
 
-/**
- * Adds a token by its process id, for one the wallet hasn't received yet.
- * Reached from the token list's edit mode, which hides, shows and ignores
- * the tokens already listed; it goes back there once the token is added.
- */
 export interface ManageTokensViewProps {
   runtime: RuntimePort;
   address: string;
@@ -43,7 +38,6 @@ export function ManageTokensView({ runtime, address, onBack }: ManageTokensViewP
   const error = watchedQuery.isError ? errorText(watchedQuery.error) : null;
   const [newProcessId, setNewProcessId] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
-  // The id in the field now, so a preview that resolves after the field changed is dropped.
   const currentIdRef = useRef("");
 
   const invalidateBalances = () => {
@@ -111,7 +105,6 @@ export function ManageTokensView({ runtime, address, onBack }: ManageTokensViewP
                 setNewProcessId(event.target.value);
                 setAddError(null);
                 previewMutation.reset();
-                // A whole id previews at once, pasted or typed; anything shorter waits for blur to explain itself.
                 if (isValidArweaveAddress(processId)) void handlePreview(processId);
               }}
               onBlur={() => {
@@ -169,11 +162,6 @@ export function ManageTokensView({ runtime, address, onBack }: ManageTokensViewP
   );
 }
 
-/**
- * Shaped like the rows on this screen (no glyph, no divider), with each
- * bar as tall as the text line it stands in for, so nothing moves when
- * the real row replaces it.
- */
 function TokenSkeletonRow({ className = "py-3.5" }: { className?: string }) {
   return (
     <div aria-hidden="true" className={`flex items-center gap-2.5 ${className}`}>

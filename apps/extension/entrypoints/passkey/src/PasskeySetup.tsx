@@ -12,18 +12,12 @@ import { errorText } from "@gleam/app/src/i18n/errors.ts";
 export interface PasskeySetupProps {
   runtime: RuntimePort;
   onDone: () => void;
-  /** The WebAuthn ceremony. Injected so tests don't need an authenticator. */
   createPasskey?: () => Promise<CreatedPasskey>;
 }
 
 type Phase = "idle" | "checking" | "creating" | "saving" | "done";
 
-/**
- * Passkey setup: one screen that explains the trade, confirms the
- * password, then hands over to the browser's passkey prompt. The password
- * is checked before the prompt, so a typo never leaves an unusable
- * passkey in the user's password manager.
- */
+// The password is checked before the browser's passkey prompt. A typo never leaves an unusable passkey in the password manager.
 export function PasskeySetup({ runtime, onDone, createPasskey = createUnlockPasskey }: PasskeySetupProps) {
   const t = useT();
   const [password, setPassword] = useState("");

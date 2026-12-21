@@ -56,45 +56,13 @@ import { updateStored } from "../storage-update";
 import { isStoredBackupKey, loadBackupKey, updateBackupState, type StoredBackupKey } from "./backup-state";
 
 /**
- * Background-side implementation of `ProtocolMap`'s wallet-lifecycle
- * methods (`packages/messaging/src/protocol.ts`) — the actual business
- * logic the messaging dispatcher routes `createWallet`/`importWallet`/
- * .../`getState` calls into. Constructed with an injected `StoragePort`
- * rather than importing the concrete adapter, per the hexagonal boundary:
- * this file is allowed to know about `StoragePort`'s shape, never about
- * `wxt/utils/storage`.
- *
- * Storage schema (all keys are this handler's own concern — `StoragePort`
- * is shape-agnostic on area per its doc comment):
- * - `local:wallets`      — `Wallet[]`, encrypted-only (never plaintext
- *   key material).
- * - `local:activeWalletId` — `string | null`.
- * - `local:lockSettings` — `LockSettings`, default `{ autoLockTimeout:
- *   "1hr" }`.
- * - `local:themeSettings` — `ThemeSettings`, default `{ theme: "light" }`
- *   (no OS-driven default, light always wins when nothing is stored).
- * - `local:displaySettings` — `DisplaySettings`; with nothing stored, the
- *   currency follows the browser locale's region.
- * - `session:unlockedSession` — `Session`, routed to `chrome.storage.session`
- *   (memory-only, cleared on browser close) by the storage adapter's own
- *   `local:`/`session:` area routing — this handler only ever reads/writes
- *   the `session:` prefix for it, never `local:`.
- *
- * `Session` itself records only bookkeeping (`unlockedAt`,
- * `lastActivityAt`, `autoLockTimeout`, `unlockedWalletIds`) — never a
- * password or key. But requiring every later signing call to carry a
- * freshly-typed password made "unlocked" a fiction (every action
- * re-prompted), which is not how a wallet extension is supposed to behave
- * once the user has entered their password — see `key-session.ts`:
- * `unlockWallet`, `createWallet`, and `importWallet` all import the
- * wallet's JWK as non-extractable session keys there (the latter two
- * already have the plaintext JWK in hand before encrypting it, so no extra
- * decrypt is needed), so `TransferHandler`/`ApprovalHandler` can sign
- * without asking for the password again. `lockWallet` and an expired
- * auto-lock timeout both clear that cache. Expiry is checked by
- * `loadSession` here, by `getSigner` on every key read, since signing
- * handlers never go through `getState`, and by the background's auto-lock
- * alarm. Every method that reads or changes the session runs under
+ * `Session` records only bookkeeping (`unlockedAt`, `lastActivityAt`,
+ * `autoLockTimeout`, `unlockedWalletIds`), never a password or key.
+ * `unlockWallet`, `createWallet` and `importWallet` import each wallet's
+ * JWK as non-extractable session keys (`key-session.ts`) so
+ * `TransferHandler`/`ApprovalHandler` can sign without the password again.
+ * `lockWallet` and an expired auto-lock timeout both clear that cache.
+ * Every method that reads or changes the session runs under
  * `withSessionLock`, so a lock and an unlock never interleave.
  */
 
@@ -124,18 +92,10 @@ function jwkToBytes(jwk: JWKInterface): Uint8Array<ArrayBuffer> {
 }
 
 /**
- * Extends (or starts) the unlocked session to include a just-created/
- * imported wallet: the new wallet is immediately usable without a second
- * unlock prompt, since the password was just typed to set it.
- *
- * The session is loaded before the key is cached. loadSession may clear
- * the key cache (an expired session, or a session that listed only
- * hardware wallets before this keyfile gave the vault a password), and
- * that must not take the new key with it.
- *
- * `persist` writes the wallet and the active pointer. It runs only once
- * the keyring has taken the key, so a key it refuses leaves nothing stored
- * that a later unlock would trip on.
+ * The session is loaded before the key is cached: `loadSession` can clear
+ * an expired or hardware-only key cache, and that must not take the new
+ * key with it. `persist` runs only once the keyring has accepted the key,
+ * so a refused key leaves nothing stored that a later unlock would trip on.
  */
 async function unlockNewWallet(
   storage: StoragePort,
@@ -177,9 +137,7 @@ async function unlockNewWallet(
 }
 
 export interface WalletLifecycleOptions {
-  /** Argon2id cost for new and re-encrypted envelopes. */
   kdfParams?: Argon2idParams;
-  /** Where `downloadKeyfile` saves the keyfile. */
   downloads?: DownloadPort;
 }
 
@@ -197,12 +155,7 @@ export class WalletLifecycleHandler {
     this.downloads = options.downloads;
   }
 
-  /**
-   * Encryption settings for a new envelope in a vault where `opened` is an
-   * envelope the password already decrypted. Reusing a current envelope's
-   * salt and params lets `keys` serve the new envelope without a second
-   * Argon2id run, and keeps unlock at one derivation for the whole vault.
-   */
+  /** Reuses `opened`'s salt and params so `keys` serves the new envelope without a second Argon2id run. */
   private encryptOptionsFor(opened: VaultEnvelope | null): EncryptOptions {
     if (opened?.version === 2 && !envelopeNeedsUpgrade(opened, this.kdfParams)) {
       const { memoryKiB, iterations, parallelism, salt } = opened;
@@ -212,12 +165,10 @@ export class WalletLifecycleHandler {
   }
 
   /**
-   * Every wallet shares the one vault password. The first wallet sets it,
-   * so it must pass the password policy. Later wallets must reuse it: the
-   * password has to open an existing envelope, or the vault would end up
-   * with wallets that unlock under different passwords. The policy check
-   * is skipped then, because a password that opens the vault is the vault
-   * password even if it predates the current policy.
+   * Every wallet shares the one vault password. The first wallet sets it
+   * and must pass the password policy; a later wallet must reuse it, so
+   * the policy check is skipped since a password that opens the vault is
+   * the vault password even if it predates the current policy.
    */
   private async checkNewWalletPassword(keys: VaultKeys, password: string): Promise<EncryptOptions> {
     const wallets = await loadWallets(this.storage);
@@ -235,12 +186,7 @@ export class WalletLifecycleHandler {
     return this.encryptOptionsFor(opened);
   }
 
-  /**
-   * The first stored envelope `keys` decrypts, or null if the password
-   * opens none. Throws `VaultKdfError` instead of returning null when an
-   * envelope couldn't be checked at all, so that never reads as a wrong
-   * password.
-   */
+  /** Throws `VaultKdfError` instead of returning null when an envelope couldn't be checked, so that never reads as a wrong password. */
   private async opensVault(wallets: Wallet[], keys: VaultKeys): Promise<VaultEnvelope | null> {
     const activeWalletId = await loadActiveWalletId(this.storage, wallets);
     const encrypted = [
@@ -256,8 +202,6 @@ export class WalletLifecycleHandler {
         return envelope;
       } catch (error) {
         if (!(error instanceof VaultKdfError)) continue;
-        // Wrong password or unreadable for this wallet; a vault from before
-        // the shared password may have others that it opens.
         kdfError ??= error;
       }
     }
@@ -276,11 +220,7 @@ export class WalletLifecycleHandler {
     }
   }
 
-  /**
-   * `opens: false` only when the password definitely opens nothing,
-   * including a vault with no password. A check that couldn't run
-   * rejects instead, so a caller never mistakes it for a wrong password.
-   */
+  /** `opens: false` only when the password definitely opens nothing; a check that couldn't run rejects instead. */
   async probeVaultPassword(req: { password: string }): Promise<{ opens: boolean }> {
     const wallets = await loadWallets(this.storage);
     if (!hasVaultPassword(wallets)) return { opens: false };
@@ -301,9 +241,6 @@ export class WalletLifecycleHandler {
       const now = Date.now();
       const id = crypto.randomUUID();
 
-      // Encrypt before this key material ever reaches storage — the
-      // plaintext JWK bytes are zeroized inside encryptToEnvelope's own
-      // finally block, never persisted anywhere themselves.
       const encryptedKeyfile = await encryptToEnvelope(jwkToBytes(jwk), keys, id, address, encryptOptions);
 
       const wallet: Wallet = {
@@ -346,9 +283,7 @@ export class WalletLifecycleHandler {
       const address = await deriveAddress(shapeCheck.jwk);
       const wallets = await loadWallets(this.storage);
 
-      // Same key, already in the vault: switch to it instead of adding a
-      // second row that would share one address across two wallet ids, which
-      // would fork the activity log and token list the address is keyed by.
+      // A second row for the same address would fork the activity log and token list, which are keyed by address.
       const existing = wallets.find((wallet) => wallet.address === address);
       const keyless = existing ? await keylessAddressError(existing) : null;
       if (keyless) throw keyless;
@@ -382,7 +317,7 @@ export class WalletLifecycleHandler {
         backupConfirmedAt: null,
       };
 
-      // Re-read: an envelope upgrade may have written while Argon2id ran.
+      // Re-read since an envelope upgrade may have written while Argon2id ran.
       const current = await loadWallets(this.storage);
       current.push(wallet);
       await unlockNewWallet(this.storage, this.keySession, current, wallet.id, shapeCheck.jwk, address, async () => {
@@ -418,11 +353,7 @@ export class WalletLifecycleHandler {
     return switchWallet(this.storage, req);
   }
 
-  /**
-   * At most one `downloadKeyfile` per wallet: a newer call, or
-   * `cancelKeyfileDownload`, ends an older one still waiting for the
-   * `downloads` grant, so one grant can't release two saves.
-   */
+  /** At most one `downloadKeyfile` per wallet, so one `downloads` grant can't release two saves. */
   private readonly keyfileDownloads = new Map<string, AbortController>();
 
   async downloadKeyfile(req: { walletId: string; password: string }): Promise<FileDownloadResult> {
@@ -442,8 +373,6 @@ export class WalletLifecycleHandler {
       throw new Error(userErrorMessage("keyfileNoKeyMaterial", { wallet: req.walletId }));
     }
     const envelope = wallet.encryptedKeyfile;
-    // One VaultKeys so the decrypt after a permission grant reuses the
-    // derived key instead of running Argon2id again.
     const keys = new VaultKeys(req.password);
     const decrypt = () => decryptFromEnvelope(envelope, keys, wallet.id, wallet.address);
 
@@ -452,11 +381,9 @@ export class WalletLifecycleHandler {
     this.keyfileDownloads.set(wallet.id, current);
     let plaintext: Uint8Array;
     try {
-      // Decrypting first means a wrong password fails at once, while the
-      // popup may still be open, rather than after the permission prompt.
+      // Decrypting first means a wrong password fails before the permission prompt, while the popup may still be open.
       plaintext = await decrypt();
       if (!(await downloads.isAllowed())) {
-        // Nothing decrypted is held while waiting for the grant.
         zeroize(plaintext);
         if (!(await downloads.ensureAllowed(current.signal))) {
           return { ok: false, reason: "permission" };
@@ -467,8 +394,6 @@ export class WalletLifecycleHandler {
       if (this.keyfileDownloads.get(wallet.id) === current) this.keyfileDownloads.delete(wallet.id);
     }
 
-    // The envelope holds the keyfile's JSON bytes as created or imported,
-    // so they are saved as-is: a standard keyfile any Arweave wallet reads.
     let result: FileDownloadResult;
     try {
       result = await downloads.saveFile({
@@ -479,32 +404,23 @@ export class WalletLifecycleHandler {
     } finally {
       zeroize(plaintext);
     }
-    // Recorded here, not by the UI: a save dialog or permission prompt can
-    // close the popup before it hears back.
+    // Recorded here, not by the UI: a save dialog or permission prompt can close the popup before it hears back.
     if (result.ok) await this.confirmWalletBackup({ walletId: wallet.id });
     return result;
   }
 
-  /** Ends a `downloadKeyfile` still waiting for the `downloads` grant, e.g. after the user denied it. */
   cancelKeyfileDownload(req: { walletId: string }): void {
     this.keyfileDownloads.get(req.walletId)?.abort();
     this.keyfileDownloads.delete(req.walletId);
   }
 
-  /** Immediately clears unlocked-session state and every cached signing key, regardless of any auto-lock timeout. */
   async lockWallet(): Promise<void> {
     return this.keySession.withSessionLock(async () => {
       await lockSession(this.storage, this.keySession);
     });
   }
 
-  /**
-   * The "forgot password" destructive reset: wipes every stored wallet,
-   * each wallet's activity log and watched tokens, the active-wallet
-   * pointer, and the unlocked session. dApp grants and pending approvals
-   * are `ApprovalHandler.revokeAllAccess`'s to clear; the background
-   * calls both.
-   */
+  /** dApp grants and pending approvals are `ApprovalHandler.revokeAllAccess`'s to clear; the background calls both. */
   async resetAllWallets(): Promise<void> {
     return this.keySession.withSessionLock(async () => {
       try {
@@ -529,33 +445,25 @@ export class WalletLifecycleHandler {
     await this.storage.remove(BROWSER_RECENT_SITES_KEY);
     await this.storage.remove(BROWSER_SITE_ICONS_KEY);
     await this.storage.remove(BROWSER_HISTORY_KEY);
-    // The file stays in the account: a reset is for a forgotten password, and it may be remembered.
+    // The backup file stays in the account: a reset is for a forgotten password, and it may be remembered.
     await this.storage.remove(BACKUP_KEY);
     await this.storage.remove(BACKUP_STATE_KEY);
-    // Points state is keyed to the wiped wallets and to this install's device
-    // registration; leaving it behind would hand the memberships, any pending
-    // invite code and the heartbeat registration to the next wallet created.
+    // Clears Points state too: it's keyed to the wiped wallets and would otherwise hand the next wallet
+    // created the old memberships, pending invite code and heartbeat registration.
     await Promise.all(POINTS_STORAGE_KEYS.map((key) => this.storage.remove(key)));
     await saveSession(this.storage, null);
   }
 
   /**
-   * Tries the last-active wallet's password first, then opportunistically
-   * the same password against every other stored wallet — each mismatch
-   * fails silently (never surfaced as a per-wallet prompt). Every wallet that unlocks
-   * successfully has its key imported as non-extractable session keys
-   * (`key-session.ts`) so later signing calls (transfer/approval)
-   * don't need the password again for the rest of this unlocked session.
-   *
-   * Envelopes below the current KDF cost (every PBKDF2 one), and those
-   * only the password as typed opens (sealed before passwords were
-   * NFC-normalized), are then re-encrypted under Argon2id from the NFC
-   * form, since this is the only time the password is known. That runs after the session is saved and is not awaited, so
-   * it never delays or fails the unlock.
+   * One password is tried against every stored wallet; a mismatch for one
+   * wallet fails silently rather than as a per-wallet prompt. Envelopes
+   * below the current KDF cost, and those only the password as typed opens,
+   * are then re-encrypted under Argon2id from the NFC form, not awaited, so
+   * a slow upgrade never delays or fails the unlock.
    */
   async unlockWallet(req: { password: string; onlyIfSessionUnlockedAt?: number | null }): Promise<{ unlockedWalletIds: string[] }> {
     return this.keySession.withSessionLock(async () => {
-      // A caller that kept the password (a backup write) unlocks only in the session it began in, so a lock since holds.
+      // A caller that kept the password (a backup write) unlocks only in the session it began in.
       if (req.onlyIfSessionUnlockedAt !== undefined) {
         const open = await openSessionUnlockedAt(this.storage);
         if (open === null || open !== req.onlyIfSessionUnlockedAt) return { unlockedWalletIds: [] };
@@ -588,16 +496,10 @@ export class WalletLifecycleHandler {
               zeroize(plaintext);
             }
           } catch (error) {
-            // Wrong password for this wallet — silent per-wallet fallback,
-            // never surfaced as a separate prompt. An envelope that couldn't be
-            // checked at all is reported only if nothing else unlocks.
             if (error instanceof VaultKdfError) kdfError ??= error;
             continue;
           }
-          // Outside the wrong-password catch: a key the keyring refuses
-          // leaves that one wallet locked, so one bad record can't keep the
-          // others shut. When nothing else unlocks, the failure reaches the
-          // user as itself.
+          // A key the keyring refuses leaves only that one wallet locked, rather than failing the whole unlock.
           importedWalletIds.push(wallet.id);
           try {
             await this.keySession.cacheKey(wallet.id, jwk, wallet.address);
@@ -612,8 +514,6 @@ export class WalletLifecycleHandler {
 
         if (unlockedWalletIds.length === 0 && keyError) throw keyError;
         if (unlockedWalletIds.length === 0 && kdfError) throw kdfError;
-        // A vault of only hardware and watch wallets has no password, so
-        // there is nothing to check it against.
         if (unlockedWalletIds.length === 0 && hasVaultPassword(wallets)) {
           throw new Error(
             userErrorMessage("passwordFailed"),
@@ -643,25 +543,20 @@ export class WalletLifecycleHandler {
         ]).then(() => {});
         return { unlockedWalletIds };
       } catch (error) {
-        // Keys this attempt imported must not outlive it: no session will list them.
         await Promise.allSettled(importedWalletIds.map((walletId) => this.keySession.removeCachedKey(walletId)));
         throw error;
       }
     });
   }
 
-  /** Settles once the envelope upgrade started by the last unlock has finished or given up. */
   envelopeUpgradeSettled(): Promise<void> {
     return this.pendingUpgrade;
   }
 
   /**
-   * Wraps the stored backup key again under the NFC form of the password
-   * when only the password as typed opens it, as `upgradeEnvelopes` does
-   * for the wallets, so the backup keeps working once the NFC form is
-   * typed. Keeps the wrap's salt and cost, reads the new wrap back with a
-   * key derived afresh, and replaces only the wrap it opened. The backup
-   * is then marked changed, so the account's file gets the new wrap too.
+   * Rewraps the backup key under the NFC form when only the password as
+   * typed opens it, keeping its salt and cost, and reads the new wrap back
+   * with a key derived afresh. The backup is then marked changed.
    */
   private async resealBackupKey(keys: VaultKeys, password: string): Promise<void> {
     const stored = await loadBackupKey(this.storage);
@@ -687,14 +582,11 @@ export class WalletLifecycleHandler {
   }
 
   /**
-   * Re-encrypts each outdated envelope in `opened` and writes them all in
-   * one `local:wallets` set, which chrome.storage applies atomically: a
-   * failure anywhere leaves every old envelope in place. Each new envelope
-   * is decrypted and compared before the write, with a key derived afresh
-   * from the password: `keys` already holds the derived key in memory, so
-   * reading back through it would not catch a derivation that comes out
-   * differently next time and locks the wallet for good. It replaces the stored
-   * one only if that is still the envelope that was opened, so a wallet
+   * Writes every re-encrypted envelope in one `local:wallets` set, which
+   * chrome.storage applies atomically: a failure anywhere leaves every old
+   * envelope in place. Each is verified with a key derived afresh from the
+   * password, not the already-held `keys`, to catch a derivation that would
+   * come out differently next time and lock the wallet for good. A wallet
    * deleted or re-keyed meanwhile is left alone.
    */
   private async upgradeEnvelopes(
@@ -709,8 +601,7 @@ export class WalletLifecycleHandler {
       if (outdated.length === 0) return;
       const current = opened.find((entry) => !isOutdated(entry));
       const encryptOptions = this.encryptOptionsFor(current?.envelope ?? null);
-      // Without a current envelope to share, every upgrade still shares one
-      // fresh salt, so the next unlock derives a single key.
+      // Without a current envelope to share a salt, every upgrade still shares one fresh salt.
       const salt = encryptOptions.salt ?? newVaultSalt();
 
       const verifyKeys = new VaultKeys(password);
@@ -736,8 +627,6 @@ export class WalletLifecycleHandler {
         }
       }
 
-      // The unlock starts this inside its own lock without awaiting it, so
-      // this queues behind that unlock rather than waiting on itself.
       await this.keySession.withSessionLock(async () => {
         const stored = await loadWallets(this.storage);
         let changed = false;
@@ -757,13 +646,10 @@ export class WalletLifecycleHandler {
   }
 
   /**
-   * Reads the wallets and session. Only `recordActivity` refreshes
-   * `lastActivityAt`, and only the extension pages' own messages pass it
-   * (popup and side panel mounts, and the user's answer in an approval
-   * window, which a site opens and so doesn't count by loading): a connected
-   * site's reads and background housekeeping also call this, and counting
-   * those would let a polling page keep the vault unlocked past auto-lock.
-   * Refreshed only for a session `loadSession` didn't just expire.
+   * Only `recordActivity: true` refreshes `lastActivityAt`, and only the
+   * extension pages' own messages pass it: a connected site's reads and
+   * background housekeeping also call this, and counting those would let
+   * a polling page keep the vault unlocked past auto-lock.
    */
   async getState({ recordActivity = false }: { recordActivity?: boolean } = {}): Promise<WalletState> {
     return this.keySession.withSessionLock(async () => {
@@ -784,23 +670,11 @@ export class WalletLifecycleHandler {
     });
   }
 
-  /**
-   * `ProtocolMap.getLockSettings`'s backing read — the same
-   * `loadLockSettings` module function `setLockSettings`/`unlockWallet`
-   * already use internally, exposed as a public method so the dispatcher
-   * (`create-runtime.ts`) has something to wire
-   * `getLockSettings` to.
-   */
   async getLockSettings(): Promise<LockSettings> {
     return loadLockSettings(this.storage);
   }
 
-  /**
-   * Not part of this layer's named scope (`ProtocolMap`'s "settings"
-   * group, not "wallet lifecycle") — included here only because
-   * `lockWallet`'s "Lock now" screen sits directly beside the auto-lock
-   * timeout picker and both write the same `Session` record.
-   */
+  /** Outside this handler's named scope, but kept beside `lockWallet` since both write the same `Session` record. */
   async setLockSettings(req: LockSettings): Promise<void> {
     return this.keySession.withSessionLock(async () => {
       if (!AUTO_LOCK_TIMEOUTS.includes(req.autoLockTimeout)) {
@@ -816,22 +690,10 @@ export class WalletLifecycleHandler {
     });
   }
 
-  /**
-   * `ProtocolMap.getThemePreference`'s backing read — mirrors
-   * `getLockSettings`, exposed as a public method so the dispatcher
-   * (`create-runtime.ts`) has something to wire
-   * `getThemePreference` to.
-   */
   async getThemePreference(): Promise<ThemeSettings> {
     return loadThemeSettings(this.storage);
   }
 
-  /**
-   * `ProtocolMap.setThemePreference`'s backing write. Wallet-owner-only
-   * local UI setting (see `protocol.ts`'s doc comment on
-   * `getThemePreference`) — no session or other stored record depends on
-   * the theme value, unlike `setLockSettings`'s session-timeout sync.
-   */
   async setThemePreference(req: ThemeSettings): Promise<void> {
     await saveThemeSettings(this.storage, req);
   }

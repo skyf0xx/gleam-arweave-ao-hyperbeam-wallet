@@ -5,31 +5,21 @@ import { AccountAvatar } from "./AccountAvatar";
 
 export interface MemorableAddressProps {
   address: string;
-  /** The user's emphasis pick (`addressEmphasisPick`); `null` uses the default middle chunks. */
+  /** `null` uses the default middle chunks. */
   emphasisPick: number | null;
-  /** Drawn inline before the address when given. */
   avatarSvg?: string;
-  /** `confirm` is the last look before signing: a size larger, with heavier emphasis. */
+  /** `confirm` is the last check before signing. It uses a larger size and heavier type. */
   tone?: "default" | "confirm";
-  /** Placed in the grid's next cell, so it sits at the end of the last row. */
+  /** Goes in the grid's next cell, at the end of the last row. */
   trailing?: ReactNode;
-  /** Another address to compare with: chunks that differ from it at the same position are marked. */
+  /** Marks chunks that differ from this address at the same position. */
   diffAgainst?: string;
-  /** `positive` marks the differences on the known side of a lookalike pair, so only the suspect address is red. */
+  /** `positive` marks differences on the known side of a lookalike pair. Only the suspect address turns red. */
   diffTone?: "warning" | "positive";
   className?: string;
 }
 
-/**
- * A full address as a block of 4-character chunks laid out on a grid of
- * two rows (7 · 4) on every screen. Where seven chunks don't fit, the type
- * shrinks rather than the block wrapping, so every address keeps one shape,
- * the emphasised chunks always sit in the same places and the user learns
- * where to look. They are set on a quiet fill in full contrast; the rest
- * are muted. The avatar carries the colour, so the address stays
- * monochrome. A copied selection is the raw address text: the gaps are
- * padding, never characters.
- */
+/** If seven chunks don't fit, the type shrinks instead of wrapping. Every address keeps one shape. A copied selection is the raw address text. The gaps are padding, not characters. */
 export function MemorableAddress({
   address,
   emphasisPick,
@@ -65,10 +55,8 @@ export function MemorableAddress({
         <span
           translate="no"
           className={cn(
-            // The row gap keeps one row's emphasis fill from touching the next row's.
             "grid min-w-0 grid-cols-[repeat(7,max-content)] gap-y-[3px] text-left leading-[1.75]",
-            // Seven chunks with their padding are 32.9ch, or 31.6ch with the phone's tighter padding: 19.8em and 19em of a
-            // monospace face. Where the container is narrower, the type shrinks to fit rather than adding a third row.
+            // Seven chunks with padding take 19.8em in monospace. The phone's tighter padding takes 19em.
             "text-[length:min(1em,calc(100cqw/19.8))] phone:text-[length:min(1em,calc(100cqw/19))]",
           )}
         >
@@ -90,8 +78,7 @@ export function MemorableAddress({
               {chunk.text}
             </span>
           ))}
-          {/* No width and one line's height: a touch-sized button overflows its cell into the row's empty end, rather
-              than widening its column for both rows or making its row taller than the other. */}
+          {/* No width. A touch-sized button overflows into the row's empty end instead of widening the column. */}
           {trailing ? <span className="flex h-[1.75em] w-0 items-center overflow-visible pl-[0.35ch]">{trailing}</span> : null}
         </span>
       </span>

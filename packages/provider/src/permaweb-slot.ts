@@ -10,9 +10,8 @@ export function isWalletLike(value: unknown): value is WalletLike {
 
 /**
  * What PermawebOS's dApp SDK checks before it treats `window.permawebConnect`
- * as a wallet (`walletVersion`, `events.on`/`off` and every one of these
- * as a function). Its connect button then calls only `connect`,
- * `disconnect` and the reads behind `getSnapshot`.
+ * as a wallet: `walletVersion`, `events.on`/`off`, and every one of
+ * these as a function.
  */
 const PERMAWEB_CONNECT_METHODS = [
   "connect",
@@ -38,12 +37,7 @@ const PERMAWEB_CONNECT_METHODS = [
 type PermawebListener = (payload: unknown) => void;
 type Events = { on?: unknown; off?: unknown };
 
-/**
- * The events the SDK's `subscribe` listens for on `permawebConnect.events`,
- * each fed from the window event Gleam already posts. Gleam has no
- * permissions-change event, so `permissions` never fires; the SDK reads
- * permissions again through `getPermissions`.
- */
+/** Gleam has no permissions-change event. `permissions` never fires; the SDK reads permissions again through `getPermissions` instead. */
 const GLEAM_EVENT_SOURCES: Record<string, ReadonlyArray<[string, (detail: unknown) => unknown]>> = {
   connect: [[PROVIDER_EVENT.CONNECT, () => null]],
   disconnect: [[PROVIDER_EVENT.DISCONNECT, () => null]],
@@ -56,40 +50,28 @@ const GLEAM_EVENT_SOURCES: Record<string, ReadonlyArray<[string, (detail: unknow
 export interface PermawebSlotOptions {
   gleam: GleamProvider;
   walletVersion: string;
-  /**
-   * The wallet the site's PermawebOS button reaches, once the site's wallet
-   * is known: Gleam, PermawebOS, or null when the site uses another wallet
-   * and PermawebOS isn't here to answer.
-   */
+  /** Null when the site uses another wallet and PermawebOS isn't here to answer. */
   target: () => Promise<WalletLike | null>;
   /** The same choice without waiting, for events and plain properties. */
   likelyTarget: () => WalletLike | null;
 }
 
 export interface PermawebSlot {
-  /** PermawebOS, once it has defined `window.permawebConnect`. */
   permawebOS: () => WalletLike | null;
-  /**
-   * Takes `window.permawebConnect` back after PermawebOS defined it, keeping
-   * PermawebOS to forward to. True when PermawebOS was behind the slot.
-   */
+  /** True when PermawebOS was behind the slot. */
   reclaim: () => boolean;
-  /** Whether the slot holds Gleam's object and no PermawebOS is behind it. */
   gleamOnly: () => boolean;
-  /** Whether `value` is the object Gleam keeps in the slot. */
   isShim: (value: unknown) => boolean;
 }
 
 /**
  * Holds `window.permawebConnect` in PermawebOS's shape, the way the router
- * holds `window.arweaveWallet`: each call reaches Gleam on a site the user
- * picked Gleam for, and PermawebOS everywhere else. Without that, a site's
- * PermawebOS button keeps reaching PermawebOS after "Use Gleam here".
- *
- * PermawebOS's injected script defines the slot unconditionally, configurable
- * and read-only, then announces `permawebConnectLoaded`, so `reclaim` runs on
- * that event and keeps what PermawebOS defined. Returns null when the slot
- * can't be held.
+ * holds `window.arweaveWallet`. Each call reaches Gleam on a site the
+ * user picked Gleam for, and PermawebOS everywhere else. PermawebOS's
+ * injected script defines the slot unconditionally, configurable and
+ * read-only, then announces that it has loaded. `reclaim` runs on that
+ * announcement and keeps what PermawebOS defined. Returns null when the
+ * slot can't be held.
  */
 export function installPermawebSlot({ gleam, walletVersion, target, likelyTarget }: PermawebSlotOptions): PermawebSlot | null {
   const slotWindow = window as unknown as PermawebWindow;
@@ -105,9 +87,7 @@ export function installPermawebSlot({ gleam, walletVersion, target, likelyTarget
     return (fn as (...rest: unknown[]) => unknown).apply(wallet, args);
   };
 
-  // A listener added before the site's wallet is known hears whichever
-  // wallet the site turns out to use, so it is attached to both and each
-  // copy passes events on only while its wallet is the site's.
+  /** A listener added before the site's wallet is known attaches to both. Each copy passes events on only while its wallet is the site's. */
   const bridges = new Map<PermawebListener, Array<() => void>>();
   const events = {
     on(name: unknown, listener: unknown): void {
@@ -143,15 +123,13 @@ export function installPermawebSlot({ gleam, walletVersion, target, likelyTarget
   const own: WalletLike = { walletVersion, events };
   for (const method of PERMAWEB_CONNECT_METHODS) own[method] = (...args: unknown[]) => call(method, args);
 
-  // A Proxy so the site still reaches what PermawebOS offers beyond the
-  // methods above while it uses PermawebOS. Writes are refused, so a page
-  // script can't swap a method out.
+  /** Refuses writes. A page script can't swap a method out. */
   const shim = new Proxy(own, {
     get(shell, prop) {
       const current = likelyTarget();
       const forwardsToPermaweb = permawebOS !== null && current === permawebOS;
       if (prop === "walletName" && !forwardsToPermaweb) return WALLET_NAME;
-      // Gleam's methods and events wrap PermawebOS's; plain values are its own.
+      // Gleam's methods and events wrap PermawebOS's. Plain values are its own.
       const wrapped = prop in shell && prop !== "walletVersion";
       if (wrapped || !forwardsToPermaweb) return Reflect.get(shell, prop);
       const value = permawebOS![prop];
@@ -167,8 +145,7 @@ export function installPermawebSlot({ gleam, walletVersion, target, likelyTarget
 
   const define = (): boolean => {
     try {
-      // Configurable, so PermawebOS's own `defineProperty` doesn't throw in
-      // its script; `reclaim` takes the slot back after it.
+      // Configurable, so PermawebOS's own `defineProperty` doesn't throw in its script. `reclaim` takes the slot back after it.
       Object.defineProperty(window, "permawebConnect", { value: shim, configurable: true, enumerable: true, writable: false });
       return true;
     } catch {

@@ -2,7 +2,6 @@ import type { Contact } from "../models/contact";
 import type { Wallet } from "../models/wallet";
 import type { StoragePort } from "../ports/storage";
 
-/** A `StoragePort` over a `Map`, for this folder's tests. */
 export function memoryStorage(initial: Record<string, unknown> = {}): StoragePort & { entries(): Record<string, unknown> } {
   const values = new Map<string, unknown>(Object.entries(initial));
   return {

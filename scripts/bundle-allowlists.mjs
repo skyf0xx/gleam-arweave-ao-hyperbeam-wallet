@@ -1,8 +1,5 @@
 // @ts-check
-// What each built entry of the extension may contain; scripts/check-bundles.mjs
-// checks the build against it.
 
-/** Modules the keyring page may load, as repo-relative paths or virtual ids. */
 export const KEYRING_ALLOWED = [
   /^apps\/extension\/(entrypoints|src)\/keyring\//,
   /^packages\/core\/src\/signer\//,
@@ -19,7 +16,6 @@ export const KEYRING_ALLOWED = [
 ];
 
 /**
- * Each page-injected file's size budget and the npm packages it may contain.
  * @type {Record<string, { maxBytes: number, packages: string[] }>}
  */
 export const PAGE_SCRIPTS = {
@@ -30,14 +26,6 @@ export const PAGE_SCRIPTS = {
   },
 };
 
-/**
- * The npm packages each other built entry may contain: the background worker
- * (dispatcher, signing) and every page that renders what a user approves or
- * sees, up front: a chunk it loads through `import()` has its own list in
- * LAZY_PACKAGES. Adding a package is a reviewed change to this file. A package
- * that no longer appears fails the check too, so a list never holds more than
- * the bundle does.
- */
 const POPUP_PACKAGES = [
   "@aklinker1/zero-serialize-error",
   "@dicebear/core",
@@ -91,11 +79,6 @@ const POPUP_PACKAGES = [
   "zod",
 ];
 
-/**
- * What the Keystone panel adds: its QR and UR libraries and the Node
- * polyfills they pull in. The approval page loads it lazily; the connect
- * page loads it up front.
- */
 const KEYSTONE_PANEL_PACKAGES = [
   "@keystonehq/alias-sampling",
   "@keystonehq/bc-ur-registry",
@@ -302,30 +285,17 @@ export const BUNDLE_PACKAGES = {
 };
 
 /**
- * Chunks an entry loads only through a dynamic `import()`, each named by a
- * module it holds, with the npm packages it adds beyond what the entry
- * loads up front. The entry's own list in BUNDLE_PACKAGES covers only that
- * eager part, so a lazy chunk that becomes eager fails the check.
  * @type {Record<string, Record<string, string[]>>}
  */
 export const LAZY_PACKAGES = {
   "approval.html": {
-    // The Keystone panel, loaded the first time a Keystone wallet signs.
     "apps/extension/src/hardware/panels/keystone.ts": KEYSTONE_PANEL_PACKAGES,
   },
 };
 
 /**
- * Built worker scripts, by file pattern (`*` matches the content hash
- * Vite appends). Each `new Worker()` entry lands in the bundle as an
- * asset, not a chunk, so `recordBundleModules` writes no module map for
- * it and the package checks above never see it; naming it here, with a
- * size budget, is what brings it under the gate. A pattern that matches
- * nothing fails the check too, so the list never holds more than the
- * bundle does.
  * @type {Record<string, { maxBytes: number }>}
  */
 export const WORKER_SCRIPTS = {
-  // The seed-phrase key derivation worker: node-forge's prime search.
   "assets/phrase-key.worker-*.js": { maxBytes: 400 * 1024 },
 };

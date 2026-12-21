@@ -4,10 +4,7 @@ import type { Tag } from "../models/tag";
 import { l1TransferTags, prepareL1TokenTransfer, readL1TokenTransfer } from "./l1-transfer";
 import { userErrorMessage } from "../models/user-errors";
 
-/**
- * A collectible is an `arweave-scheduler@1.0` asset with a supply of one,
- * so sending it is `ao/l1-transfer.ts`'s L1 transfer of quantity 1.
- */
+/** A collectible is an L1-scheduled asset with a supply of one. Sending it is an L1 transfer of quantity 1. */
 export const COLLECTIBLE_TRANSFER_QUANTITY = "1";
 
 const WINSTON_PER_AR = 1_000_000_000_000n;
@@ -16,7 +13,6 @@ export function collectibleTransferTags(recipient: string): Tag[] {
   return l1TransferTags(recipient, COLLECTIBLE_TRANSFER_QUANTITY);
 }
 
-/** The unsigned transaction that moves collectible `assetId` from `ownerB64Url` to `recipient`; `fee` as in `prepareL1TokenTransfer`. */
 export async function prepareCollectibleTransfer(
   gatewayUrl: string,
   ownerB64Url: string,
@@ -27,11 +23,6 @@ export async function prepareCollectibleTransfer(
   return prepareL1TokenTransfer(gatewayUrl, ownerB64Url, assetId, recipient, COLLECTIBLE_TRANSFER_QUANTITY, fee);
 }
 
-/**
- * The asset and recipient of a transaction that reads cleanly as
- * `prepareCollectibleTransfer`'s output (`readL1TokenTransfer`), or null.
- * `tags` are plain text.
- */
 export function readCollectibleTransfer(transaction: {
   target: string;
   quantity: string;
@@ -43,14 +34,13 @@ export function readCollectibleTransfer(transaction: {
   return { assetId: transfer.processId, recipient: transfer.recipient };
 }
 
-/** Throws when `arBalance` can't pay `fee`. */
 export function assertCoversNetworkFee(arBalance: Winston, fee: Winston): void {
   if (BigInt(arBalance) < BigInt(fee)) {
     throw new Error(userErrorMessage("networkFeeNeeded", { fee: formatAr(fee) }));
   }
 }
 
-/** Full precision, trailing zeros trimmed: a network fee is often below 0.0001 AR. */
+/** Full precision with trailing zeros trimmed. A network fee is often below 0.0001 AR. */
 function formatAr(winston: Winston): string {
   const amount = BigInt(winston);
   const whole = amount / WINSTON_PER_AR;

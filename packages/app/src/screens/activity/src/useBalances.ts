@@ -7,7 +7,7 @@ import { HOME_READ_STALE_MS } from "../../../query-cache/retry";
 const BALANCES_POLL_MS = 60_000;
 
 export interface WalletBalances {
-  /** What can be spent: the chain's balance less pending sends, as is every `quantity` here. */
+  /** The chain's balance less pending sends, as is every `quantity` here. */
   arBalance: Winston;
   arPending?: PendingAmounts;
   tokenBalances: TokenBalance[];
@@ -32,17 +32,6 @@ function withPending(arBalance: Winston, tokenBalances: TokenBalance[], pending:
   };
 }
 
-/**
- * Shared, cached source of truth for AR + AO token balances, so
- * `SendView`'s `TokenPickerStep` and `MainScreenView` share one fetch
- * instead of each running its own. Wraps the existing
- * `runtime.send` `getBalance`/`getTokenBalances` calls as queryFns.
- *
- * Keyed by `[address, 'balances']` (`walletQueryKeys.balances`) so
- * `SendView` and `MainScreenView` mounted for the same wallet share one
- * in-flight request and one cache entry instead of racing independent
- * fetches.
- */
 export function balancesQuery(runtime: RuntimePort, address: string) {
   return {
     queryKey: walletQueryKeys.balances(address),

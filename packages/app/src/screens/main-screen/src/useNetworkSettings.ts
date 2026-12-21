@@ -1,12 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NetworkSettings, RuntimePort } from "@gleam/core";
 
-/**
- * Backs the main screen's gateway status dot with the real configured
- * gateway (`NetworkPeersView` writes it via `setNetworkSettings`) instead
- * of a hard-coded "arweave.net" label. Not address-scoped, matching
- * `useTokenPrices`.
- */
+// Not address-scoped, matching `useTokenPrices`.
 const NETWORK_SETTINGS_QUERY_KEY = ["networkSettings"] as const;
 
 export function useNetworkSettings(runtime: RuntimePort, enabled = true) {

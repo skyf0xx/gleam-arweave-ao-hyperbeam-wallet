@@ -4,11 +4,7 @@ import type { AddressRevealLabels } from "./components/onboarding/AddressReveal"
 import type { RecipientWarningLabels } from "./components/wallet/RecipientWarning";
 import type { RecipientCardLabels } from "./components/wallet/RecipientCard";
 
-/**
- * Text a shared component shows or announces when its caller passes none. The
- * app mounts one provider with the translated set, so screens never thread
- * these through; `@gleam/ui` cannot import the app's i18n.
- */
+/** `@gleam/ui` can't import the app's i18n. The app mounts one provider with the translated labels instead. */
 export interface UiLabels {
   back: string;
   showPassword: string;
@@ -116,7 +112,7 @@ export const DEFAULT_UI_LABELS: UiLabels = {
 
 interface UiLabelsContextValue {
   labels: UiLabels;
-  /** BCP 47 tag for `Intl`; unset follows the browser. */
+  /** Language tag for `Intl`. Unset follows the browser. */
   locale: string | undefined;
 }
 

@@ -46,27 +46,16 @@ import { createSiteEvents } from "./site-events";
 import { createTokenPreview } from "./token-preview";
 import { createVaultLock, registerAutoLockAlarm } from "./vault-lock";
 
-/**
- * What a shell's transport and lifecycle events reach the wallet through.
- * `dispatch` and `dispatchSite` answer messages; the rest are the shell's
- * events, which it connects to whatever its platform fires.
- */
 export interface Runtime {
-  /**
-   * Runs `type`'s handler if `caller` holds its `BACKGROUND_MESSAGES` tier.
-   * Throws (or rejects) with the error the caller is answered with.
-   */
   dispatch(type: BackgroundMessage, data: unknown, caller: CallerContext | null): unknown;
-  /** Answers a `SITE_MESSAGES` message. Never rejects: every refusal is a reply. */
+  /** Never rejects: every refusal is a reply. */
   dispatchSite(message: unknown, caller: CallerContext | null): Promise<unknown>;
   /** Once per start, after the shell's message listeners are registered. */
   start(): void;
   /** The browser (or app) itself started, not just this background context. */
   onBrowserStartup(): void;
   onTabClosed(tabId: number): void;
-  /** The OS idle state, as `"active"`, `"idle"` or `"locked"`. */
   onIdleStateChanged(state: string): void;
-  /** The wallet was installed or updated, with the platform's reason, e.g. `"install"` or `"update"`. */
   onInstalled(reason: string): void;
 }
 
@@ -81,22 +70,9 @@ type MessageHandlers = {
     : (data: ProtocolData<K>) => ProtocolResult<K>;
 };
 
-/**
- * Builds every handler over `platform` and returns the dispatcher in front
- * of them. Call it once per background start, synchronously at the top
- * level: it registers the platform's timer and approval listeners as it
- * runs, and it creates the one key session, whose lock every handler that
- * touches unlocked keys shares.
- *
- * Who may call what is `src/dispatch/methods.ts`: every method's tier,
- * whether it can open an approval window, and the schema its params are
- * parsed with. This holds the handlers behind that table. Every message
- * is checked against the `CallerContext` the shell's transport built,
- * never against anything the message body claims.
- */
+/** Call once per background start, synchronously at the top level. It registers the platform's timer and approval listeners as it runs. */
 export function createRuntime(platform: Platform): Runtime {
   const { storage, tabs } = platform;
-  // The one session lock: every handler that touches unlocked keys gets this instance.
   const keySession = createKeySession({ sessionKeys: platform.sessionKeys, storage });
   const { clearKeyCache, enforceAutoLock, getSigner, getStoredWallet, getWalletMethod, reconcileKeyring, withSessionLock } =
     keySession;
@@ -114,12 +90,10 @@ export function createRuntime(platform: Platform): Runtime {
     lock: lockVault,
   });
   if (platform.cloudFile) registerBackupSync(storage, platform.timer, backup);
-  // An unlock brings the backup key back: it writes a change made while locked and pulls other devices' additions.
   const syncBackup = () => {
     backup.sync({ pull: true }).catch((error: unknown) => console.error("Vault backup failed.", error));
   };
   const reads = new ReadsHandler(storage);
-  // `approval` is declared below; hardware sends reach it only at call time.
   const transfer: TransferHandler = new TransferHandler(storage, keySession, {
     requestTransfer: async (req): Promise<{ txId: string }> => {
       const metadata = req.token === null ? {} : await resolveTokenDenominationAndTicker(await walletAddress(req.walletId), req.token);
@@ -137,7 +111,6 @@ export function createRuntime(platform: Platform): Runtime {
     DEFAULT_BUNDLER_URL,
     async () => (await lifecycle.getState()).activeWalletId,
     reads,
-    // `points` is declared below; attestations reach it only at call time.
     {
       attest: (req) => points.attest(req),
       submitAttestation: (attestation, proof) => points.submitAttestation(attestation, proof),
@@ -145,9 +118,6 @@ export function createRuntime(platform: Platform): Runtime {
     },
   );
 
-  // Advances locally-pending activity entries to confirmed on a background
-  // interval, independent of any popup being open — see reads.ts's own
-  // doc comment on registerActivityPromotionAlarm.
   registerActivityPromotionAlarm(reads, platform.timer);
   registerPeerDiscoveryAlarm(storage, platform.timer, async () => (await reads.getNetworkSettings()).gatewayUrl);
 
@@ -200,10 +170,7 @@ export function createRuntime(platform: Platform): Runtime {
     reads,
     siteWallet,
     // Two functions only: see `ProviderDeps`.
-    grants: {
-      findActiveGrant: (origin) => approval.findActiveGrant(origin),
-      revokeGrant: (req) => approval.revokeGrant(req),
-    },
+    grants: { findActiveGrant: (origin) => approval.findActiveGrant(origin), revokeGrant: (req) => approval.revokeGrant(req) },
     favIconFor,
     readableActiveAddress,
     emitProviderEventToOrigin,
@@ -215,9 +182,6 @@ export function createRuntime(platform: Platform): Runtime {
 
   const dispatchProviderCall = createProviderDispatch({ lifecycle, approval, handlers: providerHandlers });
 
-  // A new wallet becomes the active one. Connected dApps follow the active
-  // wallet, so they hear about it; with no earlier wallet there is nothing
-  // connected to tell.
   async function addWallet(add: () => Promise<WalletSummary>): Promise<WalletSummary> {
     const before = await lifecycle.getState();
     const summary = await add();
@@ -226,8 +190,6 @@ export function createRuntime(platform: Platform): Runtime {
     return summary;
   }
 
-  // A site's pending signing request stays bound to the wallet it was made
-  // for, so it can't outlive that wallet being active.
   async function activeWalletChanged(walletId: string): Promise<void> {
     try {
       await approval.rejectSwitchedApprovals(walletId);
@@ -236,15 +198,11 @@ export function createRuntime(platform: Platform): Runtime {
     }
   }
 
-  /**
-   * A screen opened before auto-lock can outlive it, so methods that change
-   * the vault, its settings or a site's access check the lock themselves.
-   */
+  /** A screen can outlive auto-lock. Methods that change the vault check the lock themselves. */
   async function requireUnlocked(): Promise<void> {
     if (await keySession.isVaultLocked()) throw new Error(userErrorMessage("keyringLocked"));
   }
 
-  /** `handler`, run once `requireUnlocked` passes. */
   function unlocked<A extends unknown[], R>(handler: (...args: A) => R | Promise<R>): (...args: A) => Promise<R> {
     return async (...args) => {
       await requireUnlocked();
@@ -252,9 +210,7 @@ export function createRuntime(platform: Platform): Runtime {
     };
   }
 
-  /** The work behind each `BACKGROUND_MESSAGES` entry, run once its sender has been checked. */
   const MESSAGE_HANDLERS: MessageHandlers = {
-    // wallet lifecycle
     createWallet: (data) => addWallet(() => lifecycle.createWallet(data)),
     importWallet: (data) => addWallet(() => lifecycle.importWallet(data)),
     addHardwareWallet: (data) => addWallet(() => lifecycle.addHardwareWallet(data)),
@@ -265,8 +221,7 @@ export function createRuntime(platform: Platform): Runtime {
       const before = await lifecycle.getState();
       const isLastWallet = before.wallets.every((candidate) => candidate.id === walletId);
 
-      // Grants follow the active wallet, so they only go when no wallet is left
-      // to follow, as on reset.
+      // Grants follow the active wallet. They revoke only when no wallet is left to follow.
       let revoked: string[] = [];
       if (isLastWallet) {
         revoked = await approval.revokeAllAccess("The wallet was removed.");
@@ -319,16 +274,13 @@ export function createRuntime(platform: Platform): Runtime {
     },
     removePasskey: unlocked(() => passkey.removePasskey()),
     resetAllWallets: async () => {
-      // Grants go first, here and when deleteWallet removes the last wallet: a
-      // removal that fails part-way must not leave a dApp connected to nothing.
+      // Grants revoke first. A removal that fails part-way never leaves a dApp connected to nothing.
       const revoked = await approval.revokeAllAccess();
       await passkey.removePasskey();
       await lifecycle.resetAllWallets();
       await announceGleamSitesForgotten(revoked);
     },
 
-    // reads
-    // Extension-tier only, so this is the user looking at a Gleam page.
     getState: (data) => lifecycle.getState({ recordActivity: data?.recordActivity !== false }),
     getBalance: (data) => reads.getBalance(data),
     getArFee: () => transfer.getArFee(),
@@ -349,7 +301,6 @@ export function createRuntime(platform: Platform): Runtime {
     listContacts: () => contacts.listContacts(),
     listBrowserSites: () => browserSites.listBrowserSites(),
 
-    // actions
     estimateTransfer: (data) => transfer.estimateTransfer(requireWalletId(data)),
     assessRecipient: (data) => transfer.assessRecipient(data),
     submitTransfer: (data) => transfer.submitTransfer(requireWalletId(data)),
@@ -358,11 +309,9 @@ export function createRuntime(platform: Platform): Runtime {
     estimateNameTarget: (data) => transfer.estimateNameTarget(requireWalletId(data)),
     setNameTarget: (data) => transfer.setNameTarget(requireWalletId(data)),
 
-    // approvals
     getApproval: (data) => approval.getApproval(data),
     getApprovalData: (data) => approval.getApprovalData(data),
-    // The approval window's load doesn't count as activity, since a site
-    // opens it; the user's answer in it does.
+    // A site can open the approval window, so its load doesn't count as activity. The user's answer in it does.
     resolveApproval: async (data) => {
       await lifecycle.getState({ recordActivity: true });
       return approval.resolveApproval(data);
@@ -374,7 +323,6 @@ export function createRuntime(platform: Platform): Runtime {
     checkScanAttestation: (data) => approval.checkScanAttestation(data),
     deviceActivity: (data) => approval.deviceActivity(data),
 
-    // settings
     getNetworkSettings: () => reads.getNetworkSettings(),
     setNetworkSettings: unlocked((data) => saveNetworkSettings(storage, data)),
     getLockSettings: () => lifecycle.getLockSettings(),
@@ -390,7 +338,6 @@ export function createRuntime(platform: Platform): Runtime {
     getThemePreference: () => lifecycle.getThemePreference(),
     setThemePreference: (data) => lifecycle.setThemePreference(data),
     getDisplaySettings: () => lifecycle.getDisplaySettings(),
-    // The ticker is priced in the display currency.
     setDisplaySettings: (data) => lifecycle.setDisplaySettings(data).then(() => void priceTicker?.refresh()),
     getPriceTicker: async () => (await priceTicker?.get()) ?? "none",
     setPriceTicker: async (data) => void (await priceTicker?.set(data)),
@@ -424,7 +371,6 @@ export function createRuntime(platform: Platform): Runtime {
     recordRecentSite: (data) => browserSites.recordRecentSite(data),
     clearRecentSites: () => browserSites.clearRecentSites(),
 
-    // Gleam Points
     joinPoints: (data) => points.join(data),
     leavePoints: (data) => points.leave(data),
     getPointsMemberships: () => points.getMemberships(),
@@ -450,7 +396,6 @@ export function createRuntime(platform: Platform): Runtime {
     getTermsAccepted: () => terms.isAccepted(),
     acceptTerms: () => terms.accept(),
 
-    // content script
     getSiteWalletMode: (_data, { origin }) => siteWallet.mode(origin),
     reportOtherWallet: (data, { origin, tabId }) => {
       if (typeof tabId !== "number") {
@@ -458,19 +403,12 @@ export function createRuntime(platform: Platform): Runtime {
       }
       return siteWallet.report(tabId, origin, data);
     },
-    // The only path a web page has into the wallet. Not `async`: the
-    // grant-independent refusals throw before anything is awaited.
+    // Not `async`: the grant-independent refusals throw before anything is awaited.
     providerCall: ({ method, params }, { origin }) =>
       dispatchProviderCall(origin, method, params).then(encodeProviderResult),
   };
 
-  /**
-   * Runs `type`'s handler if `caller` holds its `BACKGROUND_MESSAGES` tier,
-   * checked before its params are parsed or its handler runs. A content
-   * script shares the extension's messaging channel, so without this a
-   * compromised page's content script could export keys or approve its own
-   * requests. A null `caller` matches no tier.
-   */
+  /** Checked before params are parsed or the handler runs. A compromised content script shares the extension's messaging channel. */
   function dispatch(type: BackgroundMessage, data: unknown, caller: CallerContext | null): unknown {
     const spec: ExtensionMethodSpec | ContentScriptMethodSpec = BACKGROUND_MESSAGES[type];
     const handle = MESSAGE_HANDLERS[type] as (data: unknown, caller?: ContentScriptCaller) => unknown;
@@ -495,11 +433,9 @@ export function createRuntime(platform: Platform): Runtime {
     dispatch,
     dispatchSite,
     start() {
-      // Takes the session lock before any event this start delivers.
       reconcileKeyring().catch((error: unknown) => console.error("Couldn't reconcile the keyring.", error));
 
-      // Installs that had a vault before the gate existed (and every start
-      // after) are marked unlocked, so a reset never locks them out.
+      // Treats an install that had a vault before this gate existed as already unlocked. A reset never locks it out.
       void lifecycle
         .getState()
         .then((state) => (state.wallets.length > 0 ? points.markUnlockedForVault() : undefined))
@@ -517,8 +453,6 @@ export function createRuntime(platform: Platform): Runtime {
       lockOnScreenLock(state).catch((error: unknown) => console.error("Couldn't lock on screen lock.", error));
     },
     onInstalled() {
-      // Only an install finds `local:networkSettings` empty; after that a
-      // written NetworkSettings (default or user-edited) short-circuits it.
       void initializeNetworkSettingsIfMissing(storage, reads);
     },
   };

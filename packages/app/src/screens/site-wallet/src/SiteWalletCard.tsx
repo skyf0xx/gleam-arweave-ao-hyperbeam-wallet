@@ -13,13 +13,6 @@ export interface SiteWalletCardProps {
   onUseGleam: (site: { origin: string; favIconUrl: string | null; requestedPermissions: PermissionType[] }) => void;
 }
 
-/**
- * The main screen's line about the site in the active tab, shown only when
- * another wallet extension is on the page. It sits below the account
- * header in weight: one row, the site and a single action. The beam edge
- * marks the offer to bring Gleam in. A connected site is just a green dot
- * and its name.
- */
 export function SiteWalletCard({ runtime, onUseGleam }: SiteWalletCardProps) {
   const t = useT();
   const site = useActiveSite(runtime);
@@ -86,7 +79,6 @@ const SITE_ICON_SIZES = {
   lg: { box: "h-12 w-12 rounded-lg border border-line", image: "h-7 w-7", letter: "text-lg" },
 } as const;
 
-/** The site's favicon, or the first letter of its hostname when it has none or it fails to load. */
 export function SiteIcon({
   origin,
   favIconUrl,

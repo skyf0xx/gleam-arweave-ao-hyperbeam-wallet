@@ -2,7 +2,7 @@ import type { TimerPort } from "@gleam/core";
 
 interface Schedule {
   periodMs: number;
-  /** When the schedule was first created; a repeated `every` must not move it. */
+  /** When the schedule was first created. A repeated `every` call does not move it. */
   scheduledTime: number;
   lastRun: number;
   runs: Array<() => void>;
@@ -11,10 +11,8 @@ interface Schedule {
 type StartInterval = (tick: () => void, periodMs: number, name: string) => void;
 
 /**
- * `TimerPort` over `setInterval` in the runtime worker. The OS suspends the
- * app's JavaScript in the background, so intervals stop with it; `catchUp`
- * runs, once, every schedule whose period went by meanwhile. Auto-lock
- * measures from the last activity, so time spent in the background counts.
+ * The OS suspends JavaScript in the background. Intervals stop then.
+ * `catchUp` runs each overdue schedule once on return. Auto-lock counts background time.
  */
 export class WorkerTimer implements TimerPort {
   private readonly schedules = new Map<string, Schedule>();
@@ -33,7 +31,6 @@ export class WorkerTimer implements TimerPort {
     this.startInterval(() => this.tick(name), periodMs, name);
   }
 
-  /** Runs each schedule that is overdue, as after the app comes back from the background. */
   catchUp(): void {
     const now = Date.now();
     for (const [name, schedule] of this.schedules) {

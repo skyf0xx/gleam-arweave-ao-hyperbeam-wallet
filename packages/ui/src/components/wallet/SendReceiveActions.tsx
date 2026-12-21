@@ -1,25 +1,14 @@
 import { useUiLabels } from "../../labels";
 import { Button } from "../../primitives/button";
 
-/**
- * The primary Send/Receive action pair. Composes the shared `Button`
- * primitive (primary/secondary) rather than hand-rolling button markup.
- */
 export interface SendReceiveActionsProps {
   onSend: () => void;
   onReceive: () => void;
-  /** Disables Send, e.g. for a wallet that can't sign. */
   sendDisabled?: boolean;
-  /** Puts each icon beside its label in a shorter button, to match the compact header. */
   compact?: boolean;
 }
 
-/**
- * Dark and silica make Send and Receive equal raised tiles (frost in silica), keeping the bright
- * primary fill for the actions that commit (Confirm, Approve, Unlock). A
- * disabled tile keeps half the fill and fades its icon, so it doesn't read as
- * pressable beside the enabled one.
- */
+/** In dark and silica, Send and Receive are equal raised tiles. The bright primary fill stays for actions that commit, such as Confirm, Approve and Unlock. */
 const LAYERED_TILE = "gleam-tile gleam-frost layered:rounded-xl layered:border-transparent layered:bg-mist layered:text-foreground layered:hover:bg-line layered:hover:opacity-100 layered:disabled:bg-mist/50 layered:disabled:text-faint layered:[&>svg]:text-muted layered:disabled:[&>svg]:text-faint";
 const STACKED_CLASS = "h-14 flex-col gap-1 py-2 text-label phone:h-16 phone:gap-1.5 phone:[@media(max-height:700px)]:h-14";
 const COMPACT_CLASS = "h-12 gap-2 text-label phone:h-14";

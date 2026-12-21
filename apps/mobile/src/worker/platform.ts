@@ -9,12 +9,11 @@ import { connectSqliteStore, MobileStoragePort } from "../adapters/storage";
 import type { WorkerTimer } from "../adapters/timer";
 import { version } from "../../package.json";
 
-/** The platform `app-platform.ts` names the worker after; anything else is the browser preview. */
+/** `app-platform.ts` names the worker after the platform. Any other name means the browser preview. */
 export function shellFromWorkerName(name: string): Platform["shell"] {
   return name === "android" || name === "ios" ? name : "web";
 }
 
-/** The worker's `Platform`, with `scope` the worker's global scope. */
 export function createWorkerPlatform(
   scope: Parameters<typeof connectSqliteStore>[0] & Parameters<typeof createWorkerDownloads>[0] & Parameters<typeof createWorkerTabs>[0] & Parameters<typeof createWorkerApprovalPresenter>[0],
   timer: WorkerTimer,
@@ -26,12 +25,10 @@ export function createWorkerPlatform(
     approvalPresenter: createWorkerApprovalPresenter(scope),
     timer,
     deviceKey: deviceKeyPort,
-    // The app has no toolbar icon to badge.
     badge: { setDot: async () => {} },
     lockIndicator: { setLocked: async () => {} },
     downloads: createWorkerDownloads(scope),
     tabs: createWorkerTabs(scope),
-    // The browser preview has no native cloud account to back up to.
     ...(shell === "web" ? {} : { cloudFile: createWorkerCloudFile(scope, shell === "ios" ? "icloud" : "google") }),
     version: () => version,
     shell,

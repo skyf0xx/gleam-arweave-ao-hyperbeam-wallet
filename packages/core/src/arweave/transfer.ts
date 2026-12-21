@@ -12,34 +12,30 @@ import { isArweaveId } from "../models/arweave-id";
 import { isSuccessStatus } from "../models/http";
 
 /**
- * Builds an AR transfer from the owner's public key (`prepareTransfer`)
- * and posts it once signed (`finishTransfer`). Keyfile and hardware
- * wallets sign between the two, after the caller has checked the built
- * transaction against what was approved, so nothing here holds a key.
+ * Builds an AR transfer from the owner's public key, then posts it
+ * once signed. Keyfile and hardware wallets sign in between, after the
+ * caller has checked the built transaction against what was approved.
+ * Nothing here holds a key.
  *
- * No `fetchImpl` injection point here (unlike `balance.ts`/`graphql.ts`):
- * `arweave-js`'s internal `Api` class always calls the ambient `fetch`
- * directly with no override hook, so tests mock `globalThis.fetch`
- * instead.
+ * There's no way to inject a custom fetch here, unlike elsewhere in
+ * this package. arweave-js always calls the global fetch directly, so
+ * tests mock `globalThis.fetch` instead.
  */
 export interface FeeQuote {
   fee: Winston;
 }
 
 /**
- * Reads a fee quote via the gateway's `price` endpoint. Pure network read,
- * no signing.
+ * The recipient is optional, but leaving it out underquotes the fee.
+ * The gateway adds a new-wallet fee once it knows the target and finds
+ * it isn't in the wallet list yet, so a quote without a recipient can
+ * come in lower than the real fee.
  *
- * `recipient` is optional, but omitting it underquotes: the gateway adds
- * a new-wallet fee once a target is known and isn't yet in the wallet
- * list, so a recipient-less quote can be lower than the real one.
- *
- * `byteSize` defaults to 0 (a plain AR value transfer with no data). A
- * caller quoting a data transaction (e.g. a dApp's `sign`/`dispatch`
- * request with no `reward` of its own) must pass the actual payload size —
- * arweave-js prices a transaction by its real `data.byteLength` when it
- * signs, so a 0-byte quote for a non-empty payload underquotes the fee
- * that will actually be charged.
+ * `byteSize` defaults to 0, for a plain AR transfer with no data. A
+ * caller quoting a data transaction, such as a dApp's sign request
+ * with no fee of its own, must pass the real payload size.
+ * arweave-js prices a transaction by its actual data size when it
+ * signs, so a 0-byte quote for a non-empty payload underquotes the real fee.
  */
 export async function estimateFee(gatewayUrl: string, recipient?: string, byteSize = 0): Promise<FeeQuote> {
   const client = clientForGateway(gatewayUrl);
@@ -52,11 +48,11 @@ export interface SubmittedTransfer {
 }
 
 /**
- * Builds the unsigned, data-less transaction to `recipient` that
- * `ownerB64Url` will sign: an AR value transfer, or with `tags` a message
- * to a process that reads L1 (a collectible send). `reward` is the fee the
- * user approved, never a fresh quote: the gateway only supplies the anchor,
- * so it can't raise the fee after they saw it.
+ * Builds the unsigned, data-less transaction to a recipient that the
+ * owner will sign: a plain AR transfer, or with tags, a message to a
+ * process that reads L1, such as a collectible send. The reward is the
+ * fee the user already approved, never a fresh quote. The gateway only
+ * supplies the anchor here, so it can't raise the fee after the user has seen it.
  */
 export async function prepareTransfer(
   gatewayUrl: string,
@@ -66,22 +62,21 @@ export async function prepareTransfer(
   reward: Winston,
   tags: Tag[] = [],
 ): Promise<ArweaveTransactionJson> {
-  // arweave-js decodes `target` with strict base64 and would otherwise
-  // throw a bare "Invalid character" DOMException.
+  // arweave-js decodes the target with strict base64 and would
+  // otherwise throw a bare, unhelpful error.
   if (!isArweaveId(recipient)) {
     throw new Error(userErrorMessage("transferRecipientInvalid", { recipient }));
   }
-  // The quantity is what gets signed, and the network only accepts a whole
-  // number of Winston. A decimal, exponent or sign would build a transaction
-  // that can never be mined; the UI checks its field, and this is the last
-  // point every caller, the hardware path included, passes through.
+  // The quantity gets signed as-is, and the network only accepts a
+  // whole number of winston. A decimal, exponent or sign would build a
+  // transaction that can never be mined. The UI already checks this,
+  // but every caller, hardware wallets included, passes through here too.
   if (!/^\d+$/.test(amount)) {
     throw new Error(`A transfer amount must be a whole number of Winston, got "${amount}".`);
   }
   return buildUnsignedTransaction(gatewayUrl, ownerB64Url, { target: recipient, quantity: amount, reward }, tags);
 }
 
-/** Applies `expectedOwner`'s signature to a `prepareTransfer` result and posts it. */
 export async function finishTransfer(
   gatewayUrl: string,
   unsigned: ArweaveTransactionJson,

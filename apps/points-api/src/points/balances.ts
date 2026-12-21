@@ -25,11 +25,7 @@ export function createBalanceReader(config: {
   };
 }
 
-/**
- * HyperBEAM answers 404 for an address the AO token has never credited,
- * which core's `getTokenBalance` reports as an error. For a snapshot that
- * is a balance of 0.
- */
+// HyperBEAM answers 404 for an address the AO token never credited. That counts as a balance of 0.
 async function readAoBalance(address: string, hyperbeamUrl: string, fetchImpl: typeof fetch): Promise<string> {
   const url = `${hyperbeamUrl.replace(/\/$/, "")}/${AO_TOKEN.processId}~process@1.0/compute/balances/${address}`;
   const response = await fetchImpl(url, { signal: AbortSignal.timeout(AO_BALANCE_TIMEOUT_MS) });

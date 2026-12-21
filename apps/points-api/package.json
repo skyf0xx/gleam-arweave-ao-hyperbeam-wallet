@@ -16,14 +16,14 @@
     "@gleam/core": "workspace:*",
     "@hono/node-server": "^2.1.11",
     "@hono/zod-validator": "^0.9.1",
-    "hono": "^4.13.23",
+    "hono": "^5.0.2",
     "pg": "^8.23.1",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.1",
-    "@types/node": "^26.6.11",
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1"
   }
 }

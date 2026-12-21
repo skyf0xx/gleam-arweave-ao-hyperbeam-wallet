@@ -20,10 +20,8 @@ const sw = (code: number) => Uint8Array.from([code >> 8, code & 0xff]);
 const ascii = (text: string) => Array.from(text, (c) => c.charCodeAt(0));
 
 interface Script {
-  /** Replies to successive GET_VERSION calls; the last repeats. */
   versions: Uint8Array[];
   appName?: string;
-  /** Replaces the reply to GET_ADDRESS with verify set. */
   verifyReply?: Promise<Uint8Array> | Uint8Array;
 }
 

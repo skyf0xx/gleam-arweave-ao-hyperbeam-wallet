@@ -2,12 +2,7 @@ import type { SiteAttestErrorCode, SiteAttestResponse } from "@gleam/messaging/s
 
 const NEW_SCAN = "ask your agent to run `pnpm scan start` and finish a new scan";
 
-/**
- * What Gleam's window and `attest.html` say for each failure: what went
- * wrong and what to do next, in one sentence. The points API's own
- * messages are written for the agent running the CLI, so they aren't
- * shown to the person signing.
- */
+/** The points API's own messages are written for the agent running the CLI. They aren't shown to the person signing. */
 function sentence(code: SiteAttestErrorCode, release: string, detail?: string): string {
   switch (code) {
     case "refused":

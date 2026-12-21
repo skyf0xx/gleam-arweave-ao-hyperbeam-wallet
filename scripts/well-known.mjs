@@ -1,7 +1,5 @@
 // @ts-check
-// Checks that the invite-link host serves the files iOS and Android fetch
-// to verify the app may open its links. Run from release-all only: the
-// release workflow blocks egress to this host.
+// Run from release-all only. The release workflow blocks network access to this host.
 
 import { readFile } from "node:fs/promises";
 import { URL } from "node:url";
@@ -9,16 +7,10 @@ import { isDeepStrictEqual } from "node:util";
 
 const FILES = ["apple-app-site-association", "assetlinks.json"];
 
-// The repo copies, resolved from this file so the check does not depend on
-// the working directory. A stale or wrong deployment must fail even when
-// it serves valid JSON with the right content type.
 /** @param {string} file */
 const repoFile = (file) => new URL(`../apps/site-open/.well-known/${file}`, import.meta.url);
 
 /**
- * Returns a list of problems; empty means both files are served correctly.
- * Redirects count as problems because the platforms refuse to follow them.
- * The timeout keeps a dropped connection from hanging release-all.
  * @param {{ fetchImpl?: typeof fetch, host?: string, readRepoFile?: (file: string) => Promise<string> }} [opts]
  * @returns {Promise<string[]>}
  */

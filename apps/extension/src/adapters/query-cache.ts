@@ -1,13 +1,9 @@
 import { browser } from "wxt/browser";
 import type { QueryCachePort } from "@gleam/app/src/app-platform/types.ts";
 
-/** Keeps these entries apart from the background's own `local:` keys, which WXT stores unprefixed. */
+// Kept apart from the background's `local:` keys. WXT stores those keys without a prefix.
 const KEY_PREFIX = "queryCache:";
 
-/**
- * The app's query cache in `chrome.storage.local`, shared by the popup and
- * the side panel and kept across browser restarts.
- */
 export function createExtensionQueryCache(): QueryCachePort {
   const storedKeys = async () =>
     Object.keys(await browser.storage.local.get(null)).filter((key) => key.startsWith(KEY_PREFIX));

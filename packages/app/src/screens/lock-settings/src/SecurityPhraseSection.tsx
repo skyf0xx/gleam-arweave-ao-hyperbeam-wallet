@@ -15,7 +15,6 @@ type SectionState =
   | { kind: "showing"; phrase: SecurityPhrase | null }
   | { kind: "editing"; phrase: SecurityPhrase | null; draft: SecurityPhrase; saving: boolean; error?: string };
 
-/** Lock & unlock's anti-phishing phrase: shown, set up, or changed in place. */
 export function SecurityPhraseSection({ runtime }: { runtime: RuntimePort }) {
   const t = useT();
   const { refresh: refreshAddressIdentity } = useAddressIdentity();
@@ -81,7 +80,6 @@ export function SecurityPhraseSection({ runtime }: { runtime: RuntimePort }) {
           />
         </form>
       ) : state.phrase && icon ? (
-        // Stacked so a long phrase never squeezes the explanation beside it.
         <div className="flex flex-col gap-2.5 py-3.5 phone:py-2.5">
           <div className="flex flex-col gap-0.5">
             <span className="text-label font-semibold text-foreground">{t("lockSettings.phraseTitle")}</span>

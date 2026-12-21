@@ -21,10 +21,8 @@ export const pointsQueryKeys = {
   seatsSeen: () => ["points", "seatsSeen"] as const,
 };
 
-/** Scores change once a day, so a popup session reads them once. */
 const SCORES_STALE_MS = 5 * 60_000;
 
-/** The member invite code joining will apply, or null. */
 export function usePendingInvite(runtime: RuntimePort) {
   return useQuery({
     queryKey: pointsQueryKeys.pendingInvite(),
@@ -34,7 +32,6 @@ export function usePendingInvite(runtime: RuntimePort) {
   });
 }
 
-/** Ids of wallets whose founding reveal has been shown. */
 export function usePointsRevealSeen(runtime: RuntimePort, enabled: boolean) {
   return useQuery({
     queryKey: pointsQueryKeys.revealSeen(),
@@ -63,7 +60,6 @@ export function useMarkShareSeen(runtime: RuntimePort) {
   });
 }
 
-/** The seat count each member wallet has been shown; the notice card reads this too. */
 export function usePointsSeatsSeen(runtime: RuntimePort, enabled: boolean) {
   return useQuery({
     queryKey: pointsQueryKeys.seatsSeen(),
@@ -128,25 +124,17 @@ export type PointsStanding =
       status: "joined";
       membership: PointsMembership;
       score: PointsWalletScore | null;
-      /**
-       * The server answered for this install but doesn't list the wallet:
-       * it left Points on another install, which deletes its data
-       * everywhere, while this install is still registered for other wallets.
-       */
+      // The server answered for this install but doesn't list the wallet: it
+      // left Points on another install, which deletes its data everywhere,
+      // while this install is still registered for other wallets.
       linkedElsewhere: boolean;
-      /** Settled total projected forward to now; ticks while mounted. */
       estimateAtomic: string;
       dailyRateAtomic: string;
-      /** This wallet's balances loaded with no AR or AO, so no snapshot will credit it. */
       holdsNothing: boolean;
     };
 
-/**
- * One wallet's points for display. Between daily snapshots the total is
- * projected from the wallet's current balances (POINTS.md § Extension),
- * so it moves while the popup is open. Before the first snapshot that
- * includes the wallet, the projection starts from when it joined.
- */
+// Between daily snapshots the total is projected from the wallet's current
+// balances (POINTS.md § Extension), so it moves while the popup is open.
 export function usePointsStanding(runtime: RuntimePort, wallet: WalletSummary): PointsStanding {
   const memberships = usePointsMemberships(runtime);
   const membership = memberships.data?.[wallet.id] ?? null;
@@ -165,7 +153,6 @@ export function usePointsStanding(runtime: RuntimePort, wallet: WalletSummary): 
   if (!membership) return { status: "not-joined" };
 
   const score = scores.data?.wallets.find((candidate) => candidate.address === wallet.address) ?? null;
-  // The curve runs on the install's combined balance, so every joined wallet's balance counts.
   const raws = joinedAddresses.map((address, i) => ({ address, raw: rawOf(balances[i]?.data) }));
   const ownRaw = raws[0]!.raw;
   const deviceRaw = raws.reduce((sum, { raw }) => sum + raw, 0n);

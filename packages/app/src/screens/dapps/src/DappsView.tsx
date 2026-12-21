@@ -6,11 +6,6 @@ export interface DappsViewProps {
   onBack: () => void;
 }
 
-/**
- * The browser screen's built-in dApps, for a host with no page view of its
- * own: each opens in a new browser tab, where the provider reaches it. Both
- * screens read the one list, so a dApp added there shows here too.
- */
 export function DappsView({ onBack }: DappsViewProps) {
   const t = useT();
   const sites = BUILT_IN_SITES.flatMap((url) => knownSite(url) ?? []);

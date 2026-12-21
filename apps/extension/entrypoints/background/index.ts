@@ -19,12 +19,7 @@ import { handleInstalledSitePages } from "@/src/site-pages";
 import { createRuntime } from "@gleam/runtime/src/create-runtime.ts";
 import type { Platform } from "@gleam/runtime/src/platform.ts";
 
-/**
- * The background service worker: the extension's `Platform` and the
- * Chrome events and messages that reach `createRuntime`'s dispatcher.
- * Every message's caller is built from Chrome's `sender`, never from
- * anything the message body claims.
- */
+// Caller contexts come from Chrome's `sender`, never from the message body.
 const extensionBaseUrl = browser.runtime.getURL("");
 
 void restrictSessionStorageToTrustedContexts();
@@ -47,15 +42,10 @@ const platform: Platform = {
   shell: "extension",
   dev: import.meta.env.DEV,
 };
-// Synchronous at the top level: it adds the alarm and window listeners that
-// MV3 only delivers a waking event to when added in the worker's first turn.
+// Add listeners synchronously at top level. MV3 wakes the worker only for listeners added in its first turn.
 const runtime = createRuntime(platform);
 
-// No runtime.onSuspend handler clears the key cache. onSuspend fires when
-// the worker idles out (~30s), not only on browser shutdown, so clearing
-// there locked every wallet behind the user's back. The keys live in the
-// keyring offscreen document and the session entries in
-// chrome.storage.session, both memory-only and both outliving the worker.
+// Keys are not cleared on suspend. Suspend also fires when the worker goes idle, which would lock wallets mid-session. Keys live in the offscreen keyring and session storage, which outlive the worker.
 
 function registerMessage(type: BackgroundMessage): void {
   messenger.onMessage(
@@ -68,19 +58,10 @@ for (const type of Object.keys(BACKGROUND_MESSAGES) as BackgroundMessage[]) regi
 
 export default defineBackground(() => {
   listenForKeyringConnections();
-  // Runs synchronously after the module's listeners are registered, so it
-  // takes the session lock before any event this wake-up delivers.
+  // Takes the session lock before handling any event from this wake-up.
   runtime.start();
 
-  // Registration above runs at module-evaluation time: `onMessage` must
-  // be called once per JS context, not per `defineBackground` invocation,
-  // since MV3 service workers only evaluate this module once per
-  // wake-up.
-  //
-  // The site's pages (SITE_MESSAGES): welcome.html hands over a Gleam
-  // Points invite code, attest.html a scan attestation to sign. Returning
-  // true keeps the reply channel open until the handler is done, which for
-  // an attestation is when the user has finished in its window.
+  // Site messages return true to keep the reply open. An attestation waits for the user in its window.
   browser.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
     void runtime.dispatchSite(message, externalCallerContext(sender)).then(sendResponse);
     return true;
@@ -94,19 +75,15 @@ export default defineBackground(() => {
 
   browser.idle.onStateChanged.addListener((state) => runtime.onIdleStateChanged(state));
 
-  // `runtime.onInstalled` fires on install and update, not on every
-  // service-worker wake-up.
   browser.runtime.onInstalled.addListener((details) => {
     runtime.onInstalled(details.reason);
-    // Dev builds reload constantly; opening the site from them would
-    // inflate the install and uninstall counts.
+    // Dev builds reload often. Opening the site from them would inflate install and uninstall counts.
     if (import.meta.env.PROD) {
       handleInstalledSitePages(details.reason, {
         version: browser.runtime.getManifest().version,
         openTab: (url) => browser.tabs.create({ url }),
         setUninstallUrl: (url) => browser.runtime.setUninstallURL(url),
       }).catch(() => {
-        // A failed tab or uninstall URL must never break install.
       });
     }
   });

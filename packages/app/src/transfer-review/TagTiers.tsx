@@ -9,12 +9,6 @@ import { FieldLabel } from "./FieldLabel";
 
 const ROW = "grid grid-cols-[110px_minmax(0,1fr)] items-baseline gap-x-3 text-label leading-snug";
 
-/**
- * A signed item's target and tags, sorted by `tierTags`: the Action (or a
- * Type) as the headline, then addresses, app tags and the protocol tags,
- * every tag shown. Tags carrying the same address share one row, so the
- * address is read once; the signing wallet is named.
- */
 export function TagTiers({ tags, target, walletAddress }: { tags: readonly Tag[]; target: string | null; walletAddress: string | null }) {
   const t = useT();
   const tiers = tierTags(tags);
@@ -82,11 +76,8 @@ interface AddressGroup {
   labels: ReactNode[];
 }
 
-/**
- * Groups address tags by exact value, in order of first appearance, with the
- * target first. Exact equality on purpose: an address one character off a
- * group's stays on its own row instead of hiding among look-alikes.
- */
+// Matches addresses exactly on purpose. An address one character off stays
+// on its own row instead of hiding among look-alikes.
 function groupByAddress(targetLabel: string | null, target: string | null, tags: readonly Tag[]): AddressGroup[] {
   const groups = new Map<string, AddressGroup>();
   if (target !== null && targetLabel !== null) groups.set(target, { address: target, labels: [targetLabel] });

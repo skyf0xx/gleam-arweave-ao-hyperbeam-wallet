@@ -7,41 +7,23 @@ import { BACKGROUND_MESSAGES, type BackgroundMessage } from "@gleam/runtime/src/
 import { exposeMethods } from "../adapters/comlink-guard";
 import { createPointsLinks, type PointsLinkOutcome } from "./points-link";
 
-/** What the worker exposes to the wallet WebView over `comlink`. */
 export interface RuntimeHost {
   dispatch(type: string, data: unknown): Promise<unknown>;
-  /**
-   * A message from the top frame of the page in the dApp view, on `origin`
-   * as native attested it. `tabId` names that page's load (see
-   * `createDappBridge`).
-   */
   pageCall(type: string, data: unknown, origin: string, tabId: number | undefined): Promise<unknown>;
-  /** The dApp view's page with this tab id is gone. */
   tabClosed(tabId: number): Promise<void>;
-  /** The app came back from the background. */
   resume(): Promise<void>;
-  /** A link the OS opened the app with, exactly as it arrived (see `createPointsLinks`). */
   openLink(url: string): Promise<PointsLinkOutcome>;
 }
 
-/** The worker's own events, which the UI thread can only signal. */
 export interface WorkerLifecycle {
   onResume(): void;
-  /** A link did nothing the screen shows; `message` says why. */
   onLinkNotice?(message: string): void;
 }
 
-/**
- * A dedicated worker hears only the page that constructed it, and that is
- * the wallet WebView, which loads nothing but the bundled app. dApps run in
- * a separate native WebView with no handle on this worker, so every call
- * that arrives here is the wallet's own UI.
- */
 const WALLET_UI: CallerContext = { tier: "extension" };
 
 function messageType(type: unknown): BackgroundMessage {
-  // `type` crossed a structured clone untyped; `hasOwn` also refuses
-  // inherited names such as `constructor`.
+  // `hasOwn` also refuses inherited names, like `constructor`.
   if (typeof type !== "string" || !Object.hasOwn(BACKGROUND_MESSAGES, type)) {
     throw new Error(`Gleam has no "${String(type)}" message.`);
   }
@@ -61,9 +43,7 @@ export function createRuntimeHost(runtime: HostedRuntime, lifecycle: WorkerLifec
       if (type === "getState") links.stateSeen(result as WalletState);
       return result;
     },
-    // The dApp view's page gets the tier the extension gives a web page's
-    // content script, so the dispatcher holds it to the same methods,
-    // grants and secure-origin check.
+    // The dApp view's page gets the content-script tier. The dispatcher then applies its method, grant and secure-origin checks.
     async pageCall(type, data, origin, tabId) {
       if (!isExactHttpOrigin(origin)) throw new Error("A page call needs the page's http(s) origin.");
       const caller: CallerContext = { tier: "contentScript", origin, tabId: typeof tabId === "number" ? tabId : undefined };
@@ -76,7 +56,6 @@ export function createRuntimeHost(runtime: HostedRuntime, lifecycle: WorkerLifec
   };
 }
 
-/** Serves `runtime` on `endpoint`, the worker's global scope outside tests. */
 export function exposeRuntimeHost(
   runtime: HostedRuntime,
   lifecycle: WorkerLifecycle,

@@ -20,8 +20,8 @@ import { textDecoder } from "./approval-prepared";
 
 export function previewCollectibleId(preview: ApprovalRequest["preview"], index = 0): string | null {
   if ("collectible" in preview && preview.collectible) return preview.collectible.id;
-  // A data-item preview names a collectible per item, not at the top level;
-  // payloads run in the same order as the items, so the index picks it.
+  // A data-item preview names a collectible per item, not at the top level.
+  // Payloads run in the same order as the items, so the index picks it.
   if ("items" in preview) return preview.items?.[index]?.transfer?.collectible?.id ?? null;
   return null;
 }
@@ -33,13 +33,7 @@ export function parsedAttestationOf(input: SigningRequestInput): ParsedAttestati
   return parsed.attestation;
 }
 
-/*
- * The window shows the start of the text and offers the rest on request
- * (`getApprovalData`), decoded from the stored payload. A full copy in the
- * preview would be stored a second time beside the payload and count
- * against `PENDING_BYTES_PER_ORIGIN`. The payload and `payloadHash` cover
- * every byte either way.
- */
+/** A full copy would be stored twice, once beside the payload, and count against `PENDING_BYTES_PER_ORIGIN`. The rest is offered on request instead (`getApprovalData`). */
 const DATA_PREVIEW_CHARS = 4096;
 
 export function decodeText(payload: Uint8Array): string | null {
@@ -107,17 +101,12 @@ export function buildConnectPreview(
   requestedPermissions: PermissionType[],
   appInfo: ConnectAppInfo | null,
 ): ConnectApprovalPreview {
-  // The approval window would fetch the page's logo as given, so it gets the
+  // The approval window would fetch the page's logo as given. It gets the
   // same filter as the icon kept on the grant: no plaintext http fetch.
   return { kind: "connect", requestedPermissions, appInfo: appInfo && { ...appInfo, logo: safeSiteIconUrl(appInfo.logo) } };
 }
 
-/**
- * `signDataItem`/`batchSignDataItem` carry every item in `input.dataItems`
- * (`input.payload`/`input.tags` are only item 1's, kept for every other
- * kind's single-payload preview) — decodes each one so the approval window
- * can list them all rather than showing item 1 while the rest sign unseen.
- */
+/** Decodes every item in `input.dataItems`. The approval window lists them all, instead of showing item 1 while the rest sign unseen. */
 async function buildDataItemPreviews(
   dataItems: NonNullable<SigningRequestInput["dataItems"]>,
   tokenMetadata: SigningRequestInput["itemTokenMetadata"],

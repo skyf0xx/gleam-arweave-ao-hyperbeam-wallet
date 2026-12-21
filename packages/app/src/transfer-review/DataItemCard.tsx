@@ -4,11 +4,6 @@ import { TagTiers } from "./TagTiers";
 import type { OtherItem } from "./model";
 import { Field } from "./FieldLabel";
 
-/**
- * One data item a request signs that moves no value: its tags in tiers,
- * its data and hash. `numbered` heads it with its item number, for a
- * request that signs more than one.
- */
 export function DataItemCard({
   index,
   item,

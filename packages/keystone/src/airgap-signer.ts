@@ -3,12 +3,7 @@ import type { UR, UREncoder } from "@ngraveio/bc-ur";
 import { base64UrlToBytes, bytesToBase64Url, type ScannedAirgapRequest } from "@gleam/core";
 import { keystoneQrEncoder } from "./sign-request";
 
-/*
- * The phone's side of the Keystone QR protocol, for Airgap mode: it reads
- * the `arweave-sign-request` a browser shows and answers with the QRs a
- * Keystone would. The browser's existing Keystone code reads both.
- */
-
+/** The phone's side of the Keystone QR protocol in Airgap mode. Reads the sign request a browser shows and answers with the QRs a Keystone would send. */
 export const AIRGAP_SIGN_REQUEST_UR_TYPE = "arweave-sign-request";
 
 /** The QR is a complete UR but not a sign request this phone can read. */

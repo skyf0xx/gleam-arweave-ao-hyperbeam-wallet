@@ -1,11 +1,10 @@
 import { cn } from "../../primitives/cn";
 import { useUiLabels } from "../../labels";
 
-/** Step progress indicator — plain dots, no numbers or percentage. */
 export interface StepDotsProps {
   total: number;
   current: number;
-  /** Accessible name; defaults to "Step n of m". */
+  /** Defaults to "Step n of m". */
   label?: string;
   className?: string;
 }

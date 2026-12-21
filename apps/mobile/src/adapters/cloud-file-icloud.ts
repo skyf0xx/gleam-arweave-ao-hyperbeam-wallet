@@ -6,7 +6,7 @@ import { pluginErrorCode } from "./plugin-error";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
-/** Empty when `text` isn't base64, which the runtime then reads as an unreadable backup. */
+/** Returns empty bytes when `text` isn't base64. The runtime reads that as an unreadable backup. */
 function fromBase64(text: string): Bytes {
   try {
     return base64ToBytes(text);
@@ -20,11 +20,7 @@ function failure(error: unknown): Error {
   return new Error(userErrorMessage(code === CLOUD_ERROR.notSignedIn ? "backupSignInNeeded" : "backupUnreachable"));
 }
 
-/**
- * `CloudFilePort` over one record in the private CloudKit database. There
- * is no sign-in UI: the phone's iCloud account is the account, and Apple
- * holds the grant, so `revoke` has nothing to end.
- */
+/** No sign-in screen. The iCloud account is the account. Apple holds the grant. `revoke` does nothing. */
 export function createICloudFile(plugin: ICloudFilePlugin = ICloudFile): CloudFilePort {
   async function call<T>(run: () => Promise<T>): Promise<T> {
     try {

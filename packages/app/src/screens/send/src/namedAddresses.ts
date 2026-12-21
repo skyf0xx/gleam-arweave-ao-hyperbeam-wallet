@@ -3,16 +3,9 @@ import type { ActivityPage, Contact, WalletSummary } from "@gleam/core";
 export interface NamedAddress {
   address: string;
   name: string;
-  /** One of your own wallets rather than a contact. */
   own: boolean;
 }
 
-/**
- * Saved contacts and the vault's other wallets, for the recipient field's
- * dropdown, ordered by how recently each was sent to; never-sent-to ones
- * keep their list order at the end. A contact wins over a wallet with the
- * same address.
- */
 export function namedSuggestions(
   contacts: Contact[],
   otherWallets: WalletSummary[],
@@ -30,18 +23,9 @@ export function namedSuggestions(
     const index = recency.indexOf(address);
     return index === -1 ? recency.length : index;
   };
-  // Your own wallets after contacts, as the full picker groups them
   return named.sort((a, b) => Number(a.own) - Number(b.own) || rank(a.address) - rank(b.address));
 }
 
-/**
- * Pure extraction — separated from `RecentRecipientsStep` so it's testable
- * without mounting the component. `mergeActivity` (`core/activity/merge.ts`)
- * already returns entries most-recent-first (its own doc contract), so
- * this only needs to filter/map/dedupe, not re-sort — but sorts
- * defensively by `timestamp` descending anyway rather than assuming the
- * caller's ordering contract silently holds forever.
- */
 export function recentSendRecipients(activity: ActivityPage): string[] {
   const sendEntries = activity.entries
     .filter((entry) => entry.type === "send")

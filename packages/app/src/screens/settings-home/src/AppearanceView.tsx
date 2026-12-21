@@ -14,11 +14,9 @@ export interface AppearanceViewProps {
   onOpenDisplayCurrency: () => void;
   onOpenLanguage: () => void;
   onOpenHomeScreen: () => void;
-  /** Airgap mode is on: currency and the home screen only shape prices and balances, which need the network, so they're off. */
   airgapped?: boolean;
 }
 
-/** How Gleam looks and reads: currency, language, the home screen's layout, the dApps list and, in the extension, the toolbar price. The theme toggle is on the settings screen. */
 export function AppearanceView({
   runtime,
   onBack,
@@ -63,7 +61,6 @@ export function AppearanceView({
         />
         {showPriceTicker ? (
           <SelectRow
-            // The badge shows a bare number, so the row names the currency it is in.
             title={display ? `${t("settingsHome.priceTicker")} (${display.currency})` : t("settingsHome.priceTicker")}
             value={ticker ?? "none"}
             options={[

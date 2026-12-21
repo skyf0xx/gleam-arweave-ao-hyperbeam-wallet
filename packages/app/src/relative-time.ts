@@ -1,6 +1,5 @@
 import type { TFunction } from "./i18n";
 
-/** How long ago something happened, as the activity feed words it ("just now", "5m ago"). */
 export function relativeTime(t: TFunction, timestampMs: number): string {
   if (timestampMs <= 0) return t("mainScreen.timePending");
   const diffMs = Date.now() - timestampMs;

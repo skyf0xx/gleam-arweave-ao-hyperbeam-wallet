@@ -2,22 +2,17 @@ import { CHALLENGE_SIZE, SCAN_AREAS, isScanAreaId, type ScanAreaId } from "@glea
 import type { Queryable } from "../db";
 import type { ReleaseFunction } from "./github";
 
-/** One area of a release, as `GET /scan/areas` lists it. */
 export interface AreaSummary {
   id: ScanAreaId;
   label: string;
   tier: number;
-  /** The area's checking functions at the release's commit. */
   functions: number;
-  /** The area's functions examined in their current text, on this release or an earlier one. */
   examined: number;
-  /** Non-voided attestations of this area. */
   scans: number;
 }
 
 export const functionKey = (fn: { file: string; symbol: string }) => `${fn.file}\n${fn.symbol}`;
 
-/** Every function answered by a non-voided attestation of the release, by `functionKey`. */
 export async function answeredFunctions(db: Queryable, release: string): Promise<Set<string>> {
   const { rows } = await db.query<{ file: string; symbol: string }>(
     `SELECT DISTINCT a->>'file' AS file, a->>'symbol' AS symbol
@@ -28,12 +23,6 @@ export async function answeredFunctions(db: Queryable, release: string): Promise
   return new Set(rows.map(functionKey));
 }
 
-/**
- * How many non-voided scans examined each of the release's functions in its
- * current text, by `functionKey`: answered on this release, or on any release
- * where the function's text was the same. The first covers scans recorded
- * before fingerprints. A function no scan examined is left out.
- */
 export async function functionLooks(db: Queryable, release: string, functions: readonly ReleaseFunction[]): Promise<Map<string, number>> {
   const files = [...new Set(functions.map((fn) => fn.file))];
   const [answered, printed] = await Promise.all([
@@ -64,14 +53,12 @@ export async function functionLooks(db: Queryable, release: string, functions: r
   return looks;
 }
 
-/** The `functionKey`s of the release's functions a non-voided scan has examined in their current text. */
 export async function examinedFunctions(db: Queryable, release: string, functions: readonly ReleaseFunction[]): Promise<Set<string>> {
   return new Set((await functionLooks(db, release, functions)).keys());
 }
 
 const fingerprintKey = (fn: { file: string; symbol: string; fingerprint: string }) => `${functionKey(fn)}\n${fn.fingerprint}`;
 
-/** Each area of the release in tier order, with its functions, coverage and scans. */
 export async function areaSummaries(db: Queryable, release: string, functions: readonly ReleaseFunction[]): Promise<AreaSummary[]> {
   const [answered, counted] = await Promise.all([
     examinedFunctions(db, release, functions),
@@ -94,17 +81,14 @@ export async function areaSummaries(db: Queryable, release: string, functions: r
   });
 }
 
-/** An area with too few functions can't be challenged, so it is never offered. */
 export function canChallenge(area: AreaSummary): boolean {
   return area.functions >= CHALLENGE_SIZE;
 }
 
-/** Smallest examined share first, then lower tier. Cross-multiplied so no float decides the order. */
 export function byLeastCovered(a: AreaSummary, b: AreaSummary): number {
   return a.examined * b.functions - b.examined * a.functions || a.tier - b.tier;
 }
 
-/** The areas this wallet has scanned on the release, voided scans included, as the unique key counts them. */
 export async function walletAreas(db: Queryable, address: string, release: string): Promise<Set<ScanAreaId>> {
   const { rows } = await db.query<{ area: string | null }>("SELECT area FROM attestations WHERE address = $1 AND release = $2", [
     address,
@@ -113,7 +97,6 @@ export async function walletAreas(db: Queryable, address: string, release: strin
   return new Set(rows.map((row) => row.area).filter(isScanAreaId));
 }
 
-/** The areas the wallet can still scan on the release, least covered first. */
 export function areasLeft(summaries: readonly AreaSummary[], scanned: ReadonlySet<ScanAreaId>): AreaSummary[] {
   return summaries.filter((area) => canChallenge(area) && !scanned.has(area.id)).sort(byLeastCovered);
 }

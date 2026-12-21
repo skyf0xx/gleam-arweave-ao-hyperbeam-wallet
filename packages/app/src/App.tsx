@@ -27,34 +27,16 @@ import { resolveActiveWallet, resolveTopView, type MainSubView, type TopView } f
 import { SubViewContent } from "./SubViewContent";
 import { useLockWatch } from "./lock-watch";
 
-/**
- * The one shared shell mounted from the popup and the side panel (the
- * approval window mounts `ApprovalRoot`, which has its own request-driven
- * state machine).
- *
- * A top-level `TopView` union drives which top-level surface mounts —
- *
- *   "loading" | "onboarding" | "unlock" | "main-screen"
- *
- * — determined by calling `getState` on mount (no wallets stored ->
- * onboarding; wallets exist but no unlocked session -> unlock; an
- * unlocked session exists -> main-screen). `send`/`receive`/`activity`
- * are NOT additional entries in this top-level union — they're reached
- * as a nested view-switch one level down, inside the `main-screen`
- * branch only, mirroring `OnboardingView`'s own internal `Step` union: a
- * view module owns its own internal step state, and the top-level switch
- * only ever cares about which of the three account-lifecycle states the
- * wallet is in.
- *
- * Re-derives `getState` again after onboarding/unlock complete (rather
- * than trusting the completing view's local assumption) so this
- * component is always driven by the same wire-contract read every other
- * consumer uses — no separate "I just unlocked, so I know I'm unlocked"
- * shortcut that could drift from what `getState` actually reports.
- *
- * The `RuntimePort` comes from `AppPlatform.runtime`; the `runtime` prop
- * replaces it, which tests use to stub the background.
- */
+// The one shared shell mounted from the popup and the side panel. The
+// approval window mounts `ApprovalRoot` instead, with its own state machine.
+//
+// Send, receive and activity are not top-level views. They are a nested
+// view switch one level down, inside the main screen only, the same way
+// onboarding has its own internal step switch.
+//
+// Re-reads `getState` after onboarding or unlock finishes instead of
+// trusting what the finishing screen assumed. That keeps this component
+// in sync with the same read every other consumer uses.
 export type AppLayout = "popup" | "sidepanel" | "phone";
 
 export interface AppProps {
@@ -62,16 +44,13 @@ export interface AppProps {
   runtime?: RuntimePort;
 }
 
-/**
- * One `QueryClient` per extension document (popup, sidepanel, approval each
- * get their own JS runtime, so this is intentionally not a cross-context
- * singleton) — module-scoped so remounts within the same document (e.g. a
- * test that renders `<App />` more than once) share one cache rather than
- * each constructing their own.
- */
-// Every query and mutation here is a message to the local runtime, which
-// does its own network calls. React Query's default "online" mode would
-// pause them all once the OS reports offline, as Airgap mode asks it to.
+// One `QueryClient` per extension document. Module-scoped so remounts in
+// the same document share a cache instead of each making a new one.
+//
+// Every query and mutation here just sends a message to the local
+// runtime, which does its own network calls. React Query's default
+// "online" mode would pause them all when the OS reports offline, which
+// breaks Airgap mode.
 const queryClient = new QueryClient({
   defaultOptions: { queries: { networkMode: "always" }, mutations: { networkMode: "always" } },
 });
@@ -102,15 +81,15 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
   const [backStack] = useState(createBackStack);
   const [layoutRoot, setLayoutRoot] = useState<HTMLDivElement | null>(null);
 
-  // The home screen scrolls the window, so a screen opened from far down
-  // it (Points sits below the tokens) would start at that offset. Reset
-  // before paint; going back home keeps the old behavior.
+  // Scrolls back to the top when leaving the home screen. Otherwise a
+  // screen opened from far down the home screen (Points is below the
+  // tokens) would start at that scroll position.
   useLayoutEffect(() => {
     if (subView.kind !== "home") window.scrollTo?.(0, 0);
   }, [subView.kind]);
 
-  // A browse link waits here while the wallet is locked or still loading,
-  // and opens once the main screen is up.
+  // A browse link waits here while the wallet is locked or still loading.
+  // It opens once the main screen is up.
   const [browseLink, setBrowseLink] = useState<{ url: string; id: number } | null>(null);
   const browseLinkCount = useRef(0);
   const subscribeBrowseLinks = platform.capabilities.dappBrowser ? platform.browseLinks?.subscribe : undefined;
@@ -131,9 +110,9 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  // Every back arrow on screen and every overlay registers with the stack, so
-  // the system back press undoes what a tap on Back would. Unhandled, the
-  // shell minimises, which is the right thing to do from the home screen.
+  // Every back arrow and overlay registers with this stack. A system back
+  // press then undoes what tapping Back would. If nothing handles it, the
+  // shell minimises instead.
   const subscribeBack = platform.backButton?.subscribe;
   useEffect(() => subscribeBack?.(() => backStack.handle()), [subscribeBack, backStack]);
 
@@ -141,7 +120,6 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
     const state = await runtime.send<void, WalletState>({ type: "getState", payload: undefined });
     const top = resolveTopView(state);
     setView(top);
-    // The browser opens on its start screen after a lock, not on the last page.
     if (top !== "main-screen") setSubView((current) => (current.kind === "browser" ? { kind: "home" } : current));
     setWallet(resolveActiveWallet(state));
     setWallets(state.wallets);
@@ -149,41 +127,28 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
 
   useLockWatch(runtime, view === "main-screen", () => void refresh(runtime));
 
-  /**
-   * Applies the stored theme before the first substantive paint. No
-   * synchronous pre-paint read exists in MV3, so this awaits alongside
-   * `getState` in the same `init()` gate rather than accepting a flash of
-   * the wrong theme.
-   */
+  // MV3 has no way to read the theme before the first paint. This waits
+  // for it in the same init gate as `getState` instead of showing the
+  // wrong theme first.
   const applyTheme = (runtime: RuntimePort) => applyStoredTheme(runtime, setTheme);
 
   useEffect(() => {
     let cancelled = false;
-    // Defends against the same class of issue `cancelled` normally
-    // covers, for callers that mount `App` without ever unmounting it
-    // (e.g. a test that renders and asserts synchronously with no
-    // `cleanup()`/`unmount()` call) — this component's async reads
-    // must never throw an uncaught rejection or schedule a state update
-    // against a DOM that's already gone.
+    // Covers a caller that mounts `App` without ever unmounting it, such
+    // as a test that renders and asserts right away with no cleanup.
     const isEnvironmentLive = () => cancelled === false && typeof document !== "undefined";
 
     async function init() {
       try {
-        // Avatars are seeded from the security phrase, so it loads before
-        // the first paint rather than redrawing them a moment later.
         await Promise.all([
           refresh(runtime),
           applyTheme(runtime),
           loadAddressIdentityKey(runtime).then(setIdentityKey),
-          // Only an explicit `false` asks, so a stubbed runtime that answers nothing skips the gate.
+          // Only an explicit `false` shows the terms gate. A stubbed runtime that answers nothing skips it.
           runtime.send<void, boolean>({ type: "getTermsAccepted", payload: undefined }).then((accepted) => setTermsAccepted(accepted !== false)),
         ]);
       } catch (error) {
         if (!isEnvironmentLive()) return;
-        // A resolution/read failure this early (no extension messaging
-        // context available, or the background service worker
-        // unreachable) is surfaced as a named state rather than an
-        // unhandled rejection: never fail silently or crash uncaught.
         setInitError(errorText(error));
       }
     }
@@ -192,26 +157,21 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
     return () => {
       cancelled = true;
     };
-    // Init once, on mount, regardless of a later `runtimeProp`
-    // identity change — mirrors ApprovalRoot.tsx's same one-time-init shape.
+    // Runs once on mount, even if `runtimeProp` changes identity later.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A stored biometric password outlives the vault it opened once the last
-  // keyfile wallet is removed (and, on iOS, an uninstall), so it is
-  // dropped rather than kept.
+  // A stored biometric password outlives the vault it unlocked once the
+  // last keyfile wallet is removed. This drops it instead of keeping it.
   const vaultWithoutPassword = view !== "loading" && initError === null && !vaultHasPassword(wallets);
   useEffect(() => {
     if (!vaultWithoutPassword || !platform.capabilities.biometrics) return;
     platform.biometrics.remove().catch((error: unknown) => console.error("Couldn't remove the biometric unlock.", error));
   }, [vaultWithoutPassword, platform]);
 
-  // Every stored cache whose wallet is gone is swept once the list loads,
-  // which also catches one a second surface wrote back after a removal,
-  // or one left by a reset in an approval window. This runs after the
-  // persistence for a removed active wallet has unmounted, so its pending
-  // save can't write the cache back here. A wallet removed while this
-  // surface is open also leaves the in-memory client.
+  // Sweeps every stored cache whose wallet is gone, once the wallet list
+  // loads. Runs after the persistence for a removed active wallet has
+  // unmounted, so its own pending save can't write the cache back.
   const knownWalletsRef = useRef<WalletSummary[]>([]);
   useEffect(() => {
     if (view === "loading" || initError !== null) return;
@@ -259,10 +219,6 @@ function AppContent({ layout, runtime: runtimeProp }: AppProps) {
       />
     );
   } else if (!wallet) {
-    // `main-screen` resolved with no active wallet to show — a `getState`
-    // response the current models can't actually produce (wallets.length
-    // > 0 is what got us into this branch), kept as a named fallback
-    // rather than crashing.
     content = <div className="p-4 text-body text-muted">{t("app.noActiveWallet")}</div>;
   } else {
     content = (

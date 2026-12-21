@@ -3,7 +3,6 @@ import { queryNumber, type Queryable } from "../db";
 import type { GithubClient, ReleaseFunction } from "./github";
 import { examinedFunctions } from "./areas";
 
-/** A release's paid places: how many it opened, how many paid scans took, and how many are open. */
 export interface PaidPlaces {
   total: number;
   taken: number;
@@ -15,12 +14,7 @@ async function storedTotal(db: Queryable, release: string): Promise<number | nul
   return rows[0]?.paid_places ?? null;
 }
 
-/**
- * Fixes the release's paid places the first time it is asked: one per
- * challenge's worth of functions no scan has examined in their current
- * text, within the release's floor and the cap. Kept, so the total doesn't fall while
- * scans examine the functions it was counted from.
- */
+// Set on first request and then kept. The total never falls as scans examine the functions it was counted from.
 export async function openRelease(db: Queryable, release: string, functions: readonly ReleaseFunction[]): Promise<number> {
   const stored = await storedTotal(db, release);
   if (stored !== null) return stored;
@@ -32,11 +26,7 @@ export async function openRelease(db: Queryable, release: string, functions: rea
   return (await storedTotal(db, release))!;
 }
 
-/**
- * The release's paid places. One that hasn't opened any opens them now if
- * it is the latest (a GitHub read, once); any other release opened none,
- * since only the latest can be scanned.
- */
+// Only the latest release can be scanned, so only it opens places. Opening takes one GitHub read, then the total is kept.
 export async function paidPlaces(db: Queryable, github: GithubClient, release: string): Promise<PaidPlaces> {
   let total = await storedTotal(db, release);
   if (total === null) {

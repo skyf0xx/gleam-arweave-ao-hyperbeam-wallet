@@ -3,17 +3,13 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 const SETTLE_MS = 240;
 const EASE_OUT = "cubic-bezier(0.2, 0.7, 0.2, 1)";
 
-/**
- * When the open card changes, the cards under it jump to their new places.
- * This plays that jump back as a slide (FLIP, on `transform` only), so the
- * stack reads as cards moving rather than a list redrawn. Children are
- * matched by `data-stack-key`.
- */
+// Animates each card from its old position to its new one, matched by
+// `data-stack-key`, using only `transform`. The stack then reads as cards
+// sliding into place, not a list redrawing, when the open card changes.
 export function useStackSettle(container: RefObject<HTMLElement | null>, openKey: string | null): void {
   const lastTops = useRef(new Map<string, number>());
   const lastOpenKey = useRef(openKey);
 
-  // Runs after every render so the positions it compares against are never stale, and animates only when the open card changed.
   useLayoutEffect(() => {
     const root = container.current;
     if (!root) return;

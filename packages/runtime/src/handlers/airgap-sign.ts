@@ -20,12 +20,6 @@ import { loadAirgapMode } from "./airgap";
 import type { KeySession } from "./key-session";
 import { decodeTransactionTag, messageText, summarize } from "./prepared-check";
 
-/*
- * The phone's half of a Keystone-style QR signature. A scanned request is
- * read and checked here, and the review is built from the very payload
- * that is kept for signing, so the phone signs only what it showed.
- */
-
 /** Every Arweave signature is RSA-PSS with a 32-byte salt. A request for any other length can't be met. */
 const SALT_LENGTH = 32;
 
@@ -34,11 +28,7 @@ const MESSAGE_HEX_BYTES = 500;
 
 const ATOMIC = /^\d+$/;
 
-/**
- * The transaction JSON a Keystone request carries: the unsigned format-2
- * transaction with its owner. Fields outside the schema are dropped, so
- * what is signed is exactly what was parsed and shown.
- */
+/** Fields outside this schema are dropped. What is signed is exactly what was parsed and shown. */
 const transactionSchema = z.object({
   format: z.literal(2),
   id: z.string(),
@@ -80,7 +70,7 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** The payload a request asks to sign, refused unless it names `owner`. Throws on anything unreadable. */
+/** Refused unless the payload names `owner`. */
 function readPayload(kind: AirgapSignRequest["kind"], bytes: Uint8Array<ArrayBuffer>, owner: string): UnsignedPayload {
   if (kind === "message") return { kind: "message", data: bytes };
   if (kind === "dataItem") {
@@ -93,10 +83,7 @@ function readPayload(kind: AirgapSignRequest["kind"], bytes: Uint8Array<ArrayBuf
   return { kind: "transaction", transaction };
 }
 
-/**
- * The phone is the one review on the offline device, so a message cut for
- * its preview also carries the whole of it, in the same form, for "Show all".
- */
+/** A message cut for its preview also carries the whole of it, in the same form, for "Show all". */
 function messageReview(data: Uint8Array): Pick<AirgapSignReview, "messageHex" | "messageFull"> {
   const preview = messageText(data);
   if (preview !== null) {
@@ -107,10 +94,7 @@ function messageReview(data: Uint8Array): Pick<AirgapSignReview, "messageHex" | 
   return { messageHex: toHex(data.slice(0, MESSAGE_HEX_BYTES)) + (cut ? "…" : ""), ...(cut ? { messageFull: toHex(data) } : {}) };
 }
 
-/**
- * A data item's or transaction's data, shown as a message is: the phone is
- * the one review on the offline device, so it signs only data it showed.
- */
+/** Shown the same way a message is. The phone is the only review on the offline device, and it must sign only what it showed. */
 function dataReview(payload: UnsignedPayload): Pick<AirgapSignReview, "dataPreview" | "dataFull"> {
   if (payload.kind === "message") return {};
   const data = payload.kind === "dataItem" ? readDataItemFields(payload.raw).data : base64UrlToBytes(payload.transaction.data);
@@ -131,7 +115,7 @@ function payloadTags(payload: UnsignedPayload): Tag[] {
 }
 
 export class AirgapSignHandler {
-  /** One request at a time: scanning another replaces it. Memory only, so a restart drops it. */
+  /** One request at a time: scanning another replaces it. Kept in memory only; a restart drops it. */
   private pending: Pending | null = null;
 
   constructor(
@@ -139,12 +123,7 @@ export class AirgapSignHandler {
     private readonly keySession: Pick<KeySession, "getSigner">,
   ) {}
 
-  /**
-   * Reads a scanned request and keeps it for `sign`. Throws
-   * `AirgapRequestError` for a request this wallet can't sign: another
-   * account, a salt length or format it doesn't support, or bytes that
-   * don't parse.
-   */
+  /** Throws `AirgapRequestError` for a request this wallet can't sign: another account, an unsupported salt length/format, or bytes that don't parse. */
   async prepare(req: AirgapSignRequest): Promise<AirgapSignReview> {
     await this.requireAirgapMode();
     const wallet = requireWallet(await loadWallets(this.storage), req.walletId);

@@ -5,12 +5,7 @@ export const WALLET_STATE_QUERY_KEY = ["wallets", "state"] as const;
 /** Under `WALLET_STATE_QUERY_KEY`, so invalidating that refreshes it too. */
 export const OPENED_WALLET_STATE_QUERY_KEY = [...WALLET_STATE_QUERY_KEY, "opened"] as const;
 
-/**
- * `getState` as a query. A refetch on window focus or reconnect isn't the
- * user using the wallet, so the read doesn't record activity and push back
- * auto-lock. `recordActivity` is for a screen the user just opened, whose
- * first read counts as using the wallet.
- */
+/** A refetch on window focus or reconnect isn't the user using the wallet, so it doesn't record activity and push back auto-lock. */
 export function walletStateQuery(
   runtime: RuntimePort,
   recordActivity = false,

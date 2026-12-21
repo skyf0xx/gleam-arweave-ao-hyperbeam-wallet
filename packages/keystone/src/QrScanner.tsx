@@ -16,14 +16,10 @@ export interface QrScannerProps {
   onError: (error: ScannerError) => void;
 }
 
-// Keystone's animated frames are dense, so a small canvas loses modules.
+// Keystone's animated frames are dense. A small canvas loses modules.
 const MAX_FRAME_WIDTH = 960;
 
-/**
- * Camera view that decodes a (possibly animated) UR QR. It stops after
- * the first complete UR or error, and always releases the camera on
- * unmount. Remount it to scan again.
- */
+/** Stops after the first complete UR or error, and releases the camera on unmount. Remount to scan again. */
 export function QrScanner({ expectedType, onProgress, onComplete, onError }: QrScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const handlers = useRef({ onProgress, onComplete, onError });

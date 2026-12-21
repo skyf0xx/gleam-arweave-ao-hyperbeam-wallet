@@ -11,17 +11,10 @@ import { SCOPE_COPY } from "../../../approval/ConnectionRequestScreen";
 import { useConnectedApps, useRevokeGrant } from "./useConnectedApps";
 import { SiteIcon } from "../../site-wallet/src/SiteWalletCard";
 
-/**
- * Per-origin grant list with scope + expiry inline. "Revoke" (never
- * "disconnect") actually ends access via `ProtocolMap.revokeGrant`, not
- * just hiding the row, so it asks once before doing it.
- */
 export interface ConnectedAppsViewProps {
   runtime: RuntimePort;
   onBack: () => void;
-  /** The site the user came from in the browser: its entry is listed first and set apart. */
   highlightOrigin?: string;
-  /** Names each grant's wallet when there is more than one to tell apart. */
   wallets?: readonly WalletSummary[];
 }
 
@@ -35,19 +28,16 @@ function scopeSummary(grant: Grant, t: TFunction): string {
   return t("connectedApps.scopeAddress");
 }
 
-/** Grants last until revoked unless they say otherwise, so only an expiry is worth a line. */
 function expirySummary(grant: Grant, t: TFunction): string | null {
   if (grant.expiresAt === null) return null;
   const daysLeft = Math.max(0, Math.ceil((grant.expiresAt - Date.now()) / (24 * 60 * 60 * 1000)));
   return t(daysLeft === 1 ? "connectedApps.expiresOneDay" : "connectedApps.expiresDays", { days: daysLeft });
 }
 
-/** Several permissions share one plain-language title, as payments do. */
 function permissionTitles(grant: Grant, t: TFunction): string[] {
   return [...new Set(grant.permissions.map((permission) => t(SCOPE_COPY[permission].title)))];
 }
 
-/** The site the user came from first, then the most recently granted. */
 function orderGrants(grants: readonly Grant[], highlightOrigin: string | undefined): Grant[] {
   return [...grants].sort(
     (a, b) =>

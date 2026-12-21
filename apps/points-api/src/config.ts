@@ -8,9 +8,7 @@ export interface Config {
   hyperbeamUrl: string;
   pointsPhase: 1 | 2;
   githubRepo: string;
-  /** Optional; raises GitHub's API rate limit. */
   githubToken?: string;
-  /** Optional; without it, prices come from CoinPaprika alone. */
   coinGeckoApiKey?: string;
 }
 

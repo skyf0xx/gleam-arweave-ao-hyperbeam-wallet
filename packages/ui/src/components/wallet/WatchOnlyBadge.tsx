@@ -1,9 +1,5 @@
 import { useUiLabels } from "../../labels";
 
-/**
- * Marks a watch-only wallet: an address Gleam follows with no key, which
- * may not be the user's own.
- */
 export function WatchOnlyBadge() {
   const { watchOnly } = useUiLabels();
   return (

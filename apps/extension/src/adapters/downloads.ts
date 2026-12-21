@@ -6,11 +6,7 @@ type PermissionsApi = Pick<typeof Browser.permissions, "contains" | "onAdded">;
 
 export const DOWNLOADS_PERMISSION = "downloads";
 
-/**
- * Download URLs whose history rows the sweep erases: this adapter's
- * `blob:` URLs, and the `data:` URLs releases before it saved with. A
- * `data:` row a stopped worker left behind holds the keyfile itself.
- */
+// The sweep erases the rows of this adapter's blob: URLs and of the data: URLs older releases saved. A data: row holds the keyfile itself.
 const SAVED_URL_PATTERN = "^(blob:chrome-extension://|data:application/json;base64,)";
 const SAVED_URL = new RegExp(SAVED_URL_PATTERN);
 
@@ -30,24 +26,9 @@ export interface DownloadPortOptions {
   settleTimeoutMs?: number;
 }
 
-/**
- * Implements `DownloadPort` over `browser.downloads`.
- *
- * `downloads` is an optional permission, granted by the popup's
- * `permissions.request` on the Download click. Chrome closes the action
- * popup when that prompt opens, so the popup sends its request first and
- * `ensureAllowed` waits here for the grant.
- *
- * Chrome reports each download's URL to every extension that holds the
- * `downloads` permission, so the bytes never go in the URL: `fileUrls`
- * serves them from a `blob:` URL, which only this extension can fetch,
- * and the URL is revoked once the download settles. The history row is
- * erased then too; `watchDownloadHistory` catches the rows a stopped
- * worker left behind. Erasing removes the history row only, never the file.
- *
- * `saveAs` is left unset, so Chrome's own "ask where to save" setting
- * decides whether a dialog opens, the same as for a page's `<a download>`.
- */
+// Waits for the optional `downloads` permission. The popup requests it, and Chrome closes the popup when the prompt opens.
+// Chrome shows each download's URL to every extension with `downloads`, so the bytes come from a `blob:` URL only this extension can fetch.
+// The URL is revoked and the history row erased once the download settles. `saveAs` is unset. Chrome's own save-dialog setting decides.
 export function createDownloadPort(fileUrls: FileUrlSource, options: DownloadPortOptions = {}): DownloadPort {
   const permissionWaitMs = options.permissionWaitMs ?? PERMISSION_WAIT_MS;
   const settleTimeoutMs = options.settleTimeoutMs ?? SETTLE_TIMEOUT_MS;
@@ -135,7 +116,7 @@ function settled(api: DownloadsApi, id: number, filename: string, timeoutMs: num
         () => finish(delta.state?.current, delta.error?.current, undefined),
       );
     };
-    // A save dialog left open can keep a download pending indefinitely.
+    // An open save dialog can keep a download pending indefinitely.
     const timer = setTimeout(() => end({ ok: false, reason: "failed" }), timeoutMs);
     api.onChanged.addListener(listener);
     // A small download can finish before the listener above is attached.
@@ -159,7 +140,6 @@ function isOwnSettledSave(item: Browser.downloads.DownloadItem, extensionId: str
   );
 }
 
-/** Erases every settled download this adapter started. */
 export async function eraseSavedDownloads(api: DownloadsApi, extensionId: string): Promise<void> {
   const items = await api.search({ urlRegex: SAVED_URL_PATTERN }).catch(() => []);
   await Promise.all(
@@ -169,16 +149,8 @@ export async function eraseSavedDownloads(api: DownloadsApi, extensionId: string
   );
 }
 
-/**
- * Must run at the service worker's top level: Chrome wakes a stopped
- * worker for `downloads.onChanged` only when the listener is registered
- * synchronously on startup. That covers a worker stopped mid-download,
- * which never reached `saveFile`'s own erase. The startup sweep covers
- * one stopped before the download even settled.
- *
- * `browser.downloads` is undefined until the optional permission is
- * granted, so the watch also starts on `permissions.onAdded`.
- */
+// Run at top level. Chrome wakes a stopped worker for `downloads.onChanged` only for listeners added synchronously at startup.
+// `browser.downloads` is undefined until the permission is granted. The watch also starts on `permissions.onAdded`.
 export function watchDownloadHistory(
   extensionId: string,
   apis: { downloads?: DownloadsApi; permissions?: PermissionsApi } = {},

@@ -15,9 +15,7 @@ export interface ActivityDetail {
   title: string;
   subtitle: string;
   amountLabel: string | undefined;
-  /** The saved contact or own-wallet name for `entry.address`, if any. */
   name: string | undefined;
-  /** Opens send prefilled with `entry.address`; absent when the entry's token can't be sent from here. */
   onSendTo: (() => void) | undefined;
 }
 
@@ -31,7 +29,6 @@ export interface ActivityDetailSheetProps {
 
 export function ActivityDetailSheet({ runtime, detail, onClose, onViewInExplorer, container }: ActivityDetailSheetProps) {
   const t = useT();
-  // Held so the content stays put while the sheet animates closed.
   const [shown, setShown] = useState<ActivityDetail | null>(detail);
   useEffect(() => {
     if (detail) setShown(detail);
@@ -93,15 +90,12 @@ function DetailBody({ runtime, detail, onViewInExplorer }: { runtime: RuntimePor
       <div className="flex flex-col items-center gap-1 text-center">
         {detail.amountLabel ? <p className="gleam-figure text-h2 font-semibold tracking-tight text-foreground">{detail.amountLabel}</p> : null}
         {isUpload ? <p className="text-label text-muted">{detail.title}</p> : null}
-        {/* Silica names the outcome in a word under the figure; light and dark carry it in the footer alone. */}
         {status ? <p className={`hidden text-label silica:block ${status.tone}`}>{t(status.key)}</p> : null}
       </div>
 
-      {/* In silica the address is under a lens hanging from "From" over everything that uses it. */}
       <div className="gleam-lens-down flex flex-col gap-6 silica:-mx-6 silica:px-6 silica:pb-8 silica:pt-5 phone:silica:-mx-5 phone:silica:px-5">
         <div className="flex flex-col gap-2">
           {isUpload ? null : (
-            // Actions on the address sit on the right, in line with its copy button.
             <div className="flex items-baseline justify-between gap-3">
               <p className="min-w-0 truncate text-label font-semibold text-muted">
                 {entry.type === "send" ? t("send.to") : t("send.from")}
@@ -160,7 +154,6 @@ function DetailBody({ runtime, detail, onViewInExplorer }: { runtime: RuntimePor
   );
 }
 
-/** The outcome named under the figure in silica; a pending entry or a swap order has none. */
 function statusWord(entry: ActivityEntry): { key: "mainScreen.verbSent" | "mainScreen.verbReceived" | "mainScreen.verbUploaded" | "mainScreen.failed"; tone: string } | null {
   if (entry.status === "failed") return { key: "mainScreen.failed", tone: "text-warning" };
   if (entry.status !== "confirmed") return null;

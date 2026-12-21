@@ -29,10 +29,7 @@ const chromeOffscreenHost: OffscreenHost = {
   createDocument() {
     return browser.offscreen.createDocument({
       url: KEYRING_PATH,
-      // No reason covers "hold keys in memory". WORKERS is the closest:
-      // the document is a long-lived worker context that outlives the
-      // service worker's idle shutdown. BLOBS covers the keyfile's save
-      // URL (`src/keyring/file-urls.ts`). The justification says what it does.
+      // No reason covers holding keys in memory. WORKERS is the closest. BLOBS covers the keyfile's save URL.
       reasons: ["WORKERS", "BLOBS"],
       justification:
         "Holds the unlocked wallet's signing keys in memory, as non-extractable WebCrypto keys, so they are never written to disk, and serves an exported keyfile to the download as a blob URL. It is closed when the wallet locks.",
@@ -49,18 +46,13 @@ const chromeOffscreenHost: OffscreenHost = {
 
 const keyring = new OffscreenKeyring(chromeOffscreenHost);
 
-/**
- * Lets the keyring document's port in. Call from the background's main
- * function, which runs at the service worker's top level, so the
- * reconnect that wakes the worker finds the listener.
- */
+// Call this from the background's top-level main function. The reconnect that wakes the worker then finds the listener.
 export function listenForKeyringConnections(): void {
   browser.runtime.onConnect.addListener((port: Browser.runtime.Port) => {
     void keyring.accept(port as unknown as KeyringBackgroundPort);
   });
 }
 
-/** Unlocked wallets' keys, held in memory by the keyring offscreen document (`entrypoints/keyring/`). */
 export const sessionKeyStore: SessionKeyStorePort = keyring;
 
 /** `blob:` URLs for the downloads adapter, served by the same document. */

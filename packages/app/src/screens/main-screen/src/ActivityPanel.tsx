@@ -16,32 +16,24 @@ import {
   uploadTitle,
 } from "./activityLabels";
 
-// The rest of the history is one click away through "View all".
 const ACTIVITY_PREVIEW_LIMIT = 6;
 
 export interface ActivityPanelProps {
   runtime: RuntimePort;
   wallet: WalletSummary;
-  /** No balances or activity read has finished yet. */
   showSkeleton: boolean;
-  /** Restored from the cache and now refreshed. */
   fresh: boolean;
   activity: ActivityPage | undefined;
   tokenBalances: TokenBalance[] | undefined;
-  /** The saved contact or own-wallet name for an address, if any. */
   nameFor: (address: string) => string | undefined;
-  /** Where the activity detail sheet mounts (see `Sheet`'s `container`). */
   sheetContainer: HTMLElement | null;
-  /** Opens send prefilled with `address`, for AR (`null`) or that token, from an activity entry's detail. */
   onSendTo?: (address: string, token: TokenBalance | null) => void;
 }
 
-/** The Activity tab: the latest entries, "View all", and the detail sheet a row opens. */
 export function ActivityPanel({ runtime, wallet, showSkeleton, fresh, activity, tokenBalances, nameFor, sheetContainer, onSendTo }: ActivityPanelProps) {
   const t = useT();
   const locale = useLocale();
   const [detail, setDetail] = useState<ActivityDetail | null>(null);
-  // A send is offered only for AR or a token whose balance (and so denomination) is loaded.
   const sendableToken = (entry: ActivityEntry): TokenBalance | null | undefined => {
     if (entry.collectible || entry.swap || entry.type === "upload") return undefined;
     if (!entry.token) return null;

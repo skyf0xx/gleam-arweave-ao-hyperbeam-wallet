@@ -10,7 +10,6 @@ export interface PasswordStepProps {
   headerTitle: string;
   heading: string;
   body: string;
-  /** Between the intro and the field. */
   notice?: ReactNode;
   passwordLabel: string;
   placeholder: string;
@@ -20,13 +19,11 @@ export interface PasswordStepProps {
   onSubmit: (password: string) => void;
   submitting?: boolean;
   serverError?: string;
-  /** Whether the submit button shows its working state; defaults to `submitting`. */
+  /** Defaults to `submitting`. */
   submitBusy?: boolean;
-  /** Under the submit button. */
   secondaryAction?: ReactNode;
 }
 
-/** A full screen that asks for the vault password and hands it to `onSubmit`. */
 export function PasswordStep({
   headerTitle,
   heading,

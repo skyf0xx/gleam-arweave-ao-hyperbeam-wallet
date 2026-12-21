@@ -9,16 +9,11 @@ import { applyDocumentTheme } from "@gleam/app/src/theme.tsx";
 export interface PasskeyRootProps {
   mode: "setup" | "unlock";
   runtime: RuntimePort;
-  /** `true` reopens the Gleam popup before the window closes. */
   onFinish: (reopenPopup: boolean) => void;
   createPasskey?: PasskeySetupProps["createPasskey"];
 }
 
-/**
- * Root of the passkey window. Unlock reuses the popup's own unlock screen
- * with the prompt already started, so the password is still right there
- * if the passkey isn't to hand.
- */
+// Unlock reuses the popup's unlock screen, with the passkey prompt already started. The password stays available if the passkey is not at hand.
 export function PasskeyRoot(props: PasskeyRootProps) {
   return (
     <LocalizedRoot>

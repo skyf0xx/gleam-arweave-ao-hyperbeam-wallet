@@ -5,8 +5,6 @@ import { useT } from "../../../i18n";
 import { useBackupStatus } from "../../backup/src/useBackup";
 import { backupDriveName, backupSummary } from "../../backup/src/BackupView";
 
-/** Security's Backup row: where the backup lives and how current it is. The Backup screen does the rest. */
-/** `disabled` holds the row while Airgap mode pauses the backup. */
 export function BackupSection({
   runtime,
   provider,

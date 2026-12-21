@@ -24,8 +24,6 @@ import { useIsAirgapWallet } from "../../../airgap-wallet";
 import { RemoveAirgapSheet } from "./RemoveAirgapSheet";
 import { WalletFaceCard } from "../../wallet-switcher";
 
-// JWK is what nearly every wallet is, so only the other methods get a label.
-// `airgap` is undefined while that check runs, so a phone isn't called a Keystone for a frame.
 const walletMethodLabel = (t: TFunction, method: WalletSummary["method"], airgap: boolean | undefined): string | null => {
   switch (method) {
     case "jwk":
@@ -48,32 +46,18 @@ function formatBackupDate(t: TFunction, timestamp: number): string {
   return t("walletDetail.backedUpDaysAgo", { days });
 }
 
-/**
- * Where the cloud backup holds this wallet, or null. It does once a write
- * that came after the wallet was added has gone through and nothing has
- * stopped writes since.
- */
 export function cloudBackupOf(status: BackupStatus, wallet: Pick<WalletSummary, "createdAt">): string | null {
   if (!status.provider || !status.enabled || status.problem !== null || status.lastBackupAt === null) return null;
   return status.lastBackupAt >= wallet.createdAt ? backupDriveName(status.provider) : null;
 }
 
-/**
- * `backupConfirmedAt` is set only after the background reports the
- * keyfile download finished. A cancelled or failed download leaves it
- * unset, so removal flows never trust a backup that was never made. An
- * old stored record with no value for the field counts as not backed up.
- */
 export interface WalletDetailViewProps {
   runtime: RuntimePort;
   wallet: WalletSummary;
   onBack: () => void;
   onRenamed: (name: string) => void;
-  /** Called after `deleteWallet` succeeds — the caller re-derives its view from `getState` (removing the last wallet returns to onboarding on its own). */
   onRemoved: () => void;
-  /** Asks for the optional `downloads` permission from the Download click. */
   requestDownloadPermission?: RequestDownloadsPermission;
-  /** Where the remove sheet for an air-gapped wallet mounts. */
   sheetContainer?: HTMLElement | null;
 }
 
@@ -134,7 +118,6 @@ export function WalletDetailView({
         setExportError(keyfileDownloadError(result) ?? undefined);
         return;
       }
-      // The background has already recorded the backup.
       setSavedAs(result.filename);
       setBackupConfirmedAt((current) => current ?? Date.now());
       setStep("detail");
@@ -188,7 +171,6 @@ export function WalletDetailView({
       <ScreenHeader title={t("walletDetail.title")} onBack={onBack} />
 
       <div className="flex flex-1 flex-col gap-6 px-6 phone:px-5 pb-6 pt-7 phone:pt-4">
-        {/* In silica the card hangs in a pane of glass from the header, as the screen's who; elsewhere the wrapper is inert. */}
         <div className="gleam-lens-up silica:-mx-6 silica:-mt-7 silica:px-6 silica:pb-5 silica:pt-7 phone:silica:-mx-5 phone:silica:-mt-4 phone:silica:px-5 phone:silica:pt-4">
           <WalletFaceCard
             runtime={runtime}
@@ -255,7 +237,6 @@ export function WalletDetailView({
           </button>
         ) : null}
 
-        {/* The solid destructive button is for the confirm step; this only opens it. */}
         <Button
           type="button"
           variant="ghost"

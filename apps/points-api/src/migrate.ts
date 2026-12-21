@@ -3,11 +3,7 @@ import type { Db } from "./db";
 
 const MIGRATIONS_DIR = new URL("./migrations/", import.meta.url);
 
-/**
- * Applies every `migrations/NNN_*.sql` file not yet recorded, in name
- * order, each in its own transaction. Runs on every boot; applied files
- * must never be edited, only followed by new ones.
- */
+// Never edit an applied migration. A schema change goes in a new file.
 export async function migrate(db: Db): Promise<string[]> {
   await db.query(
     "CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
@@ -26,9 +22,7 @@ export async function migrate(db: Db): Promise<string[]> {
   return pending;
 }
 
-// Parameterless multi-statement strings aren't accepted by every client,
-// so statements run one by one. Migrations contain no semicolons inside
-// literals or function bodies.
+// Runs statements one at a time. Some clients reject multi-statement strings that have no parameters.
 function splitStatements(sql: string): string[] {
   return sql
     .split("\n")

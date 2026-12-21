@@ -1,15 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { cn } from "./cn";
 
-/**
- * Rows for a list of settings that change in place, without opening
- * another screen: `SelectRow` picks one of a few values, `ToggleRow` turns
- * a setting on or off. They line up with `OptionRow`, which opens one.
- *
- * Give a `SelectRow` option a `description` when its label alone doesn't
- * say what it changes ("Compact"); the row shows the selected option's,
- * so it updates as the choice does. Leave it out when the label says it.
- */
 export interface SelectRowOption<T extends string> {
   value: T;
   label: string;
@@ -44,9 +35,7 @@ export function SelectRow<T extends string>({
           </span>
         ) : null}
       </span>
-      {/* Reads like the value on an option row: no box, just the choice and a chevron. The
-          select is invisible over a copy of its label: the phone layout sets fields to 16px
-          so iOS doesn't zoom on focus, which would make the value outsize its row. */}
+      {/* The select is invisible over a copy of its label. On the phone, fields are 16px. iOS doesn't zoom on focus at that size. */}
       <div className="relative shrink-0">
         <select
           id={id}
@@ -95,7 +84,6 @@ export function ToggleRow({
   description?: string;
   checked: boolean;
   disabled: boolean;
-  /** A setting that belongs to the row above it sits close under it. */
   compact?: boolean;
   onToggle: () => void;
 }) {
@@ -142,7 +130,6 @@ export function ToggleRow({
   );
 }
 
-/** Picks one of two or three short values with a single tap, all of them in view. */
 export function SegmentedRow<T extends string>({
   title,
   value,
@@ -189,16 +176,10 @@ export function SegmentedRow<T extends string>({
   );
 }
 
-/** The small uppercase title over a group of settings rows. */
 export function SettingsSectionTitle({ as: Tag = "div", children }: { as?: "div" | "h2"; children: ReactNode }) {
   return <Tag className="pb-1 text-label font-semibold uppercase tracking-[0.04em] text-muted">{children}</Tag>;
 }
 
-/**
- * A settings row that runs something or carries its own control. With
- * `onClick` the whole row is a button; without it, the row is static and
- * `trailing` holds the control. It lines up with `OptionRow`.
- */
 export function ActionRow({
   title,
   description,

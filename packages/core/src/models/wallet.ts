@@ -172,11 +172,10 @@ export interface VaultEnvelopeV1 {
   ciphertext: string;
 }
 
-/** The Argon2id cost, stored per envelope so it can be raised later. */
+/** Stored per envelope so the cost can be raised later. */
 export interface Argon2idParams {
-  /** Memory cost in KiB. */
   memoryKiB: number;
-  /** Time cost (passes over memory). */
+  /** Passes over memory. */
   iterations: number;
   parallelism: number;
 }

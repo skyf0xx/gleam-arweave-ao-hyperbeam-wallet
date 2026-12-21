@@ -4,11 +4,8 @@ const LINK_ORIGIN = "https://open.gleamwallet.app";
 const MAX_LINK_LENGTH = 4096;
 
 /**
- * The dApp page a browse link (`/browse?url=<page>`) asks to open, or
- * null. Anyone can write such a link and get it tapped, so it's held to
- * the same shape every time: one `url` parameter, no fragment, and a page
- * that is plain https with no credentials in it. The page then loads like
- * one the user typed: it gets Gleam's provider and nothing more.
+ * Anyone can write a browse link. Every link is checked. It must have one
+ * `url` parameter and no fragment. The page must be plain https with no credentials.
  */
 export function parseBrowseLink(url: unknown): string | null {
   if (typeof url !== "string" || url.length > MAX_LINK_LENGTH) return null;
@@ -28,11 +25,7 @@ export function parseBrowseLink(url: unknown): string | null {
   return page.href;
 }
 
-/**
- * Holds the latest browse link until the app is listening. A cold start
- * delivers the link before React mounts, so the first subscriber gets the
- * one that's waiting; an older one is replaced, not queued.
- */
+/** A link that arrives before any subscriber waits for the first one. A newer link replaces it. */
 export function createBrowseLinks(): BrowseLinkPort & { open(url: string): void } {
   let waiting: string | null = null;
   const listeners = new Set<(url: string) => void>();

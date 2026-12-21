@@ -16,8 +16,6 @@ import { errorText } from "../../../i18n/errors";
 import { useNetworkSettings, useSaveNetworkSettings } from "../../main-screen/src/useNetworkSettings";
 
 /**
- * The gateway and the AO-peer list are both editable, writing the full
- * `NetworkSettings` object back through `setNetworkSettings` in one shot.
  * Selecting a disabled peer as active is refused client-side rather than
  * sent and rejected by the backend, since `NetworkSettings`'s own shape
  * doesn't forbid it and no validation for that combination exists in
@@ -25,24 +23,19 @@ import { useNetworkSettings, useSaveNetworkSettings } from "../../main-screen/sr
  *
  * The gateway edit is stricter than a peer add: https-only (no bare-host
  * upgrade — a gateway typo silently downgraded to a plaintext origin would
- * be a worse failure mode than just rejecting it), host permission is
- * requested the same way a peer's is, and the URL must answer `GET <url>/info`
- * as an Arweave gateway (`isArweaveGateway`) before it's persisted, so a
- * typo'd, dead, or unrelated host can't strand balance/activity reads with
- * no feedback at edit time.
+ * be a worse failure mode than just rejecting it), and the URL must answer
+ * `GET <url>/info` as an Arweave gateway (`isArweaveGateway`) before it's
+ * persisted.
  *
  * The bundler is automatic (`DEFAULT_BUNDLER_URL`) until one is entered.
- * A custom bundler is used exactly as entered: https-only and granted
- * like the gateway, but with no reachability check, since bundlers share
- * no info endpoint to check against.
+ * A custom bundler is granted like the gateway but has no reachability
+ * check, since bundlers share no info endpoint to check against.
  *
- * Requesting a host permission (the `hostPermissions` port) closes the
- * popup in Chrome the instant it shows its own prompt, which would
- * otherwise discard whatever the user had typed. The in-flight edit (gateway or peer, plus its URL) is saved to
- * `session:pendingNetworkEdit` right before the request, so a remount (the
- * user reopening the popup after answering the prompt) can pick the flow
- * back up: if the origin is now granted, it finishes automatically
- * (reachability check, then persist); if not, it reopens the editor
+ * Requesting a host permission closes the popup in Chrome the instant it
+ * shows its own prompt, discarding whatever the user had typed. The
+ * in-flight edit is saved to `session:pendingNetworkEdit` right before the
+ * request, so a remount can pick the flow back up: if the origin is now
+ * granted, it finishes automatically; if not, it reopens the editor
  * pre-filled instead of losing the input.
  */
 export interface NetworkPeersViewProps {
@@ -72,9 +65,8 @@ export function NetworkPeersView({ runtime, onBack }: NetworkPeersViewProps) {
   const [newBundlerUrl, setNewBundlerUrl] = useState("");
   const [bundlerError, setBundlerError] = useState<string | null>(null);
 
-  // Resumes a gateway/peer edit interrupted by Chrome closing the popup for
-  // its own permission prompt. Runs once per mount, after settings load, so
-  // a granted-on-remount edit reads against the freshest NetworkSettings.
+  // Runs once per mount, after settings load, so a granted-on-remount edit
+  // reads against the freshest NetworkSettings.
   const resumedRef = useRef(false);
   useEffect(() => {
     if (resumedRef.current || settings === null) return;
@@ -101,8 +93,6 @@ export function NetworkPeersView({ runtime, onBack }: NetworkPeersViewProps) {
         return;
       }
 
-      // Permission is already granted — finish the flow the same way the
-      // in-popup path would, then clear the draft.
       if (pending.kind === "gateway") {
         setCheckingGateway(true);
         const reachable = await isArweaveGateway(pending.url);
@@ -124,8 +114,6 @@ export function NetworkPeersView({ runtime, onBack }: NetworkPeersViewProps) {
       }
       await clearPendingEdit(ephemeralState);
     })();
-    // settings is read fresh inside the async closure via the outer
-    // `state` reference at call time, so it isn't in the dependency array.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings]);
 
@@ -174,9 +162,6 @@ export function NetworkPeersView({ runtime, onBack }: NetworkPeersViewProps) {
       return;
     }
 
-    // Saved before requesting permission: Chrome closes this popup the
-    // instant its own prompt appears, so this is the only chance to record
-    // what the user typed before a remount needs it back.
     await savePendingEdit(ephemeralState, { kind: "gateway", url: normalized });
 
     const granted = await requestHostAccess(normalized);
@@ -240,7 +225,6 @@ export function NetworkPeersView({ runtime, onBack }: NetworkPeersViewProps) {
 
   const handleAddPeer = async () => {
     if (!settings) return;
-    // Only `https://*/*` is an optional host permission, so an http peer could never be granted.
     if (/^http:\/\//i.test(newPeerUrl.trim())) {
       setAddError(t("networkPeers.peerNotHttps"));
       return;

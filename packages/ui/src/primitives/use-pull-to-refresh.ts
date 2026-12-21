@@ -1,42 +1,37 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { bindTouchGesture } from "./touch-gesture";
 
-/** Finger travel is damped to this fraction, so the pull feels like it is stretching. */
+/** Finger travel is damped by this fraction. The pull feels like stretching. */
 const RESISTANCE = 0.6;
 const MAX_PULL_PX = 96;
-/** Movement needed before the gesture's direction is judged; below it a tap's jitter decides nothing. */
+/** Movement needed before the direction is judged. Smaller movement is ignored. */
 const DIRECTION_SLOP_PX = 6;
 
 export const PULL_TO_REFRESH_THRESHOLD_PX = 64;
-/**
- * The longest the spinner holds. A refresh can chain several slow reads;
- * past this the screen's own fetching cues carry on and the page is free
- * to pull again.
- */
+/** The longest the spinner stays up. After that, the screen's own loading cues take over, and the page can pull again. */
 export const PULL_TO_REFRESH_MAX_HOLD_MS = 8_000;
 
 export interface UsePullToRefreshOptions {
-  /** Element that receives the touches; the gesture only runs while the window is scrolled to the top. */
+  /** The gesture only runs while the window is scrolled to the top. */
   target: RefObject<HTMLElement | null>;
-  /** Resolves when the refresh is done. A pull released while one is pending does nothing, up to `PULL_TO_REFRESH_MAX_HOLD_MS`. */
+  /** A pull released while a refresh is pending is ignored, up to `PULL_TO_REFRESH_MAX_HOLD_MS`. */
   onRefresh: () => Promise<unknown>;
   threshold?: number;
 }
 
 export interface PullToRefreshState {
-  /** Damped distance the content has been pulled down, in px. */
   pull: number;
   refreshing: boolean;
-  /** True while a finger is dragging, so the indicator tracks it without easing. */
+  /** True while a finger drags. The indicator follows it without easing. */
   dragging: boolean;
 }
 
 type Phase = "idle" | "undecided" | "pulling" | "ignored";
 
 /**
- * Pull-down-to-refresh from raw touch events: the phone layout sets
- * `overscroll-behavior: none`, so the browser offers no native pull. Active
- * only inside `[data-layout="phone"]`, which the popup and side panel lack.
+ * Pull-down-to-refresh from raw touch events.
+ * The phone layout sets `overscroll-behavior: none`. The browser then has no native pull.
+ * Active only inside `[data-layout="phone"]`. The popup and side panel lack it.
  */
 export function usePullToRefresh({
   target,
@@ -85,14 +80,14 @@ export function usePullToRefresh({
       const dy = touch.clientY - startY;
       if (phase === "undecided") {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < DIRECTION_SLOP_PX) return;
-        // A horizontal or upward start belongs to the page (carousels, normal scrolling).
+        // A sideways or upward start belongs to the page, such as carousels and normal scrolling.
         if (Math.abs(dx) > Math.abs(dy) || dy < 0) {
           phase = "ignored";
           return;
         }
         phase = "pulling";
       }
-      // Only a gesture we own is cancelled; everywhere else the move stays passive-friendly.
+      // Cancels only a gesture this hook owns. Other moves stay passive.
       if (event.cancelable) event.preventDefault();
       pull = Math.min(Math.max(dy, 0) * RESISTANCE, MAX_PULL_PX);
       setState({ pull, refreshing: false, dragging: true });

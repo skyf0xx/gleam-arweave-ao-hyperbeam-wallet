@@ -90,11 +90,8 @@ export class PointsSeen {
   }
 
   /**
-   * Compares the server's seat counts with what each member has been
-   * shown. A wallet seen for the first time is recorded without a signal,
-   * so existing members don't get a false "new invite". A lower count
-   * (a seat was used) lowers `seen` too, so the seat that comes back
-   * later reads as new. Wallets with no seat limit (Phase 2) are skipped.
+   * A wallet seen for the first time is recorded without a signal, so existing members don't get a false "new invite".
+   * A lower count (a seat was used) lowers `seen` too, so the seat that comes back later reads as new.
    */
   async syncSeats(scores: PointsScores): Promise<void> {
     const memberships = await this.getMemberships();
@@ -123,9 +120,7 @@ export class PointsSeen {
     return seatsOf(await this.storage.get<unknown>(POINTS_SEATS_SEEN_KEY));
   }
 
-  /**
-   * A later rejoin is a new join: its prompts and seat count start over.
-   */
+  /** A later rejoin is a new join: its prompts and seat count start over. */
   async forget(walletId: string): Promise<void> {
     await updateStored(this.storage, POINTS_SHARE_SEEN_KEY, (raw) => without(shareSeenOf(raw), walletId));
     const seats = await updateStored(this.storage, POINTS_SEATS_SEEN_KEY, (raw) => without(seatsOf(raw), walletId));

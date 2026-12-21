@@ -12,7 +12,6 @@ export interface AddressIdentityKey {
 export interface AddressIdentity {
   emphasisPick: number | null;
   avatarSvg: (address: string) => string;
-  /** Rereads the security phrase after it changes. */
   refresh: () => void;
 }
 

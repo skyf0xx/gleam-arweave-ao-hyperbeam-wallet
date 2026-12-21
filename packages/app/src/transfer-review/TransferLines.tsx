@@ -128,8 +128,6 @@ export function TransferCard({ transfer, context }: { transfer: TransferLine & {
           <MemorableAddress address={transfer.recipient} emphasisPick={identity.emphasisPick} tone="confirm" />
         </div>
       </div>
-      {/* The ticker and scale come from untrusted metadata, so the process
-          and raw units sit on the card, not only behind Details. */}
       {transfer.token !== null ? (
         <div className="flex flex-col gap-1.5">
           <SummaryRow label={t("transferReview.token")} value={<TokenValue transfer={transfer} />} />

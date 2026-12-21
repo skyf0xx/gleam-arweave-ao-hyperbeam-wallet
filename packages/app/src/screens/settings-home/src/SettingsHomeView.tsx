@@ -20,21 +20,14 @@ const TIMEOUT_KEYS = {
   "4hr": "settingsHome.timeout4hr",
 } as const satisfies Record<AutoLockTimeout, MessageKey>;
 
-/**
- * The settings screen the gear icon opens: the wallet's own settings, then
- * what connects to it, then the build. Lock now sits in Security. Token and
- * contact lists live where they're used: the token list and Send.
- */
 export interface SettingsHomeViewProps {
   runtime: RuntimePort;
   onBack: () => void;
-  /** Omitted when the vault has no password, which hides Security. */
   onOpenLockSettings?: () => void;
   onOpenConnectedApps: () => void;
   onOpenAppearance: () => void;
   onOpenNetworkPeers: () => void;
   onOpenFeedback: () => void;
-  /** Airgap mode is on: rows that need the network are off. */
   airgapped?: boolean;
 }
 
@@ -72,8 +65,6 @@ export function SettingsHomeView({
         onBack={onBack}
         center={
           platform.sidePanel ? (
-            // The toggle hangs off the title's right so the title stays centred
-            // and the toggle sits clear of where the main screen's gear was clicked.
             <span className="relative text-body font-semibold text-foreground">
               {t("settingsHome.title")}
               <SidePanelToggle

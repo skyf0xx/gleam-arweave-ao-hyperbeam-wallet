@@ -2,21 +2,12 @@ import { queryNumber, type Db } from "../db";
 import { GithubUnavailableError, type GithubClient } from "./github";
 
 export interface BackfillPlan {
-  /** Fingerprint rows to write, one per answered function found at its attestation's commit. */
   rows: { attestationId: string; file: string; symbol: string; fingerprint: string }[];
   attestations: number;
-  /** Commits whose surface couldn't be read, with why. */
   skipped: { commit: string; reason: string }[];
-  /** Answers naming a function the commit's surface doesn't list. */
   unmatched: number;
 }
 
-/**
- * Fingerprints for attestations accepted before `examined_functions` existed:
- * each answer's function, hashed from its text at the attestation's commit,
- * so coverage on later releases counts it. Reads GitHub once per commit and
- * writes nothing.
- */
 export async function planExaminedBackfill(db: Db, github: GithubClient): Promise<BackfillPlan> {
   const { rows } = await db.query<{ id: string; commit: string; answers: { file: string; symbol: string }[] | null }>(
     `SELECT a.id, a.commit, a.body->'answers' AS answers FROM attestations a
@@ -52,7 +43,6 @@ export async function planExaminedBackfill(db: Db, github: GithubClient): Promis
   return plan;
 }
 
-/** Writes a plan's rows in one transaction; a row already there is left alone. */
 export async function applyExaminedBackfill(db: Db, plan: BackfillPlan): Promise<number> {
   if (plan.rows.length === 0) return 0;
   return db.transaction(async (tx) => {

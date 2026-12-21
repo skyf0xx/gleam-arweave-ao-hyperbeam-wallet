@@ -7,18 +7,14 @@ import { useUiLabels } from "../../labels";
 
 export interface RecipientWarningProps {
   firstTime: boolean;
-  /** The address being sent to; its differences from `lookalikeOf` are marked. */
+  /** Marks its differences from `lookalikeOf`. */
   recipient?: string;
-  /** `caution` swaps the warning red for orange; for a first-time recipient that is the only reason. */
+  /** `caution` uses orange instead of warning red. Use it for a first-time recipient, the only reason to warn. */
   tone?: "risk" | "caution";
-  /** The known address the recipient imitates, if any. */
   lookalikeOf?: string | null;
-  /** The known address's avatar, so its picture can be set against the recipient's. */
   lookalikeAvatarSvg?: string;
   emphasisPick?: number | null;
-  /** More reasons the send is risky, listed before the closing "double-check" line. */
   extraReasons?: readonly string[];
-  /** Notice text; English unless the caller passes its own. */
   labels?: RecipientWarningLabels;
   className?: string;
 }
@@ -32,12 +28,7 @@ export interface RecipientWarningLabels {
   doubleCheck: string;
 }
 
-/**
- * The one irreversible-send notice: a single headline with every reason
- * that applies listed under it, so a screen never stacks boxes that repeat
- * "cannot be undone". Informs, never blocks. A lookalike leads the list and
- * names the address it resembles, in full, so the two can be compared.
- */
+/** One headline, with each applicable reason listed under it. A screen never stacks boxes that repeat "cannot be undone". */
 export function RecipientWarning({
   firstTime,
   recipient,

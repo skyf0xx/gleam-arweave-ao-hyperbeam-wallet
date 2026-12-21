@@ -34,12 +34,7 @@ import type { ReadsHandler } from "./reads";
 import type { SiteWalletHandler } from "./site-wallet";
 import type { WalletLifecycleHandler } from "./wallet-lifecycle";
 
-/**
- * ArConnect's `getArweaveConfig()` shape, derived from the wallet's own
- * `NetworkSettings.gatewayUrl` rather than a dApp-supplied `connect(...,
- * gateway)` hint — a dApp doesn't get to redirect a connected wallet's
- * reads to a gateway of its choosing.
- */
+/** Derived from the wallet's own `gatewayUrl`, never a dApp-supplied hint: a dApp can't redirect a wallet's reads to its own gateway. */
 function arweaveConfigFromGatewayUrl(gatewayUrl: string): { protocol: string; host: string; port: number } {
   const url = new URL(gatewayUrl);
   const protocol = url.protocol.replace(":", "");
@@ -52,24 +47,12 @@ export interface GrantedCall {
   origin: string;
   grant: Grant;
   state: WalletState;
-  /**
-   * The wallet the user has switched to. A grant belongs to the origin, not
-   * to one wallet: every read and signing request follows the active
-   * wallet, the address the `walletSwitch` event already announced.
-   * `grant.walletId` only records which wallet approved the connection.
-   */
+  /** A grant belongs to the origin, not one wallet: every request follows the active wallet, not `grant.walletId`. */
   wallet: WalletState["wallets"][number] | null;
   activeWalletId(): string;
 }
 
-/**
- * How a provider handler opens an approval window. Only a method whose
- * `PAGE_METHODS` entry says `approval: true` gets it, so the table's flag
- * is what decides whether a page call can put a window in front of the
- * user. This module never receives the approval handler itself, only
- * `ProviderDeps.grants`, and dependency-cruiser holds it to type-only
- * imports of `approval.ts`.
- */
+/** Only a method whose `PAGE_METHODS` entry says `approval: true` gets this. */
 export interface ApprovalCall {
   requestApproval: ApprovalHandler["requestApproval"];
 }
@@ -96,11 +79,6 @@ export interface TokenPreview {
   impersonating: boolean;
 }
 
-/**
- * What the page handlers may reach. Grants come as two functions, not the
- * approval handler: a window opens only through the `requestApproval` a
- * call carries, which the dispatcher hands only to `approval: true` methods.
- */
 export interface ProviderDeps {
   lifecycle: Pick<WalletLifecycleHandler, "getState">;
   reads: Pick<
@@ -140,23 +118,15 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     quoteTokenTransferFee,
   } = deps;
 
-  /**
-   * The work behind each `PAGE_METHODS` entry. Params arrive parsed, and
-   * for every method but `connect`/`disconnect` the origin's active grant
-   * and permissions have been checked, so no handler here exposes an
-   * address to an origin without a grant.
-   */
+  /** For every method but `connect`/`disconnect`, the origin's active grant and permissions are already checked. */
   const handlers: ProviderHandlers = {
     async connect({ permissions: wanted, appInfo, userGesture }, { origin, requestApproval }) {
       const state = await lifecycle.getState();
       const active = state.wallets.find((candidate) => candidate.id === state.activeWalletId);
       if (active && isWatchWalletMethod(active.method)) throw new Error(WATCH_ONLY_CONNECT_REFUSAL);
 
-      // Many dApps call connect() on every page load. An origin whose grant
-      // already covers the request resolves without a prompt; otherwise only
-      // the missing permissions are asked for, and approval merges them in.
-      // Without a wallet there is nothing to connect to, so a leftover grant
-      // never short-circuits onboarding.
+      // An origin whose grant already covers the request resolves without a prompt; only missing permissions are asked for.
+      // Without a wallet a leftover grant never short-circuits onboarding.
       const existing = state.activeWalletId ? await grants.findActiveGrant(origin) : null;
       const newPermissions = existing
         ? wanted.filter((permission) => !existing.permissions.includes(permission))
@@ -166,9 +136,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
         return { granted: existing.permissions };
       }
 
-      // With no wallet yet, the approval window runs onboarding before it
-      // shows the request, and the grant goes to the wallet created there.
-      // A locked wallet is unlocked in that window the same way.
+      // With no wallet yet, the approval window runs onboarding first and the grant goes to the wallet created there.
       const result = await requestApproval({
         kind: "connect",
         origin,
@@ -178,12 +146,9 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
         favIconUrl: await favIconFor(origin),
       });
 
-      // Reached only once the user approved: a rejected or timed-out request
-      // throws. ArConnect fires `connect` once connect() resolves.
       const activeAddress = await readableActiveAddress(origin);
       if (activeAddress) void emitProviderEventToOrigin(origin, PROVIDER_EVENT.CONNECT, { activeAddress });
-      // A site that connected through `window.gleam` chose Gleam, so its
-      // `window.arweaveWallet` stops forwarding to another installed wallet.
+      // A site that connected through `window.gleam` chose Gleam, so `window.arweaveWallet` stops forwarding elsewhere.
       await siteWallet.setUseGleam(origin, true);
       await connectedNotice.disarm(origin);
       void pushSiteWalletMode(origin);
@@ -237,16 +202,8 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     async transferAoTokens({ token, recipient, amount }, { origin, wallet, activeWalletId, requestApproval }) {
       if (!wallet) throw new Error(userErrorMessage("noActiveWalletSign"));
 
-      // Best-effort: the same denomination/ticker read the token list uses
-      // for balances, so the approval amount can render scaled with its
-      // ticker instead of as a raw atomic integer. A failed, unresolvable,
-      // or hanging lookup (unconfigured peer, unreachable HyperBEAM node)
-      // must never block or delay showing the approval — raced against
-      // `TOKEN_METADATA_LOOKUP_TIMEOUT_MS` so a hung peer can't stall the
-      // window open. `formatAmount`/`formatAmountUnit` fall back to the raw
-      // amount and a "smallest units" label when either comes back `null`.
-      // A collectible's transfer of 1 shows as that collectible, as the
-      // L1 path already does, not as 1 unit of an unknown token.
+      // Best-effort: a failed, unresolvable or hanging lookup must never block showing the approval
+      // (raced against `TOKEN_METADATA_LOOKUP_TIMEOUT_MS` elsewhere). A `null` falls back to the raw amount.
       const [{ tokenDenomination, tokenTicker, collectible, impersonating }, fee] = await Promise.all([
         resolveTokenPreview(wallet.address, token),
         quoteTokenTransferFee(token),
@@ -283,9 +240,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     },
 
     async verifyMessage({ data, signature, publicKey: givenKey, options: hashAlgorithm }, { wallet, grant }) {
-      // Verification uses only public material, so it needs no approval.
-      // Checking against the active key tells the site whether a signature
-      // is the user's, so it takes the grant that reveals that key.
+      // Checking against the active key tells the site whether a signature is the user's, so it takes ACCESS_PUBLIC_KEY.
       if (givenKey == null && !grant.permissions.includes("ACCESS_PUBLIC_KEY")) {
         throw new Error(dappError(`Missing permission(s) for "verifyMessage" without a publicKey: ACCESS_PUBLIC_KEY`));
       }
@@ -318,10 +273,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
 
     async addToken({ id: processId }, { origin, wallet, requestApproval }) {
       if (!wallet) throw new Error(userErrorMessage("noActiveWalletAddToken"));
-      // Already listed: nothing to ask the user.
       if (await reads.isTokenAdded({ address: wallet.address, processId })) return undefined;
-      // Resolving first proves the id answers as a token, and gives the
-      // prompt a ticker and name to show instead of only the id.
       const token = await reads.resolveWatchedToken({ address: wallet.address, processId });
       return requestApproval({
         kind: "addToken",
@@ -344,9 +296,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
   ): Promise<unknown> {
     const settings = await reads.getNetworkSettings();
     const { gatewayUrl } = settings;
-    // A token transfer to an arweave-scheduler process moves no AR, so it
-    // shows as the token it sends, read from the transaction's own tags.
-    // One that can't be read cleanly shows as the plain transaction, warned.
+    // A token transfer moves no AR, so it's read from the transaction's own tags instead; unreadable ones show as plain, warned.
     const reading = transaction.target
       ? readL1TokenTransfer({
           target: transaction.target,
@@ -355,21 +305,15 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
           tags: transaction.tags,
         })
       : null;
-    // The reader reads a transfer only when it sends no AR or just the
-    // activation winston; any other AR value shows as the plain transaction.
     const tokenTransfer = reading?.kind === "transfer" ? reading : null;
     const tokenMetadata =
       tokenTransfer && wallet ? await resolveTokenPreview(wallet.address, tokenTransfer.processId) : null;
-    // A collectible's transfer of 1 shows as that collectible, as the
-    // hardware-wallet step already does, not as 1 unit of an unknown token.
+    // A collectible's transfer of 1 shows as that collectible, not as 1 unit of an unknown token.
     const collectible =
       tokenTransfer && tokenMetadata?.collectible && tokenTransfer.quantity === COLLECTIBLE_TRANSFER_QUANTITY
         ? { id: tokenTransfer.processId }
         : null;
-    // The dApp's reward is the fee actually charged. Without one, the quote
-    // the preview shows becomes the reward, so a gateway can't charge more
-    // than the user approved. A bundled dispatch carries no reward at all,
-    // so its preview shows no fee.
+    // Without a reward, the previewed quote becomes it, so a gateway can't charge more than approved. A bundled dispatch has no fee.
     const bundled =
       kind === "dispatch" &&
       dispatchesViaBundler(transaction, transaction.data.byteLength, {
@@ -378,8 +322,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     const fee = bundled
       ? null
       : (transaction.reward ?? (await estimateFee(gatewayUrl, transaction.target, transaction.data.byteLength)).fee);
-    // The activation winston is AR the transaction moves, so the fee shown
-    // counts it, as the device step does. The reward signed stays `fee`.
+    // The displayed fee folds in the activation winston the transaction moves; the signed reward stays `fee`.
     const shownFee =
       fee !== null && tokenTransfer && tokenTransfer.value !== "0" ? (BigInt(fee) + BigInt(tokenTransfer.value)).toString() : fee;
     return requestApproval({
@@ -421,11 +364,6 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
   ): Promise<unknown> {
     const [first] = items;
     const signed = kind === "signDataItem" ? items.slice(0, 1) : items;
-    // Scale and ticker for each AO transfer, so it shows like a
-    // `transferAoTokens` request. Unresolved metadata shows raw units; a
-    // collectible's transfer of 1 shows as that collectible, as the L1
-    // path already does. The full preview is carried, not the
-    // denom/ticker-only wrapper, so the flag survives.
     const itemTokenMetadata = await Promise.all(
       signed.map((item) => {
         const transfer = readAoTransferMessage({ target: item.target, tags: item.tags });

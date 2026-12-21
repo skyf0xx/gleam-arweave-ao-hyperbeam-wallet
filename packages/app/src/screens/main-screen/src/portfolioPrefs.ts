@@ -1,6 +1,5 @@
 import type { PortfolioHistoryRange, PortfolioScope } from "@gleam/core";
 
-// A per-device view preference, so plain localStorage; it can throw or be empty in some contexts.
 const PORTFOLIO_SCOPE_STORAGE_KEY = "gleam:portfolioScope";
 
 export function readPortfolioScope(): PortfolioScope {
@@ -15,7 +14,7 @@ export function writePortfolioScope(scope: PortfolioScope): void {
   try {
     window.localStorage.setItem(PORTFOLIO_SCOPE_STORAGE_KEY, scope);
   } catch {
-    // Not persisting only means the next open starts on this wallet.
+    // Harmless: next open just starts on this wallet.
   }
 }
 
@@ -35,6 +34,6 @@ export function writePortfolioRange(range: PortfolioHistoryRange): void {
   try {
     window.localStorage.setItem(PORTFOLIO_RANGE_STORAGE_KEY, range);
   } catch {
-    // Not persisting only means the next open starts on 7D.
+    // Harmless: next open just starts on 7D.
   }
 }

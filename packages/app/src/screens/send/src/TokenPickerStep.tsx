@@ -12,48 +12,22 @@ import { displayTicker } from "../../main-screen/src/formatWinston";
 import type { WalletBalances } from "../../activity";
 import { SkeletonPickerRow } from "./SkeletonPickerRow";
 
-/**
- * Shown in place of a formatted amount for a `TokenBalance` whose
- * `available` is `false` (`handlers/reads.ts`: a failed HyperBEAM read, or
- * an unconfirmed non-AO denomination) — such a row's `quantity`/
- * `denomination` can't be trusted for display or for a max-send check, so
- * the row is shown but not selectable (`onClick` omitted).
- */
+// A row whose `available` is false has a `quantity`/`denomination` that
+// can't be trusted for display or a max-send check, so it is shown but not
+// selectable (`onClick` omitted).
 const unavailableTokenBalanceLabel = () => t("send.unavailable");
 
-/**
- * Synthetic `TokenBalance` for the AO default row when `balancesQuery.data`
- * has no matching AO entry yet (unloaded, or a wallet that genuinely holds
- * none). Gives the row a real, selectable `token: null`-equivalent — every
- * row here must stay clickable, so a `div`-only "coming soon" row (what
- * `TokenRow` renders when `onClick` is `undefined`) isn't an option.
- * `address` mirrors the connected wallet since nothing downstream of
- * `selectedToken` reads anything but `processId`/`ticker`/`denomination`/
- * `quantity` (see `handleContinue`/`handleSign` above).
- */
 function defaultAoTokenBalance(walletAddress: string): TokenBalance {
   return {
     address: walletAddress,
     processId: DEFAULT_AO_TOKEN.processId as string,
     ticker: DEFAULT_AO_TOKEN.ticker,
-    // AO's own scale, so an amount typed before the balances load converts right.
     denomination: 12,
     name: DEFAULT_AO_TOKEN.name,
     quantity: "0",
   };
 }
 
-/**
- * Token picker — a pushed screen (`WalletSwitcherView.tsx`'s established
- * "ScreenHeader + rows" pattern, not a dropdown/modal). AR and AO are
- * synthetic default rows (mirroring `MainScreenView`'s Tokens tab — see
- * `buildDefaultTokenRows`/`nonDefaultTokenBalances` there): AR is
- * `token: null`, and AO is always rendered above any other watched AO
- * tokens, falling back to `DEFAULT_AR_TOKEN`/`DEFAULT_AO_TOKEN`'s `"0"`
- * `defaultDisplayAmount` while `balancesQuery.data` is unloaded or has no
- * AO entry, and updating to the real balance once it resolves. Every row
- * is genuinely selectable — there is no disabled/"coming soon" state.
- */
 export function TokenPickerStep({
   walletAddress,
   balancesQuery,

@@ -16,10 +16,6 @@ import type { PriceTickerPort } from "./price-ticker";
 /** `ProtocolMap` messages the runtime pushes to a site's open pages. */
 export type TabPush = "providerEvent" | "siteWalletMode";
 
-/**
- * The browser tabs showing web pages, which connected dApps run in. The
- * runtime decides which tabs hear a push; this only finds and reaches them.
- */
 export interface TabsPort {
   /** Every open tab showing an http(s) page. */
   webTabs(): Promise<SiteTab[]>;
@@ -30,10 +26,7 @@ export interface TabsPort {
   send<K extends TabPush>(tabId: number, type: K, data: Parameters<ProtocolMap[K]>[0]): Promise<void>;
 }
 
-/**
- * Tells the user that a site's wallet button connected Gleam without a
- * prompt, with a way to disconnect. Informational: nothing waits on it.
- */
+/** Informational: nothing waits on it. */
 export interface SiteNoticePort {
   showConnected(site: { origin: string; favIconUrl: string | null }): Promise<void>;
 }
@@ -43,11 +36,7 @@ export interface LockIndicatorPort {
   setLocked(locked: boolean): Promise<void>;
 }
 
-/**
- * Everything `createRuntime` needs from the shell it runs in. A shell
- * builds one of these from its own adapters; the runtime never reaches
- * past it to a platform API.
- */
+/** A shell builds one of these from its own adapters; the runtime never reaches past it to a platform API. */
 export interface Platform {
   storage: StoragePort;
   sessionKeys: SessionKeyStorePort;

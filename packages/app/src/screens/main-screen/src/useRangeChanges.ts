@@ -13,12 +13,7 @@ function seriesChange(series: PortfolioHistoryPoint[]): number | undefined {
   return last / first - 1;
 }
 
-/**
- * Each token row's price change over the range the chart shows, so the rows
- * and the total above them cover the same period. On 24H that is the spot
- * read's own move. On a longer range only a token with a market listing has
- * a history; an orderbook-priced token shows no change rather than its 24h one.
- */
+/** On a longer range only a token with a market listing has a history; an orderbook-priced token shows no change rather than its 24h one. */
 export function useRangeChanges(
   runtime: RuntimePort,
   range: PortfolioHistoryRange,

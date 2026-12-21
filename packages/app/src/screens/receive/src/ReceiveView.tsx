@@ -5,10 +5,6 @@ import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { useAddressIdentity } from "../../../address-identity";
 import { useT } from "../../../i18n";
 
-/**
- * QR + full address + one-tap copy. See `QrCode`'s own doc comment for
- * the QR-encoding limitation carried into this screen.
- */
 export interface ReceiveViewProps {
   wallet: WalletSummary;
   onBack: () => void;
@@ -33,7 +29,6 @@ export function ReceiveView({ wallet, onBack }: ReceiveViewProps) {
 
         <QrCode value={wallet.address} />
 
-        {/* In silica, a lens runs from the address down to the foot of the screen; the QR stays off it. */}
         <div className="gleam-lens-down flex flex-1 flex-col items-center gap-5 self-stretch silica:-mx-6 silica:-mb-6 silica:px-6 silica:pb-6 silica:pt-5 phone:silica:-mx-5 phone:silica:px-5">
           <div className="flex w-full flex-col gap-2">
             <span className="text-center text-label font-semibold text-muted">{watchOnly ? t("receive.watchedAddress") : t("receive.yourAddress")}</span>

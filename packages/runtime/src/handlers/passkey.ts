@@ -26,12 +26,7 @@ function decodePrfOutput(value: string): Uint8Array<ArrayBuffer> {
   }
 }
 
-/**
- * Passkey unlock. The passkey never replaces the password: it wraps it.
- * Unlocking unwraps the password with the passkey's PRF output and runs
- * the ordinary password unlock, so every wallet, the auto-lock timer and
- * the key session behave exactly as after typing the password.
- */
+/** The passkey never replaces the password: it wraps it, and unlocking runs the ordinary password unlock on the unwrapped result. */
 export class PasskeyHandler {
   constructor(
     private readonly storage: StoragePort,
@@ -39,8 +34,8 @@ export class PasskeyHandler {
   ) {}
 
   /**
-   * An enrollment outlives the vault password it wraps when the last
-   * keyfile wallet is removed, so it is dropped here rather than offered.
+   * An enrollment can outlive the vault password it wraps, once the last
+   * keyfile wallet is removed. It is dropped here rather than offered.
    */
   private async loadEnrollment(): Promise<PasskeyEnrollment | null> {
     const raw = await this.storage.get<unknown>(PASSKEY_KEY);
@@ -97,11 +92,7 @@ export class PasskeyHandler {
     try {
       return await this.vault.unlockWallet({ password });
     } catch (error) {
-      // Only a password the vault no longer accepts means the enrollment is
-      // stale: every wallet it protected was removed and a new password set.
-      // A KDF, storage or keyring fault reaches here too, and deleting the
-      // passkey for it would cost the user the convenient way in that only
-      // the password can set up again.
+      // Only a rejected password means the enrollment is stale; a KDF/storage/keyring fault must not delete it too.
       if (!(error instanceof Error && error.message === userErrorMessage("passwordFailed"))) throw error;
       await this.removePasskey();
       throw new Error(userErrorMessage("passkeyStale"));

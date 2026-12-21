@@ -2,7 +2,6 @@ import { errorMessage, type Deps, type Problem } from "./shared.ts";
 
 export type ApiResult = { ok: true; body: unknown } | { ok: false; issues: Problem[] };
 
-/** One request to the points API; every failure becomes one-line problems that say what to do next. */
 export async function callApi(deps: Deps, path: string, init: RequestInit | undefined, rerun: string): Promise<ApiResult> {
   const url = `${deps.apiUrl.replace(/\/+$/, "")}${path}`;
   let response: Response;

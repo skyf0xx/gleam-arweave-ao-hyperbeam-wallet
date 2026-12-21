@@ -1,11 +1,6 @@
 #!/usr/bin/env node
 // @ts-check
-// Lists the security-surface paths a PR touches, writes them to the job
-// summary, and fails unless the PR body ticks the surface box. Run by
-// .github/workflows/surface.yml. Plain .mjs on bare Node: no install.
-//
-// Usage: node scripts/surface-check.mjs <base-sha>
-// Env: PR_BODY, PR_AUTHOR, GITHUB_STEP_SUMMARY (all optional).
+// A plain .mjs file. It runs on bare Node with no install.
 
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
@@ -23,11 +18,9 @@ const TIER_NAMES = {
   5: "other ways in",
 };
 
-/** The PR template's box, ticked. */
 export const ACKNOWLEDGED = /^\s*[-*]\s*\[[xX]\]\s*Touches `?security\/surface\.txt`? paths/m;
 
 /**
- * Each changed file on the surface, with its entry's tier.
  * @param {string[]} files
  * @param {{ tier: string, path: string }[]} entries
  * @returns {{ file: string, tier: number, path: string }[]}
@@ -43,7 +36,6 @@ export function touchedSurface(files, entries) {
 }
 
 /**
- * The verdict for one PR.
  * @param {{ file: string, tier: number }[]} touched
  * @param {{ body: string, author: string }} pr
  * @returns {{ ok: boolean, message: string }}
@@ -52,7 +44,6 @@ export function verdict(touched, { body, author }) {
   if (touched.length === 0) return { ok: true, message: "No security-surface paths touched." };
   const highest = Math.min(...touched.map(({ tier }) => tier));
   const summary = `Touches ${touched.length} security-surface path(s); highest tier ${highest} (${TIER_NAMES[highest]}). The next release needs a fresh audit.`;
-  // Dependabot can't tick a box; the release gate still sees its lockfile change.
   if (author === "dependabot[bot]" || ACKNOWLEDGED.test(body)) return { ok: true, message: summary };
   return {
     ok: false,

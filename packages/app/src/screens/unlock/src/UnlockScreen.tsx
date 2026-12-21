@@ -7,35 +7,24 @@ import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { securityPhraseIconSvg } from "../../../security-phrase-icon";
 import { useT, type TFunction } from "../../../i18n";
 
-/**
- * A pure brand moment, global unlock: no per-wallet identity (avatar/name/
- * address) rendered here at all — this component doesn't even accept a
- * wallet prop, on purpose, so it can't regress into showing one.
- */
 export interface UnlockScreenProps {
   onUnlock: (password: string) => void;
   unlocking?: boolean;
   errorMessage?: string;
   onForgotPassword: () => void;
-  /** Line under the wordmark. The approval window says why it's asking. */
   tagline?: string;
-  /** Present when a passkey is set up. It becomes the primary way in, with the password one tap away. */
   passkey?: PasskeyUnlockProps;
-  /** Present when biometric unlock is set up. It takes the passkey's place. */
   biometrics?: BiometricUnlockProps;
-  /** The user's anti-phishing phrase, when one is set. */
   securityPhrase?: SecurityPhrase | null;
 }
 
 export interface PasskeyUnlockProps {
   onUnlock: () => void;
   busy: boolean;
-  /** Why the last passkey attempt didn't unlock. A cancel is `muted`, not an error. */
   notice?: { text: string; tone: "muted" | "error" };
 }
 
 export interface BiometricUnlockProps extends PasskeyUnlockProps {
-  /** What the device calls it, mid-sentence: "Face ID", "fingerprint". */
   label: string;
 }
 
@@ -84,7 +73,6 @@ export function UnlockScreen({
 }: UnlockScreenProps) {
   const t = useT();
   const quick = quickUnlockFor(t, passkey, biometrics);
-  // The form and the links stay disabled while the other way in is running.
   const locked = unlocking || (quick?.busy ?? false);
   const [usePassword, setUsePassword] = useState(false);
   const { password, setPassword } = usePasswordEntry({ submitting: unlocking, serverError: errorMessage });
@@ -121,7 +109,6 @@ export function UnlockScreen({
   return (
     <div className="flex min-h-full flex-col items-center px-8 phone:px-5 pb-6 phone:pb-0 pt-7 phone:pt-4">
       <div className="h-2 w-full" aria-hidden="true" />
-      {/* With the keyboard up there is no room for the wordmark; the security phrase below it stays. */}
       <div className="mt-16 mb-2 phone:mt-6 phone:[@media(max-height:560px)]:hidden">
         <BeamMark tagline={tagline ?? t("unlock.tagline")} />
       </div>

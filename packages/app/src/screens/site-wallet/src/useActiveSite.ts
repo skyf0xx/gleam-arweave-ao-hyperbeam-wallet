@@ -5,10 +5,8 @@ import type { ActiveSite, PermissionType, RuntimePort } from "@gleam/core";
 
 export const activeSiteKey = ["activeSite"] as const;
 
-/**
- * The site in the active tab. The side panel stays open across tabs, so
- * this reads again whenever the platform reports the active tab changed.
- */
+// The side panel stays open across tabs, so this reads again whenever the
+// platform reports the active tab changed.
 export function useActiveSite(runtime: RuntimePort) {
   const queryClient = useQueryClient();
   const { activeSite } = usePlatform();

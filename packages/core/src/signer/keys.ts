@@ -6,9 +6,9 @@ import type { SessionKeyStorePort } from "../ports/session-keys";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
-// The Arweave RSA fields only: a stored JWK's `alg`/`key_ops`/`use` can
-// contradict the import (e.g. an `alg` of RSA-OAEP on a PSS import), and
-// WebCrypto rejects the key if so.
+// Keeps only the RSA fields Arweave uses. A stored JWK's alg, key_ops
+// or use fields can contradict the import, for example alg RSA-OAEP on
+// a PSS import. WebCrypto then rejects the key.
 function rsaPrivateJwk(jwk: JWKInterface): JsonWebKey {
   const { kty, n, e, d, p, q, dp, dq, qi } = jwk;
   return { kty, n, e, d, p, q, dp, dq, qi, ext: true };
@@ -33,16 +33,16 @@ async function signPssWith(key: CryptoKey, data: Bytes, saltLength: number): Pro
 }
 
 async function decryptOaepWith(key: CryptoKey, ciphertext: Bytes, label?: ArrayBuffer): Promise<Bytes> {
-  // Chrome rejects `label: undefined`, so an absent label must be a missing key.
+  // Chrome rejects `label: undefined`. An absent label must leave the key out entirely.
   const params: EncryptAlgorithm = label ? { name: "RSA-OAEP", label } : { name: "RSA-OAEP" };
   return new Uint8Array(await crypto.subtle.decrypt(params, key, ciphertext));
 }
 
 /**
  * Generates a fresh Arweave keyfile: RSA-4096, public exponent 65537.
- * The result is plaintext key material, so callers encrypt it into a
- * `VaultEnvelope` before it touches any storage. The `CryptoKey` has to be
- * extractable for the export; it is dropped once the JWK is read out.
+ * The result is plaintext key material. Callers must encrypt it into a
+ * vault envelope before it touches any storage. The CryptoKey has to
+ * be extractable for the export, and is dropped once the JWK is read out.
  */
 export async function generateJWK(): Promise<JWKInterface> {
   const pair = await crypto.subtle.generateKey(
@@ -55,7 +55,7 @@ export async function generateJWK(): Promise<JWKInterface> {
   return { kty, e, n, d, p, q, dp, dq, qi };
 }
 
-/** A `Signer` over a decrypted keyfile JWK. The key is imported per call and never cached as a `CryptoKey`. */
+/** A signer over a decrypted keyfile. The key is imported fresh on each call, never cached. */
 export function signerFromJwk(jwk: JWKInterface, address: string): Signer {
   return {
     address,
@@ -70,16 +70,16 @@ export function signerFromJwk(jwk: JWKInterface, address: string): Signer {
 }
 
 /**
- * Non-extractable handles to one wallet's private key. WebCrypto binds an
- * RSA-PSS key to a single hash, so there is one signing key per hash a
- * caller may ask for.
+ * Non-extractable handles to one wallet's private key. WebCrypto binds
+ * an RSA-PSS key to a single hash. There's one signing key here for
+ * each hash a caller may ask for.
  */
 export interface SessionKeyHandles {
   pss: Record<MessageHashAlgorithm, CryptoKey>;
   oaep: CryptoKey;
 }
 
-/** Imports a decrypted keyfile as `CryptoKey`s that can sign and decrypt but can't be exported. */
+/** Imports a decrypted keyfile as keys that can sign and decrypt, but never be exported. */
 export async function importSessionKeys(jwk: JWKInterface): Promise<SessionKeyHandles> {
   const [pss256, pss384, pss512, oaep] = await Promise.all([
     importPssKey(jwk, "SHA-256"),
@@ -95,7 +95,7 @@ export interface SessionSignerInfo {
   owner: string;
 }
 
-/** A `Signer` whose private-key operations run in a `SessionKeyStorePort`, which never hands the key back. */
+/** A signer whose private-key operations run inside a session key store, which never hands the key itself back. */
 export function signerFromKeyStore(store: SessionKeyStorePort, walletId: string, info: SessionSignerInfo): Signer {
   return {
     address: info.address,

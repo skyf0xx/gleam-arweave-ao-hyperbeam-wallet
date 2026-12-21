@@ -38,11 +38,7 @@ const SCAN_ERROR: Record<Exclude<ScanFailure, "camera-denied">, MessageKey> = {
   invalid: "extension.scanInvalid",
 };
 
-/**
- * A phone in Airgap mode signs over the same QR protocol as a Keystone, so
- * the panel is one flow in two sets of words. What to do at each step is
- * the approval window's banner; the panel holds only the controls.
- */
+/** A phone in Airgap mode signs over the same QR protocol as a Keystone. This panel is one flow with two sets of words. */
 const COPY = {
   keystone: {
     scanButton: "extension.keystoneSigned",
@@ -65,13 +61,10 @@ const COPY = {
   },
 } satisfies Record<string, Record<string, MessageKey | typeof SCAN_ERROR>>;
 
-/** Keeps the background's request open while the user works the device without a message per QR frame. */
+/** How often an activity message goes to the background, so it doesn't send one per QR frame. */
 const ACTIVITY_THROTTLE_MS = 10_000;
 
-/**
- * Builds every request up front, so a batch that can't be shown fails
- * before the user signs any of it.
- */
+/** Builds every request up front. A batch that can't be shown fails before the user signs any of it. */
 function prepare({ payloads, wallet }: Pick<DeviceSignPanelProps, "payloads" | "wallet">): Prepared {
   if (wallet.device?.kind !== "keystone") {
     return { ok: false, message: t("extension.keystoneNoFingerprint") };
@@ -91,7 +84,6 @@ function prepare({ payloads, wallet }: Pick<DeviceSignPanelProps, "payloads" | "
 }
 
 export interface KeystonePanelOptions {
-  /** Where this shell lets the user turn the camera back on. */
   cameraDeniedHelp: CameraDeniedHelp;
   /** Swapped in tests, which have no camera. */
   Scanner?: ComponentType<QrScannerProps>;
@@ -122,7 +114,7 @@ export function createKeystonePanel({ cameraDeniedHelp, Scanner = QrScanner }: K
       onScanningRef.current?.(scanning);
     }, [scanning]);
 
-    // Held back while the air-gapped check runs, so a phone isn't called a Keystone for a frame.
+    // Waits for the air-gapped check. A phone is never shown as a Keystone, even briefly.
     if (!prepared.ok || airgap === undefined) return <></>;
     const copy = airgap ? COPY.airgap : COPY.keystone;
 

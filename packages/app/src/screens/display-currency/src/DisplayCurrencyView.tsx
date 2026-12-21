@@ -6,11 +6,6 @@ import { SearchField } from "@gleam/ui/src/primitives/search-field.tsx";
 import { useDisplaySettings } from "../../../display-settings";
 import { useLocale, useT } from "../../../i18n";
 
-/**
- * Picks the currency every balance and price is shown in: AO and AR first,
- * then the fiat currencies, filtered by code or name as the user types.
- * Choosing one saves it and returns to Settings.
- */
 export interface DisplayCurrencyViewProps {
   runtime: RuntimePort;
   onBack: () => void;
@@ -33,7 +28,6 @@ function fiatSymbol(code: string, locale: string): string {
   }
 }
 
-/** The currency's name in the wallet language, or the English one when the runtime has no name for it. */
 function localizedName(names: Intl.DisplayNames | null, option: CurrencyOption): string {
   try {
     return names?.of(option.code) ?? option.name;
