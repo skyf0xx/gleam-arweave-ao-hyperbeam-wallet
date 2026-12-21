@@ -48,6 +48,16 @@ describe("ui/onboarding: StepDots", () => {
 });
 
 describe("ui/onboarding: PasswordField", () => {
+  it("keeps spell check and keyboard correction off the revealed password", () => {
+    render(<PasswordField label="Password" />);
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    const input = screen.getByLabelText("Password");
+    expect(input.getAttribute("type")).toBe("text");
+    expect(input.getAttribute("spellcheck")).toBe("false");
+    expect(input.getAttribute("autocorrect")).toBe("off");
+    expect(input.getAttribute("autocapitalize")).toBe("none");
+  });
+
   it("toggles reveal state on button click", () => {
     render(<PasswordField label="Password" placeholder="At least 8 characters" />);
     const input = screen.getByPlaceholderText("At least 8 characters") as HTMLInputElement;
