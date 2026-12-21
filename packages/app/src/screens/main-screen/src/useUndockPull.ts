@@ -18,7 +18,6 @@ export const SHEET_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 export interface UndockPullOptions {
   docked: boolean;
   section: RefObject<HTMLElement | null>;
-  /** The pinned header: with the section's tab row, it pulls whatever the list's scroll. */
   header: RefObject<HTMLElement | null>;
   onUndock: () => void;
 }
@@ -49,7 +48,6 @@ export function useUndockPull({ docked, section: sectionRef, header: headerRef, 
     let wheelPull = 0;
     let active = false;
     let onHandle = false;
-    /** Where the finger was when the list had nothing left to scroll. */
     let anchor: number | null = null;
     let threshold = PULL_PX;
     let decided = false;
@@ -111,7 +109,6 @@ export function useUndockPull({ docked, section: sectionRef, header: headerRef, 
         const along = Math.abs(y - startY);
         if (Math.max(across, along) < DIRECTION_SLOP_PX) return;
         decided = true;
-        // A swipe between tabs isn't a pull.
         if (across > along) {
           active = false;
           return;

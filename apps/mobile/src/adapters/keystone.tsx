@@ -5,8 +5,7 @@ import type { DeviceSignPanel } from "@gleam/app/src/approval/device-panels.tsx"
 
 const cameraDeniedHelp = () => t("extension.cameraDeniedHelpMobile");
 
-// The Keystone libraries load when a Keystone screen first opens, so they
-// stay out of the bundle every launch parses.
+// Loaded on first use. The Keystone libraries stay out of the startup parse.
 const keystone = () => import("@gleam/keystone");
 
 const LazyPanel = lazy(async () => ({
@@ -22,11 +21,7 @@ const LazyConnectView = lazy(async () => {
   };
 });
 
-/**
- * Scans through `getUserMedia` in the app's own WebView rather than the
- * native scanner plugin: an animated UR needs every camera frame, and the
- * plugin returns one code per scan.
- */
+// Scans with `getUserMedia`, not the native plugin. An animated UR needs every camera frame. The plugin returns one code per scan.
 export const KeystonePanel: DeviceSignPanel = (props) => (
   <Suspense fallback={null}>
     <LazyPanel {...props} />
@@ -39,7 +34,6 @@ export const KeystoneConnect: HardwareConnectView = (props) => (
   </Suspense>
 );
 
-/** A phone in Airgap mode pairs through the Keystone flow, in its own words. */
 export const AirgapConnect: HardwareConnectView = (props) => (
   <Suspense fallback={null}>
     <LazyConnectView {...props} airgap />

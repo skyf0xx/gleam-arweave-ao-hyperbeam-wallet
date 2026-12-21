@@ -18,7 +18,6 @@ import type { TabPush, TabsPort } from "@gleam/runtime";
 import { serveOnce } from "./comlink-guard";
 import { TABS_REQUEST } from "./dapp-tabs";
 
-/** The runtime worker's entry for page messages (`RuntimeHost.pageCall`). */
 export interface PageRuntime {
   pageCall(type: string, data: unknown, origin: string, tabId: number | undefined): Promise<unknown>;
   tabClosed(tabId: number): Promise<void>;
@@ -27,30 +26,18 @@ export interface PageRuntime {
 export type DappViewBridgePlugin = Pick<DappViewPlugin, "open" | "close" | "postMessage" | "reload" | "setHidden" | "addListener">;
 
 export interface DappBridge {
-  /** Opens `url` in the dApp view with Gleam's provider in every page. */
   open(options: { url: string; frame: DappViewRect }): Promise<void>;
   close(): Promise<void>;
-  /**
-   * The native view sits above the wallet WebView, so anything the wallet
-   * draws over it (the approval sheet) has to hide it first.
-   */
   setHidden(hidden: boolean): Promise<void>;
-  /** The dApp view as the runtime's one browser tab, served to the worker by `serveDappTabs`. */
   tabs: TabsPort;
-  /**
-   * Calls `onChange` when the page in view opens, navigates or closes, so the
-   * main screen's site card re-reads `tabs.activeTab()`.
-   */
   subscribe(onChange: () => void): () => void;
 }
 
 /**
- * The origin a message may act as, or null when it must be dropped. Only
- * the top frame speaks for the page, matching the extension's
- * `allFrames: false`, and only an http(s) origin in its exact serialized
- * form passes: "null", file:, data:, about: and any other scheme don't.
- * The origin is the one native read from the sending frame, never
- * anything in the message.
+ * Returns the origin a message may act as, or null to drop it. Only the top
+ * frame speaks for the page. Only an exact http or https origin passes. The
+ * origin is the one native read from the sending frame. Nothing in the message
+ * sets it.
  */
 export function attestedOrigin(message: DappViewMessage): string | null {
   if (message.isMainFrame !== true) return null;
@@ -71,22 +58,11 @@ function parseEnvelope(data: unknown): PageMessageEnvelope | null {
 }
 
 /**
- * The wallet half of the dApp view's bridge, the counterpart of the
- * extension's content script. A page's envelope reaches the runtime only
- * through `pageCall`, as the content-script tier on the attested origin,
- * so the dispatcher applies the same method table, grants and
- * secure-origin check it does in the extension.
- *
- * Every reply and push is addressed to an exact origin, and native
- * delivers it only while the main frame is still on that origin. A reply
- * goes to the origin the request came from, so a page that navigated
- * meanwhile never sees it.
- *
- * Each cross-origin load of the view gets a new tab id, so a push the
- * runtime meant for one site can't reach the next one through a reused id.
- * Like the extension's content script, which lives as long as one page,
- * the bridge relays a site-mode request once per tab id and each distinct
- * other-wallet report once.
+ * Relays a page's envelopes to the runtime as the content-script tier, on the
+ * attested origin. The dispatcher then applies the same checks as in the
+ * extension. Replies go only to the origin the request came from. Each
+ * cross-origin load gets a new tab id. A push meant for one site can't reach
+ * the next site through a reused id.
  */
 export function createDappBridge({
   plugin,
@@ -150,8 +126,8 @@ export function createDappBridge({
       relayed.modeAsked = true;
       const useGleam = await runtime.pageCall("getSiteWalletMode", undefined, origin, tabId).then(
         (mode) => (mode as { useGleam?: unknown } | null)?.useGleam === true,
-        // Without an answer the other wallet keeps the site, so the page
-        // shouldn't wait for one.
+        // On failure, the other wallet keeps the site. The page should not wait
+        // for an answer.
         () => false,
       );
       reply({ type: SITE_MODE, useGleam } satisfies PageSiteModeEnvelope, origin);
@@ -190,20 +166,16 @@ export function createDappBridge({
     async reload(tabId) {
       if (webTab()?.id === tabId) await plugin.reload();
     },
+    // Posts to the origin the push is for. A page that navigated elsewhere never gets it.
     async send<K extends TabPush>(tabId: number, type: K, data: Parameters<ProtocolMap[K]>[0]) {
       const current = webTab();
       if (!current || current.id !== tabId) throw new Error("That page is no longer open.");
       if (type === "providerEvent") {
-        // Posted to the origin the event is for, so a page that has
-        // navigated elsewhere since the runtime chose this tab never gets it.
         const { origin, event, data: payload } = data as Parameters<ProtocolMap["providerEvent"]>[0];
         const envelope: PageEventEnvelope = { type: EVENT, event, data: payload };
         if (!(await post(envelope, origin))) throw new Error("That page is no longer open.");
         return;
       }
-      // Posted to the origin the push is for, as with `providerEvent`
-      // above, so a page that has navigated elsewhere since the runtime
-      // chose this tab never gets it.
       const { origin, useGleam } = data as Parameters<ProtocolMap["siteWalletMode"]>[0];
       const envelope: PageSiteModeEnvelope = { type: SITE_MODE, useGleam };
       if (!(await post(envelope, origin))) throw new Error("That page is no longer open.");
@@ -223,7 +195,7 @@ export function createDappBridge({
       notify();
     },
     async close() {
-      // The page is gone from the wallet's side even if native fails to say so.
+      // The wallet drops the page even if native fails to report the close.
       try {
         await plugin.close();
       } finally {
@@ -242,7 +214,6 @@ export function createDappBridge({
   };
 }
 
-/** Answers the runtime worker's `createWorkerTabs`. */
 export function serveDappTabs(worker: Worker, tabs: TabsPort): void {
   serveOnce(worker, TABS_REQUEST, tabs, ["webTabs", "activeTab", "reload", "send"]);
 }

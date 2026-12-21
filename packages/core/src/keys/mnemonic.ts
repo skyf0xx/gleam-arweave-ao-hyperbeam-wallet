@@ -3,22 +3,19 @@ import { sha256 } from "../models/bytes";
 
 /**
  * BIP-39 recovery phrases, English wordlist only, as Wander and
- * arweave.app create them. Gleam only imports phrases: it never generates
- * or stores one. Everything here is WebCrypto, so the derivation can't
- * drift with a dependency; `mnemonic.keys.test.ts` checks it against the
- * BIP-39 reference vectors.
+ * arweave.app create them. Gleam only imports phrases: it never
+ * generates or stores one. This uses only WebCrypto, so the derivation
+ * can't drift because of a dependency change.
  */
 
 export const MNEMONIC_WORD_COUNTS = [12, 15, 18, 21, 24] as const;
 
 const WORD_INDEX: ReadonlyMap<string, number> = new Map(BIP39_ENGLISH.map((word, index) => [word, index]));
 
-/** True when `word` is on the BIP-39 English wordlist. */
 export function isMnemonicWord(word: string): boolean {
   return WORD_INDEX.has(word);
 }
 
-/** Wordlist words starting with `prefix`, in list order, at most `limit`. */
 export function suggestMnemonicWords(prefix: string, limit = 4): string[] {
   const needle = prefix.trim().toLowerCase();
   if (needle.length === 0) return [];
@@ -33,11 +30,11 @@ export function suggestMnemonicWords(prefix: string, limit = 4): string[] {
 }
 
 /**
- * Splits pasted or typed text into lowercase words. Phrases come out of
- * notes apps and password managers as `1. word 2. word`, one per line,
- * comma-separated or with non-breaking spaces, so any run of whitespace,
- * commas or semicolons separates words and a leading number such as
- * `1.`, `1)` or `#1` is dropped.
+ * Splits pasted or typed text into lowercase words. Phrases copied from
+ * notes apps and password managers can come numbered, one per line,
+ * comma-separated, or with odd spacing. Any run of whitespace, commas
+ * or semicolons splits words, and a leading number like `1.`, `1)` or
+ * `#1` is dropped.
  */
 export function splitPhrase(raw: string): string[] {
   return raw
@@ -56,10 +53,10 @@ export type MnemonicProblem =
 export type MnemonicCheck = { valid: true } | { valid: false; problem: MnemonicProblem };
 
 /**
- * Checks length, wordlist membership and the BIP-39 checksum. Wander's own
- * check skips the checksum; Gleam enforces it, because a mistyped word that
- * is still on the list would otherwise import a different, empty wallet.
- * `positions` are zero-based.
+ * Checks word count, that every word is on the list, and the BIP-39
+ * checksum. Wander skips the checksum check; Gleam enforces it. A
+ * mistyped word that's still on the list would otherwise import a
+ * different, empty wallet. `positions` count from zero.
  */
 export async function checkMnemonic(words: readonly string[]): Promise<MnemonicCheck> {
   const unknown = words.flatMap((word, position) => (WORD_INDEX.has(word) ? [] : [position]));
@@ -69,8 +66,8 @@ export async function checkMnemonic(words: readonly string[]): Promise<MnemonicC
     return { valid: false, problem: { kind: "wordCount", count: words.length } };
   }
 
-  // Each word is 11 bits. The first 32/33 of them are entropy, the rest
-  // the leading bits of SHA-256(entropy).
+  // Each word is 11 bits. Most of those bits are entropy; the rest are
+  // the leading bits of the entropy's hash, used as a checksum.
   const totalBits = words.length * 11;
   const checksumBits = totalBits / 33;
   const entropyBytes = (totalBits - checksumBits) / 8;
@@ -96,9 +93,9 @@ export async function checkMnemonic(words: readonly string[]): Promise<MnemonicC
 }
 
 /**
- * BIP-39 seed: PBKDF2-HMAC-SHA512 over the space-joined words, salt
- * `"mnemonic"` (no passphrase, as Wander uses none), 2048 rounds, 64 bytes.
- * The caller owns the returned bytes and should zero them when done.
+ * Turns the words into a BIP-39 seed, with no extra passphrase, same
+ * as Wander. The caller owns the returned bytes and should zero them
+ * out when done.
  */
 export async function mnemonicToSeed(words: readonly string[]): Promise<Uint8Array> {
   const encoder = new TextEncoder();

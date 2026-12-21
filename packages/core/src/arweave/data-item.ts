@@ -6,20 +6,18 @@ import { isArweaveId } from "../models/arweave-id";
 import { concatBytes, sha256 } from "../models/bytes";
 
 /**
- * ANS-104 data items with signature type 1 (Arweave RSA-PSS 4096), built
- * from plain `Uint8Array`s and WebCrypto. Every item Gleam signs (AO
- * sends, dApp `signDataItem`, bundled `dispatch`) goes through
- * here: build the unsigned bytes from the owner alone, sign the deep
- * hash wherever the key lives (keyfile in memory, or a hardware device),
- * then write the signature in.
+ * ANS-104 data items using RSA-PSS signatures, built from plain byte
+ * arrays and WebCrypto. Every item Gleam signs goes through here: build
+ * the unsigned bytes from the owner alone, sign the hash wherever the
+ * key lives (a keyfile in memory, or a hardware device), then write the
+ * signature in.
  *
- * Not arbundles: its web build's `ArweaveSigner.verify` hands the owner's
- * raw bytes to `crypto.subtle.importKey("jwk", { n: <Uint8Array> })`,
- * which Chrome rejects, and it needs a full JWK just to build an item.
- * The encoding matches arbundles' `createData` byte for byte
- * (`data-item.arweave.test.ts`), including its anchor handling: a
- * string anchor is UTF-8 encoded and must be 32 bytes, and an absent
- * anchor leaves the presence byte at 0.
+ * This doesn't use the arbundles library. Its web build hands Chrome's
+ * crypto API the owner's raw bytes in a way Chrome rejects, and it
+ * needs a full key just to build an item. The byte encoding here
+ * matches arbundles exactly, anchor handling included: a string anchor
+ * is UTF-8 encoded and must be 32 bytes, and a missing anchor leaves
+ * its presence byte at 0.
  */
 
 export interface DataItemTag {
@@ -29,15 +27,12 @@ export interface DataItemTag {
 
 export interface DataItemFields {
   data: Uint8Array;
-  /** Base64url Arweave id (32 bytes). Empty or absent means no target. */
   target?: string;
-  /** 32 bytes once UTF-8 encoded. Empty or absent means no anchor. */
   anchor?: string;
   tags?: DataItemTag[];
 }
 
 export interface SignedDataItem {
-  /** Base64url SHA-256 of the signature. */
   id: string;
   raw: Bytes;
 }
@@ -55,7 +50,6 @@ const MAX_TAG_BYTES = 4096;
 
 const encoder = new TextEncoder();
 
-/** Unsigned little-endian integer of `width` bytes, as ANS-104's header fields are encoded. */
 function littleEndian(value: number, width: number): Bytes {
   const out = new Uint8Array(width);
   let remaining = value;
@@ -74,7 +68,6 @@ function readLittleEndian(bytes: Uint8Array, offset: number, width: number): num
   return value;
 }
 
-/** Avro zigzag-varint `long`, the length prefix ANS-104's tag encoding uses. */
 function avroLong(value: number): number[] {
   let zigzag = value * 2;
   const out: number[] = [];
@@ -87,7 +80,6 @@ function avroLong(value: number): number[] {
   return out;
 }
 
-/** Avro array-of-`{name, value}`-bytes encoding of `tags`, per ANS-104. */
 function encodeTags(tags: DataItemTag[]): Bytes {
   if (tags.length === 0) return new Uint8Array();
   const parts: Uint8Array[] = [new Uint8Array(avroLong(tags.length))];
@@ -110,7 +102,6 @@ async function sha384(data: Bytes): Promise<Bytes> {
   return new Uint8Array(await crypto.subtle.digest("SHA-384", data));
 }
 
-/** Arweave's deep hash over a list of blobs (no nested lists — ANS-104 never needs them). */
 async function deepHash(chunks: Bytes[]): Promise<Bytes> {
   let accumulator = await sha384(encoder.encode(`list${chunks.length}`));
   for (const chunk of chunks) {
@@ -146,10 +137,6 @@ function anchorBytes(anchor: string | undefined): Bytes | null {
   return bytes;
 }
 
-/**
- * The raw bytes of an unsigned item: the full ANS-104 layout with the
- * signature field zero-filled. This is what a device signs from.
- */
 export function buildUnsignedDataItem(ownerB64Url: string, fields: DataItemFields): Bytes {
   const owner = ownerBytes(ownerB64Url);
   const target = targetBytes(fields.target);
@@ -177,7 +164,6 @@ interface DataItemParts {
   data: Bytes;
 }
 
-/** Splits a raw item into the fields its deep hash covers. Throws on anything that isn't a type-1 item. */
 function parseDataItem(raw: Uint8Array): DataItemParts {
   const fail = (why: string): never => {
     throw new Error(`Not a valid ANS-104 data item: ${why}.`);
@@ -206,7 +192,6 @@ function parseDataItem(raw: Uint8Array): DataItemParts {
   return { owner, target, anchor, tags, data };
 }
 
-/** Reads one Avro zigzag-varint `long` at `offset`. Returns the value and the offset after it. */
 function readAvroLong(bytes: Uint8Array, offset: number): [number, number] {
   let zigzag = 0;
   let scale = 1;
@@ -224,7 +209,6 @@ function readAvroLong(bytes: Uint8Array, offset: number): [number, number] {
 
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
-/** The inverse of `encodeTags`, for the single-block arrays every ANS-104 encoder writes. */
 function decodeTags(bytes: Uint8Array): DataItemTag[] {
   if (bytes.byteLength === 0) return [];
   const tags: DataItemTag[] = [];
@@ -248,7 +232,6 @@ function decodeTags(bytes: Uint8Array): DataItemTag[] {
   return tags;
 }
 
-/** What an item says, decoded: its target (empty when absent), anchor, tags and data. */
 export function readDataItemFields(raw: Uint8Array): { target: string; anchor: string; tags: DataItemTag[]; data: Bytes } {
   const { target, anchor, tags, data } = parseDataItem(raw);
   return {
@@ -259,7 +242,6 @@ export function readDataItemFields(raw: Uint8Array): { target: string; anchor: s
   };
 }
 
-/** The deep hash a signer signs, recomputed from the item's own bytes. */
 export async function dataItemSignatureData(raw: Uint8Array): Promise<Bytes> {
   const { owner, target, anchor, tags, data } = parseDataItem(raw);
   return deepHash([
@@ -282,16 +264,10 @@ function sameOwner(a: string, b: string): boolean {
   }
 }
 
-/** The item's owner as base64url, as stored on a wallet record. */
 export function dataItemOwner(raw: Uint8Array): string {
   return bytesToBase64Url(parseDataItem(raw).owner);
 }
 
-/**
- * True only when `signature` is a valid RSA-PSS signature by
- * `ownerB64Url` over this item's deep hash, and the item names that same
- * owner.
- */
 export async function verifyDataItemSignature(
   unsigned: Uint8Array,
   signature: Uint8Array,
@@ -310,12 +286,6 @@ export async function verifyDataItemSignature(
   return verifyRsaPss(ownerB64Url, message, new Uint8Array(signature));
 }
 
-/**
- * Writes `signature` into bytes 2..514 of the item after checking that
- * the item names `expectedOwner` (the wallet's stored public key) and
- * the signature verifies against it. Throws rather than return an item
- * signed by anyone else.
- */
 export async function applyDataItemSignature(
   unsigned: Uint8Array,
   signature: Uint8Array,
@@ -329,7 +299,6 @@ export async function applyDataItemSignature(
   return { id: bytesToBase64Url(await sha256(new Uint8Array(signature))), raw };
 }
 
-/** Signs an unsigned item's deep hash with a keyfile. Returns the raw 512-byte signature. */
 export async function signDataItemWithSigner(unsigned: Uint8Array, signer: Signer): Promise<Bytes> {
   if (!sameOwner(dataItemOwner(unsigned), signer.owner)) {
     throw new Error(userErrorMessage("dataItemOwnerMismatch"));
@@ -341,7 +310,6 @@ export async function signDataItemWithSigner(unsigned: Uint8Array, signer: Signe
   return signature;
 }
 
-/** Build → sign with the keyfile → apply. */
 export async function createSignedDataItem(signer: Signer, fields: DataItemFields): Promise<SignedDataItem> {
   const unsigned = buildUnsignedDataItem(signer.owner, fields);
   return applyDataItemSignature(unsigned, await signDataItemWithSigner(unsigned, signer), signer.owner);

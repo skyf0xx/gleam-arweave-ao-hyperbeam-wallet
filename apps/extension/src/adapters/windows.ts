@@ -3,19 +3,7 @@ import type { ApprovalPresenterPort, StoragePort } from "@gleam/core";
 import { updateStored } from "@gleam/runtime/src/storage-update.ts";
 import { openPopupWindow } from "@/src/popup-window";
 
-/**
- * Implements `ApprovalPresenterPort` with one `browser.windows` popup per
- * request (the `approval` entrypoint, ~390x640, focused). The user
- * closing that window is the dismissal `onDismissed` reports.
- *
- * Window tracking: the port is keyed by `requestId`, but
- * `browser.windows` by numeric window id. The `requestId -> windowId` map
- * lives in `session:approvalWindows`, so a service worker that restarts
- * while an approval window is open can still close, focus, or notice the
- * user closing that window. Every read-modify-write of the map goes through
- * `updateStored`, so concurrent creates and closes can't drop each other's
- * entries.
- */
+// The requestId-to-windowId map is stored in `session:approvalWindows`. A restarted worker can still close, focus or notice a closed window. Updates go through `updateStored`.
 const APPROVAL_WINDOW_PATH = "/approval.html";
 const APPROVAL_WINDOWS_KEY = "session:approvalWindows";
 
@@ -44,7 +32,6 @@ export class WindowApprovalPresenter implements ApprovalPresenterPort {
     return readMap(await this.storage.get<unknown>(APPROVAL_WINDOWS_KEY));
   }
 
-  /** Removes `requestId` from the map and returns its window id, if it had one. */
   private async untrack(requestId: string): Promise<number | undefined> {
     let windowId: number | undefined;
     await updateStored(this.storage, APPROVAL_WINDOWS_KEY, (current) => {
@@ -66,14 +53,13 @@ export class WindowApprovalPresenter implements ApprovalPresenterPort {
   }
 
   async dismiss(requestId: string): Promise<void> {
-    // Untracked first, so the `onRemoved` this causes isn't reported as
-    // the user closing the window.
+    // Untrack the window first. Otherwise the `onRemoved` this causes is reported as the user closing it.
     const windowId = await this.untrack(requestId);
     if (windowId === undefined) return;
     try {
       await browser.windows.remove(windowId);
     } catch {
-      // Already closed by the user — nothing left to do.
+    // The user already closed it.
     }
   }
 
@@ -87,11 +73,7 @@ export class WindowApprovalPresenter implements ApprovalPresenterPort {
     }
   }
 
-  /**
-   * Call this synchronously at service-worker startup: MV3 only delivers
-   * the `onRemoved` event that wakes a stopped worker to listeners added
-   * in its first turn.
-   */
+  // Call this synchronously at worker startup. MV3 sends `onRemoved` to a waking worker only for listeners added in its first turn.
   onDismissed(listener: (requestId: string) => void): () => void {
     this.dismissedListeners.add(listener);
     if (!this.listeningForRemovals) {

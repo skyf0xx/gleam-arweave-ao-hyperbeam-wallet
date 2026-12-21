@@ -37,17 +37,10 @@ const sw = (word: number) => Uint8Array.from([word >> 8, word & 0xff]);
 const ascii = (text: string) => Array.from(text, (c) => c.charCodeAt(0));
 const VERSION_OK = ok([0, 1, 2, 3, 0]);
 
-/**
- * Answers the Arweave app's APDUs with a WebCrypto key. On each SIGN or
- * SIGN_DATA_ITEM it reports the deep hash of the next payload the test
- * expects, so a payload signed out of order fails the client's hash check.
- */
 class FakeLedger implements LedgerTransport {
   app = "Arweave";
   versions: Uint8Array[] = [VERSION_OK];
-  /** Status word the device answers the final signing chunk with instead of the deep hash. */
   signRefusal: number | null = null;
-  /** While set, the final signing chunk waits on it, as the device waits for the user. */
   hold: Promise<void> | null = null;
   readonly signIns: number[] = [];
   readonly close = vi.fn(async () => {});

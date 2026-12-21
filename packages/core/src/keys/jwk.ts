@@ -8,23 +8,16 @@ const REQUIRED_JWK_FIELDS = ["kty", "e", "n", "d", "p", "q", "dp", "dq", "qi"] a
 
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-/** Arweave keys are RSA-4096 with the public exponent 65537. */
 const ARWEAVE_MODULUS_BYTES = 512;
-/** Unpadded base64url length of 512 bytes. */
 const ARWEAVE_MODULUS_CHARS = 683;
 const ARWEAVE_PUBLIC_EXPONENT = "AQAB";
 
-/** True when `n` decodes to exactly 4096 bits: 512 bytes with the top bit set. */
 function isArweaveModulus(n: string): boolean {
   if (n.length !== ARWEAVE_MODULUS_CHARS) return false;
   const bytes = base64UrlToBytes(n);
   return bytes.length === ARWEAVE_MODULUS_BYTES && (bytes[0]! & 0x80) !== 0;
 }
 
-/**
- * Derives the Arweave address for a JWK. Deterministic: the same JWK
- * always yields the same address.
- */
 export async function deriveAddress(jwk: JWKInterface): Promise<string> {
   return addressFromOwner(jwk.n);
 }
@@ -33,11 +26,6 @@ export type JWKValidationResult =
   | { valid: true; jwk: JWKInterface }
   | { valid: false; reason: string };
 
-/**
- * Validates that `input` (typically `JSON.parse`d from an imported
- * keyfile) has the shape of an RSA Arweave JWK, returning a specific
- * rejection reason rather than a generic error.
- */
 export function validateJWKShape(input: unknown): JWKValidationResult {
   if (!isPlainRecord(input)) {
     return { valid: false, reason: userErrorMessage("keyfileInvalid") };

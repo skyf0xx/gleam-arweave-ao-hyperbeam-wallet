@@ -2,12 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Collectible, CollectibleSendRequest, RuntimePort } from "@gleam/core";
 import { walletQueryKeys } from "./queryKeys";
 
-/**
- * Sends one collectible and, on success, drops it from the wallet's
- * collectibles at once. The background removes it from its cache too, so
- * the refetch this triggers doesn't bring it back while the asset process
- * hasn't read the transaction yet.
- */
+/** The background also drops it from its own cache, so the refetch this triggers doesn't bring it back before the asset process reads the transaction. */
 export function useSendCollectible(runtime: RuntimePort, address: string) {
   const queryClient = useQueryClient();
 

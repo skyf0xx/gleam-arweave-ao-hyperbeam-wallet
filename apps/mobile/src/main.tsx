@@ -7,7 +7,6 @@ import { createMobileAppPlatform } from "./app-platform";
 import "@gleam/app/src/app.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
-// A new key remounts the app, so the Founding gate reads its state again.
 let generation = 0;
 
 function render(platform: AppPlatform) {
@@ -23,7 +22,7 @@ function render(platform: AppPlatform) {
 const platform: AppPlatform = await createMobileAppPlatform({
   onInviteGateChanged: () => {
     generation += 1;
-    // Only runs after a reply from the worker, by which time `platform` is set.
+    // Runs only after a worker reply. By then `platform` is set.
     render(platform);
   },
 });

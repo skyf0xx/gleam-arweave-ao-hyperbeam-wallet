@@ -54,11 +54,7 @@ const approvalRequestSchema = z.object({
   preview: z.unknown().refine(isRecord),
 });
 
-/**
- * `result`, `signingInput` and `device.payloads` hold bytes (payloads, AES
- * IVs, signatures), and `chrome.storage` serializes a `Uint8Array` as a
- * plain object. They are written with `toStored` and read with `fromStored`.
- */
+/** `result` holds bytes. `chrome.storage` serializes a `Uint8Array` as a plain object, so it's written with `toStored` and read with `fromStored`. */
 export interface ApprovalOutcome {
   approved: boolean;
   /** Tagged-binary encoded. */
@@ -70,20 +66,13 @@ export interface PendingApprovalRecord {
   request: ApprovalRequest;
   /** `null` only for a `connect` made before any wallet existed. */
   walletId: string | null;
-  /**
-   * A tagged-binary encoded `SigningRequestInput` or `AddTokenRequestInput`;
-   * `null` for a `connect` request.
-   */
+  /** Tagged-binary encoded `SigningRequestInput` or `AddTokenRequestInput`; `null` for a `connect` request. */
   signingInput: unknown;
   /** A `connect` request's site icon, saved on the grant it creates. */
   siteIcon?: string | null;
   /** Set by `resolveApproval` immediately before the record is removed. */
   outcome?: ApprovalOutcome;
-  /**
-   * Set, in its own write, just before an approval's work runs. Its work
-   * may post a transfer, so a record still carrying it after a worker
-   * restart is never run again: the first run may already have posted.
-   */
+  /** Set just before an approval's work runs. That work can post a transfer, so a record carrying this after a restart is never run again. */
   attempted?: true;
   /** Set once a hardware wallet's request is approved and waits for the device. */
   device?: PendingDeviceSigning;
@@ -125,23 +114,13 @@ export const RESULT_ONLY_KINDS: ReadonlySet<ApprovalKind> = new Set([
   "decrypt",
 ]);
 
-/**
- * A dApp request the site's grant let through, so it must not outlive the
- * grant. A connect makes a new grant from the user's own approval, and a
- * scan attestation comes from the Gleam site, which holds none.
- */
+/** A connect makes a new grant from the user's own approval; a scan attestation comes from the Gleam site, which holds none. */
 export function needsGrant(entry: PendingApprovalRecord): boolean {
   const kind = entry.request.kind;
   return kind !== "connect" && kind !== "scanAttestation" && entry.request.origin !== WALLET_APPROVAL_ORIGIN;
 }
 
-/**
- * A dApp's signing request signs with the wallet that was active when it
- * was made, and its approval shows no account, so it must not outlive that
- * wallet being active. A connect approval names the wallet it connects, so
- * it goes too. addToken doesn't sign, a scan attestation shows and unlocks
- * its own wallet, and Gleam's own requests name theirs.
- */
+/** addToken doesn't sign, a scan attestation shows and unlocks its own wallet, and Gleam's own requests name theirs. */
 export function signsForActiveWallet(entry: PendingApprovalRecord): boolean {
   const kind = entry.request.kind;
   return (

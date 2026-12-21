@@ -12,8 +12,8 @@ export const SITE_ATTEST_STATUS_MESSAGE_TYPE = "gleam-points:attest-status";
 /**
  * `attest.html` hands over the attestation decoded from its link
  * (SCANS.md § The attestation). The extension parses it again with
- * `parseAttestation`, so the page needs no checks of its own. No other
- * key is allowed.
+ * `parseAttestation`. The page needs no checks of its own. No other key
+ * is allowed.
  */
 export interface SiteAttestRequest {
   type: typeof SITE_ATTEST_MESSAGE_TYPE;
@@ -22,27 +22,23 @@ export interface SiteAttestRequest {
 
 /**
  * Why an attestation wasn't recorded. Codes from the points API pass
- * through unchanged; the rest come from the extension.
+ * through unchanged. The rest come from the extension.
  */
 export type SiteAttestErrorCode =
-  // The extension, before anything is signed.
   /** Not a `SiteAttestRequest`, or not from the site's origin. */
   | "refused"
-  /** `parseAttestation` rejected the attestation; the link is broken or edited. */
+  /** `parseAttestation` rejected the attestation. The link is broken or edited. */
   | "invalid_attestation"
-  /** Gleam has no wallet yet. */
   | "no_wallet"
   /** The active wallet's kind can't sign Gleam Points messages. */
   | "unsupported_wallet"
-  /** Another attestation is already waiting in Gleam's window; that one is focused instead. */
+  /** Another attestation is already waiting in Gleam's window. That one is focused instead. */
   | "busy"
-  /** The user rejected the request or closed the window. */
   | "rejected"
   /** The window was left open past the approval timeout. */
   | "timed_out"
   /** Signing failed in the extension (wallet locked, device error). `error` says why. */
   | "signing_failed"
-  /** The points API couldn't be reached, or answered with something unreadable. */
   | "offline"
   // The points API (POINTS.md § Server, scan endpoint codes).
   | "malformed_request"
@@ -64,16 +60,15 @@ export type SiteAttestErrorCode =
   | "rate_limited"
   | "github_unavailable"
   | "challenge_unavailable"
-  /** Any other refusal from the points API. */
   | "server_error";
 
 /**
  * The reply `attest.html` gets once the user has finished in Gleam's
- * window. `points` is atomic (12 decimals, POINTS.md § Rules); it is "0"
- * with `paid: false` when the release's paid places were already taken or
- * no snapshot day exists yet, and the attestation is still recorded.
- * `error` is one sentence with a next step, the same one Gleam's window
- * shows.
+ * window. `points` is atomic (12 decimals, POINTS.md § Rules). It is "0"
+ * with `paid: false` when the release's paid places were already taken,
+ * or no snapshot day exists yet; the attestation is still recorded
+ * either way. `error` is one sentence with a next step, the same one
+ * Gleam's window shows.
  */
 export type SiteAttestResponse =
   | {
@@ -81,7 +76,7 @@ export type SiteAttestResponse =
       attestationId: string;
       points: string;
       paid: boolean;
-      /** Why `paid` is false; null when paid, or when the server didn't say. */
+      /** Why `paid` is false. Null when paid, or when the server didn't say. */
       unpaidReason: "places_taken" | "no_snapshot" | null;
       paidPlacesLeft: number;
     }
@@ -96,7 +91,7 @@ export interface SiteAttestStatusRequest {
   type: typeof SITE_ATTEST_STATUS_MESSAGE_TYPE;
 }
 
-/** The same check `gleam-points:attest` runs before it opens a window, without the attestation. */
+/** The same check `gleam-points:attest` runs before it opens a window, but without the attestation. */
 export type SiteAttestStatusResponse =
   | { ok: true }
   | { ok: false; code: "no_wallet" | "unsupported_wallet" | "wallet_not_registered" };

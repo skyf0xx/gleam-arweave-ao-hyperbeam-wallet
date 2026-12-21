@@ -1,22 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
-/**
- * The explicit-risk-acknowledgment box for the Irreversible/high-exposure
- * tier (e.g. "You haven't sent to this address before"). This is the
- * single component every screen with an Irreversible-tier confirmation
- * composes, rather than each screen inventing its own warning-box markup.
- * Warning red also marks inline errors and notices elsewhere (text field,
- * contacts, the main-screen notice card), but never as a risk box.
- *
- * Deliberately has no `tone`/`variant` prop and always renders in the
- * warning palette — a Routine or Consequential screen has no reason to
- * render this component at all, so there is no "safe" variant to
- * accidentally reach for at the wrong tier.
- */
+/** No `tone` or `variant` prop. It always uses the warning palette, so no "safe" variant exists to pick by mistake. */
 export interface RiskNoticeProps {
   children: ReactNode;
-  /** The warning triangle; off where the headline carries the message and the width is needed. */
   icon?: boolean;
   className?: string;
 }

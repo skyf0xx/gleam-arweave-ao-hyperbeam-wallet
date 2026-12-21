@@ -1,6 +1,5 @@
 import type { Announcement, PointsMembership, PointsScores, ReviewMoment } from "@gleam/core";
 
-/** A member wallet whose seat count rose above the count it was last shown. */
 export interface NewInvites {
   walletId: string;
   address: string;
@@ -41,9 +40,7 @@ export interface NoticeState {
   invites: NewInvites | null;
   announcements: readonly Announcement[];
   dismissed: readonly string[];
-  /** The moment to ask for a store review after; null when there's none or it was asked. */
   review: ReviewMoment | null;
-  /** A newer release for a shell that doesn't update itself; null or absent when there's none. */
   update?: string | null;
 }
 

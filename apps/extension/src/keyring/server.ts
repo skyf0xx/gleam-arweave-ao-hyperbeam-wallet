@@ -1,5 +1,4 @@
-// Deep paths, not the `@gleam/core` barrel: the barrel's closure carries
-// arweave-js, pricing and GraphQL, none of which belongs next to the keys.
+// Imports deep paths, not the `@gleam/core` barrel. The barrel would pull arweave-js and GraphQL into the keyring page.
 import type { MessageHashAlgorithm, SessionKeyStorePort } from "@gleam/core";
 import { base64ToBytes, bytesToBase64 } from "@gleam/core/src/vault/base64.ts";
 import { KeyringLockedError, zeroize } from "@gleam/core/signer";
@@ -11,11 +10,6 @@ import {
   type KeyringResults,
 } from "@gleam/messaging/src/keyring-protocol.ts";
 
-/**
- * The keyring offscreen document's side of `keyring-protocol.ts`. Plain
- * functions over minimal port shapes so they can be tested without a
- * browser; `entrypoints/keyring/main.ts` connects them to `browser.runtime`.
- */
 
 export interface KeyringDocumentPort {
   postMessage(message: KeyringResponse): void;
@@ -33,22 +27,8 @@ export interface ReconnectOptions {
   schedule?: (run: () => void, delayMs: number) => void;
 }
 
-/**
- * Keeps one port open to the background for as long as this document
- * lives. Chrome drops it whenever the service worker stops, so it is
- * reopened, with backoff in case the background keeps refusing it; the
- * reconnect itself wakes the worker.
- *
- * The background vets this port's sender before it sends anything, and
- * what it posts reaches only this document. What this document posts
- * goes to every context that accepted the connection: the background,
- * plus any other extension page that listens on `runtime.onConnect` and
- * keeps the port, which no Gleam page does. Such a page could also post
- * requests here, since an opener can't tell its receivers apart. Both are
- * the "compromised extension code" case of the threat model: it can see
- * signatures and decrypted plaintexts and ask for more, but it can never
- * receive the key itself.
- */
+// Keeps one port to the background. A stopped worker drops it. Reconnecting wakes the worker.
+// Posts reach every context that accepted the port. The key itself never leaves this document.
 export function keepKeyringConnected(
   runtime: KeyringDocumentRuntime,
   keyring: SessionKeyStorePort,
@@ -64,7 +44,7 @@ export function keepKeyringConnected(
         try {
           port.postMessage(response);
         } catch {
-          // The port dropped mid-request; the background has already failed the request.
+        // The port dropped mid-request. The background has already failed it.
         }
       });
     });
@@ -76,7 +56,6 @@ export function keepKeyringConnected(
   open();
 }
 
-/** Answers one envelope, or null when it has no usable id to answer to. */
 export async function serveKeyringEnvelope(keyring: SessionKeyStorePort, message: unknown): Promise<KeyringResponse | null> {
   if (message === null || typeof message !== "object") return null;
   const { id, request } = message as Record<string, unknown>;
@@ -86,7 +65,6 @@ export async function serveKeyringEnvelope(keyring: SessionKeyStorePort, message
 
 const HASHES: readonly MessageHashAlgorithm[] = ["SHA-256", "SHA-384", "SHA-512"];
 
-/** Answers one request. Never throws: every failure becomes an `{ ok: false }` reply. */
 export async function serveKeyringRequest(keyring: SessionKeyStorePort, message: unknown): Promise<KeyringReply> {
   const request = parseRequest(message);
   if (request === null) return { ok: false, error: "Malformed keyring request." };
@@ -96,9 +74,7 @@ export async function serveKeyringRequest(keyring: SessionKeyStorePort, message:
     if (error instanceof KeyringLockedError) return { ok: false, error: error.message, locked: true };
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   } finally {
-    // JS strings can't be overwritten, so deleting the fields only drops
-    // this realm's references; the strings stay in memory until garbage
-    // collection. The key itself now lives only in non-extractable CryptoKeys.
+// JS strings can't be wiped. Clearing these fields only drops this realm's references. The key lives in non-extractable CryptoKeys.
     if (request.op === "import") {
       for (const field of Object.keys(request.jwk)) delete (request.jwk as unknown as Record<string, unknown>)[field];
     }

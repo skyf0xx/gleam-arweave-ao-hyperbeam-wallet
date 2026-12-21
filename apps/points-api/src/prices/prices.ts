@@ -9,26 +9,18 @@ const COINPAPRIKA_BASE_URL = "https://api.coinpaprika.com/v1";
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 
-/**
- * CoinGecko's demo plan allows 10,000 calls a month. Each cache key
- * refreshes at most once per TTL however many clients ask, so a month
- * costs at most: spot 4,320 (one call for every id), history
- * 2 ids × (1,440 + 360 + 120 + 30) = 3,900, FX 120. About 8,300.
- */
+// CoinGecko's demo plan allows 10,000 calls a month. These TTLs keep usage near 8,300.
 const SPOT_TTL_MS = 10 * MINUTE_MS;
 const HISTORY_TTL_MS: Record<number, number> = { 1: 30 * MINUTE_MS, 7: 2 * HOUR_MS, 30: 6 * HOUR_MS, 365: 24 * HOUR_MS };
 const FX_TTL_MS = 6 * HOUR_MS;
-/** A failed lookup is retried after this long, so an outage isn't hammered once per client. */
 const FAILURE_TTL_MS = MINUTE_MS;
-/** After any CoinGecko failure (a spent quota answers 429), CoinPaprika answers alone for this long. */
+/** After any CoinGecko failure, such as a spent quota (429), CoinPaprika answers alone for this long. */
 const COINGECKO_COOLDOWN_MS = 15 * MINUTE_MS;
-/** A failed refresh keeps serving the last good answer for up to this long. */
 const MAX_STALE_MS = 24 * HOUR_MS;
 const UPSTREAM_TIMEOUT_MS = 8_000;
 
 export const HISTORICAL_RANGES: readonly HistoricalRange[] = ["24H", "7D", "1M", "1Y", "ALL"];
 
-/** CoinGecko id → CoinPaprika id, for every priced token in the registry. */
 const PAPRIKA_ID_BY_GECKO_ID: ReadonlyMap<string, string> = new Map(
   DEFAULT_TOKEN_REGISTRY.flatMap((token) =>
     token.priceSource ? [[token.priceSource.coinGeckoId, token.priceSource.coinPaprikaId] as const] : [],
@@ -36,11 +28,8 @@ const PAPRIKA_ID_BY_GECKO_ID: ReadonlyMap<string, string> = new Map(
 );
 
 export interface PriceService {
-  /** USD price per id; null when neither source could supply it. */
   spot(ids: readonly string[]): Promise<Record<string, number | null>>;
-  /** Time-ordered series; empty when neither source could supply it. */
   history(id: string, range: HistoricalRange): Promise<HistoricalPricePoint[]>;
-  /** Units of `currency` per US dollar; null when neither source could supply it. */
   fx(currency: FiatCurrency): Promise<number | null>;
 }
 
@@ -48,7 +37,6 @@ export function isKnownPriceId(id: string): boolean {
   return PAPRIKA_ID_BY_GECKO_ID.has(id);
 }
 
-/** Ids come from a fixed registry, so unknown ones are refused rather than relayed upstream. */
 const priceId = z.string().refine(isKnownPriceId);
 
 export const spotQuery = z.object({
@@ -71,21 +59,14 @@ interface Entry {
 }
 
 export interface PriceServiceOptions {
-  /** Without one, CoinGecko is never called and CoinPaprika answers alone. */
   coinGeckoApiKey?: string;
   fetchImpl?: typeof fetch;
   now?: () => number;
-  /** Keeps the last good answers across restarts; without one they live in memory only. */
   store?: PriceStore;
 }
 
 const SPOT_IDS = [...PAPRIKA_ID_BY_GECKO_ID.keys()];
 
-/**
- * Looks prices up at CoinGecko, then CoinPaprika, behind a cache. Keys are
- * bounded by the registry (ids × ranges, currencies), so the maps can't
- * grow from client input.
- */
 export function createPriceService(options: PriceServiceOptions = {}): PriceService {
   const fetchImpl: typeof fetch =
     options.fetchImpl ?? ((input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }));
@@ -97,7 +78,6 @@ export function createPriceService(options: PriceServiceOptions = {}): PriceServ
   let coinGeckoPausedUntil = 0;
   const store = options.store;
 
-  // A store that can't be read leaves the cache empty, as on a first boot.
   const restored: Promise<void> = (store?.load() ?? Promise.resolve([]))
     .then((rows) => {
       for (const row of rows) {
@@ -107,9 +87,6 @@ export function createPriceService(options: PriceServiceOptions = {}): PriceServ
     })
     .catch((error: unknown) => console.warn("Couldn't restore the price cache:", error));
 
-  // Concurrent misses for one key share a single upstream round trip. An
-  // empty answer is retried sooner, and is replaced by the last good one
-  // (`fillFromStale` decides how) while that is recent enough.
   function cached<T>(
     key: string,
     ttlMs: number,
@@ -159,7 +136,6 @@ export function createPriceService(options: PriceServiceOptions = {}): PriceServ
     return response.json();
   }
 
-  // The key goes in a header so it stays out of URLs that get logged.
   async function coinGecko(path: string): Promise<unknown> {
     if (!coinGeckoApiKey || now() < coinGeckoPausedUntil) throw new Error("CoinGecko is not in use.");
     try {
@@ -233,8 +209,6 @@ export function createPriceService(options: PriceServiceOptions = {}): PriceServ
     );
   }
 
-  // One CoinGecko call returns BTC quotes in every currency, so the table is
-  // cached once for all of them.
   function geckoRates(): Promise<Record<string, { value?: unknown }> | null> {
     return cached("fx-rates", FX_TTL_MS, (value) => value === null, async () => {
       const body = (await coinGecko("/exchange_rates").catch(() => null)) as { rates?: Record<string, { value?: unknown }> } | null;
@@ -242,7 +216,6 @@ export function createPriceService(options: PriceServiceOptions = {}): PriceServ
     });
   }
 
-  // Both providers quote fiat against BTC, so the USD rate is the ratio of two BTC quotes.
   async function geckoFx(currency: FiatCurrency): Promise<number | null> {
     const rates = await geckoRates();
     return ratio(rates?.[currency.toLowerCase()]?.value, rates?.usd?.value);
@@ -268,7 +241,6 @@ export function createPriceService(options: PriceServiceOptions = {}): PriceServ
     },
 
     history(id, requested) {
-      // ALL is served as 1Y (see `geckoDays`), so the two share one entry.
       const range = requested === "ALL" ? "1Y" : requested;
       return cached(`history:${id}:${range}`, HISTORY_TTL_MS[geckoDays(range)]!, (value) => value.length === 0, () =>
         firstSuccess<HistoricalPricePoint[]>((value) => value.length === 0, [], () => geckoHistory(id, range), () => paprikaHistory(id, range)),
@@ -292,11 +264,6 @@ function sorted(points: HistoricalPricePoint[]): HistoricalPricePoint[] {
   return points.sort((a, b) => a.timestamp - b.timestamp);
 }
 
-/**
- * `ALL` is capped at 365 days: both free tiers reject anything further
- * back (CoinGecko's `days=max` 401s, CoinPaprika's older `start` 402s),
- * so `ALL` behaves like `1Y`.
- */
 function geckoDays(range: HistoricalRange): number {
   switch (range) {
     case "24H":
@@ -311,13 +278,6 @@ function geckoDays(range: HistoricalRange): number {
   }
 }
 
-/**
- * CoinPaprika doesn't bucket by range, so the interval is picked to land
- * near CoinGecko's point count. Its free plan serves hourly data only for
- * the last 24 hours and daily data only for the last 365 days, measured to
- * the second, so each start sits a few minutes inside its window: a start
- * exactly on the edge is already outside it when the request lands.
- */
 function paprikaParams(range: HistoricalRange, nowMs: number): { start: string; interval: string } {
   const day = 24 * 60 * 60 * 1000;
   const margin = 5 * 60 * 1000;

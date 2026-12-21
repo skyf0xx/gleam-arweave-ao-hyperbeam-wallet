@@ -38,7 +38,6 @@ const FIELD_KEYS = new Map<string, MessageKey>([
   ["data item", "errors.fieldDataItem"],
 ]);
 
-/** The points server's refusals a person can run into, as `apps/points-api` words them. */
 const REASON_KEYS = new Map<string, MessageKey>([
   ["Too many requests.", "errors.reasonTooManyRequests"],
   ["This wallet is being registered elsewhere. Try again.", "errors.reasonRegistering"],
@@ -47,12 +46,10 @@ const REASON_KEYS = new Map<string, MessageKey>([
   ["Wallet signature is invalid.", "errors.reasonBadSignature"],
 ]);
 
-/** A code with no `errors` entry fails `tsc` here. */
 export function userErrorKey(code: UserErrorCode): MessageKey {
   return `errors.${code}`;
 }
 
-/** A placeholder value in this language, or null when it is English we can't translate. */
 function localizedParam(name: string, value: string): string | null {
   const translated = (key: MessageKey | undefined) => (key ? t(key) : null);
   switch (name) {
@@ -75,11 +72,6 @@ function localizedParam(name: string, value: string): string | null {
   }
 }
 
-/**
- * What the UI shows for a caught error: the translation when it is a
- * `USER_ERRORS` entry, otherwise the English as it came, whole rather than
- * spliced into a translated sentence.
- */
 export function errorText(error: unknown): string {
   const message = errorMessage(error);
   const match = matchUserError(message);

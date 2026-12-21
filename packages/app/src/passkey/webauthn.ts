@@ -2,15 +2,15 @@ import { base64UrlToBytes, bytesToBase64Url } from "@gleam/core";
 import { t } from "../i18n";
 
 /**
- * WebAuthn ceremonies for passkey unlock. They run on extension pages
- * (`navigator.credentials` doesn't exist in the service worker), so the
- * relying party is this extension's id: a passkey made here only ever
- * works for this install of Gleam.
+ * WebAuthn ceremonies for passkey unlock. They run on extension pages,
+ * since `navigator.credentials` doesn't exist in the service worker. The
+ * relying party is this extension's own id, so a passkey made here only
+ * ever works for this install of Gleam.
  *
- * Unlock depends on the PRF extension: the authenticator turns a stored
- * salt into a 32-byte secret only it can compute, after it has verified
- * the user. Gleam never checks the assertion signature, because nothing
- * is unlocked by it; only the PRF output can open the wrapped password.
+ * Unlock relies on the PRF extension. The authenticator turns a stored
+ * salt into a 32-byte secret only it can compute, after checking the
+ * user. Gleam never checks the assertion signature. Nothing is unlocked
+ * by it; only the PRF output can open the wrapped password.
  */
 
 export type PasskeyErrorReason = "cancelled" | "unsupported" | "failed";
@@ -54,9 +54,9 @@ function prfFirst(credential: PublicKeyCredential): Uint8Array<ArrayBuffer> | nu
 }
 
 /**
- * One prompt offering every candidate. With several, the authenticator
- * evaluates the salt of whichever passkey the user picks
- * (`evalByCredential`); a single one uses plain `eval`, as unlock always has.
+ * One prompt offering every candidate. With more than one, the
+ * authenticator evaluates the salt of whichever passkey the user picks.
+ * With just one, it uses the plain, single-salt form instead.
  */
 async function evaluatePrf(
   candidates: readonly { credentialId: string; prfSalt: string }[],
@@ -95,9 +95,9 @@ export interface CreatedPasskey {
 }
 
 /**
- * Creates a passkey and reads its PRF output. Some authenticators return
- * the output at creation; the rest need a second, immediate assertion,
- * which the user sees as one more verification prompt.
+ * Creates a passkey and reads its PRF output. Some authenticators
+ * return the output right at creation. The rest need a second,
+ * immediate assertion, which shows the user one more prompt.
  */
 export async function createUnlockPasskey(): Promise<CreatedPasskey> {
   const salt = randomBytes(32);
@@ -144,12 +144,10 @@ export async function createUnlockPasskey(): Promise<CreatedPasskey> {
   return { credentialId, prfSalt, prfOutput: bytesToBase64Url(output) };
 }
 
-/** Asks the user to verify with the enrolled passkey and returns its PRF output (base64url). */
 export async function readPasskeyPrf(status: { credentialId: string; prfSalt: string }): Promise<string> {
   return bytesToBase64Url((await evaluatePrf([status])).output);
 }
 
-/** Asks the user to verify with any of `candidates`, and returns which one answered with its PRF output (base64url). */
 export async function readAnyPasskeyPrf(
   candidates: readonly { credentialId: string; prfSalt: string }[],
 ): Promise<{ credentialId: string; prfOutput: string }> {
@@ -158,9 +156,9 @@ export async function readAnyPasskeyPrf(
 }
 
 /**
- * Asks the password manager to delete a passkey Gleam no longer uses, so
- * it doesn't linger in the user's list. Best effort: not every browser
- * supports the signal, and nothing depends on it.
+ * Asks the password manager to delete a passkey Gleam no longer uses,
+ * so it doesn't linger in the user's list. This is best effort. Not
+ * every browser supports the signal, and nothing depends on it.
  */
 export function forgetPasskey(credentialId: string): void {
   if (typeof PublicKeyCredential === "undefined") return;

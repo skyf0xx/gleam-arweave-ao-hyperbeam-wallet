@@ -1,11 +1,7 @@
 import { LedgerArweaveClient, type LedgerAppVersion, type LedgerTransport } from "@gleam/core";
 import { LedgerCancelled, waitForLedgerApp, type WaitForLedgerAppOptions } from "./wait-for-app";
 
-/**
- * Opens the device, waits for the Arweave app and runs `run` with it. The
- * transport closes when `run` ends, and as soon as `signal` aborts, which
- * is what interrupts an exchange the user is still confirming on the device.
- */
+// The transport closes when `run` ends or `signal` aborts. That interrupts any exchange the user is confirming on the device.
 export async function withLedgerClient<T extends LedgerTransport, R>(
   openTransport: () => Promise<T>,
   signal: AbortSignal,

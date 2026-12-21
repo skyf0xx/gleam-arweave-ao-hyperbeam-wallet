@@ -1,10 +1,6 @@
 import { isScannablePath, type SurfaceEntry, type SurfaceTier } from "./surface";
 
-/**
- * A scan covers one area of a release: the surface files of one tier. A
- * wallet may scan each area of a release once, so a contributor with the
- * budget can run a round per area instead of stopping after one scan.
- */
+/** A wallet may scan each area of a release once. A contributor with the budget can run a round per area. */
 export const SCAN_AREAS = [
   { id: "keys", tier: 1, label: "Key material" },
   { id: "signing", tier: 2, label: "Signing" },
@@ -28,11 +24,7 @@ export function areaOfTier(tier: SurfaceTier): ScanArea {
   return SCAN_AREAS.find((area) => area.tier === tier)!;
 }
 
-/**
- * The tier of each scannable surface file. A file several entries cover
- * (a directory and a file inside it) takes the lowest tier, the one with
- * the worst outcome.
- */
+/** A file covered by more than one entry takes the lowest tier, the one with the worst outcome. */
 export function surfaceFileTiers(entries: readonly SurfaceEntry[], repoPaths: readonly string[]): Map<string, SurfaceTier> {
   const tiers = new Map<string, SurfaceTier>();
   for (const path of repoPaths) {

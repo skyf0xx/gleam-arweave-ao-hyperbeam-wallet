@@ -11,15 +11,6 @@ import { useActivity } from "../../activity";
 import { recentSendRecipients } from "./namedAddresses";
 import { SkeletonPickerRow } from "./SkeletonPickerRow";
 
-/**
- * Saved contacts picker, in three sections: saved contacts (`useContacts`,
- * vault-wide), "Your wallets" (`useOtherWallets`, never the active one),
- * then the latest few addresses sent to that have no
- * name. Each section skips addresses an earlier one already shows. The
- * search field filters every section by name or address, and searches
- * every recent address rather than just the few listed. Rows show the
- * same identicon as everywhere else an address appears.
- */
 export function SavedAddressesStep({
   runtime,
   wallet,
@@ -38,7 +29,6 @@ export function SavedAddressesStep({
   otherWallets: WalletSummary[];
   otherWalletsLoading: boolean;
   onSelect: (recipient: string) => void;
-  /** Opens the contact list to add, rename or delete; omitted where the picker can't host it. */
   onEditContacts?: () => void;
   onBack: () => void;
 }) {
@@ -146,5 +136,4 @@ function PickerSection({ label, children }: { label: string; children: ReactNode
   );
 }
 
-/** Older recipients are a search away; the list itself stays short. */
 const RECENT_LIMIT = 5;

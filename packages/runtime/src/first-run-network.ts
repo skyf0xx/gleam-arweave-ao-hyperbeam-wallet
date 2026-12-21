@@ -4,16 +4,7 @@ import type { ReadsHandler } from "./handlers/reads";
 import { NETWORK_SETTINGS_KEY } from "./storage-keys";
 import { updateStored } from "./storage-update";
 
-/**
- * First-run gateway fallback: if `local:networkSettings` has never been
- * written, checks whether `arweave.net` actually answers as a gateway
- * and, if not, tries `FALLBACK_GATEWAY_URLS` in order
- * (`resolveInitialGatewayUrl` — pure, given `fetch`). Only ever writes
- * `NETWORK_SETTINGS_KEY` when it was previously empty, so a user's own
- * gateway choice is never touched. Errors are swallowed: this must never
- * block startup, and `stored-data.ts`'s `DEFAULT_NETWORK_SETTINGS` fallback
- * already covers "nothing was ever written" for every other read path.
- */
+/** Only writes the network settings when they were empty. A gateway the user already chose is never touched. */
 export async function initializeNetworkSettingsIfMissing(
   storage: StoragePort,
   reads: Pick<ReadsHandler, "getNetworkSettings">,

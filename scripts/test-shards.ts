@@ -4,13 +4,7 @@ import { BaseSequencer, type TestSpecification } from "vitest/node";
 
 export const TIMINGS_FILE = "scripts/test-timings.json";
 
-/**
- * Puts each file in the shard with the least recorded time so far, longest
- * file first. Vitest's own split hashes paths into equal file counts, which
- * put several of the slow vault and points-api files in one shard. A file
- * with no recorded time weighs the median. Every shard computes the same
- * split, so each file runs exactly once.
- */
+// Every shard computes the same split. Each file then runs in exactly one shard.
 export function splitByTime(paths: readonly string[], seconds: Readonly<Record<string, number>>, count: number): string[][] {
   const known = Object.values(seconds).sort((a, b) => a - b);
   const fallback = known.length > 0 ? known[Math.floor(known.length / 2)] : 1;

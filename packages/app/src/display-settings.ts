@@ -20,7 +20,6 @@ export function useDisplaySettings(runtime: RuntimePort, enabled = true) {
   });
   const settings = query.data ?? (query.isError ? defaultDisplaySettings(navigator.language) : undefined);
 
-  /** Applies at once and rolls back if the background refuses the write. */
   const update = async (change: Partial<DisplaySettings>) => {
     if (!settings) return;
     const next = { ...settings, ...change };

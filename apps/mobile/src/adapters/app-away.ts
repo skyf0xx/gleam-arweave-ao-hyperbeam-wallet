@@ -2,11 +2,9 @@ import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 
 /**
- * Calls `listener` each time the user leaves the app. On Android that is
- * the activity stopping, not pausing: a runtime permission dialog, such as
- * the camera prompt the Keystone scanner raises inside the approval sheet,
- * pauses the activity while the user stays in the app. On iOS `pause` is
- * the app entering the background, which a permission alert doesn't do.
+ * On Android, a permission dialog pauses the activity while the user is still
+ * in the app. This listens for the activity to stop instead. On iOS, `pause`
+ * means the app went to the background.
  */
 export function onAppAway(listener: () => void): void {
   if (Capacitor.getPlatform() === "android") {

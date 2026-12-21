@@ -4,8 +4,6 @@ import { dbFromPglite, type Db } from "../db";
 import { migrate } from "../migrate";
 import type { TestDevice } from "./test-signers";
 
-// A new PGlite runs initdb (~400ms); loading a dumped data directory skips
-// it (~70ms). Every test's database starts from one migrated snapshot.
 let migratedSnapshot: Promise<File | Blob> | undefined;
 
 function snapshot(): Promise<File | Blob> {
@@ -19,22 +17,13 @@ function snapshot(): Promise<File | Blob> {
   return migratedSnapshot;
 }
 
-/**
- * A fresh, fully migrated in-memory Postgres for one test, closed when that
- * test finishes. A PGlite's WASM memory sits outside the JS heap, so the
- * garbage collector feels no pressure to free open ones, and a fast file
- * can hold gigabytes of them.
- */
+// PGlite's WASM memory is outside the JS heap, and garbage collection does not free it. Close each instance.
 export async function createTestDb(): Promise<Db> {
   const pg = new PGlite({ loadDataDir: await snapshot() });
   onTestFinished(() => pg.close());
   return dbFromPglite(pg);
 }
 
-/**
- * Records a redemption for the install, as `/invite/redeem` would, so it
- * may register a new wallet in Phase 1. The code isn't checked.
- */
 export async function admitInstall(db: Db, device: TestDevice, code = "TESTDROP"): Promise<void> {
   await db.query("INSERT INTO devices (id, public_key_jwk) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", [
     device.id,

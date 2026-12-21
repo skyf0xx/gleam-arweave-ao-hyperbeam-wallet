@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { useT } from "../i18n";
 
-/** The reject and confirm buttons at the foot of an approval. */
 export function ApprovalActions({
   onReject,
   confirmLabel,

@@ -13,8 +13,8 @@ export const ANNOUNCEMENTS_DISMISSED_KEY = "local:announcements:dismissed";
 
 /**
  * Hosts an announcement may link to. The file is served from the site's
- * deploy, so a bad entry must not be able to send users somewhere
- * arbitrary: anything else is dropped, entry and all.
+ * own deploy, but a bad entry must not send users somewhere arbitrary.
+ * Anything else is dropped, entry and all.
  */
 export const ANNOUNCEMENT_LINK_HOSTS: readonly string[] = [new URL(SITE_URL).hostname, "x.com"];
 
@@ -86,13 +86,7 @@ const announcementEntrySchema = z.object({
   below: versionSchema.optional(),
 });
 
-/**
- * Keeps the well-formed entries meant for `target`; a file that isn't an
- * array yields none. An entry's optional `platforms` and `below` let it
- * show on this install: an update notice names the platforms that don't
- * update themselves and the version that fixes things, so installs
- * already on it never see it.
- */
+/** `platforms` and `below` let an entry target only shells that don't update themselves, on installs below a fixed version. */
 export function parseAnnouncements(raw: unknown, target: AnnouncementTarget): Announcement[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -114,11 +108,7 @@ export function parseAnnouncements(raw: unknown, target: AnnouncementTarget): An
   return out;
 }
 
-/**
- * The newer version this install should move to, or null. Only a shell
- * the file names gets one, so Chrome and TestFlight, which update on their
- * own, stay quiet by being left out of it.
- */
+/** Chrome and TestFlight update on their own and stay quiet by being left out of the file. */
 export function availableUpdate(raw: unknown, target: AnnouncementTarget): string | null {
   if (!isPlainRecord(raw) || target.shell === "web") return null;
   const latest = raw[target.shell];
@@ -129,7 +119,7 @@ export function availableUpdate(raw: unknown, target: AnnouncementTarget): strin
 
 export interface AnnouncementsHandlerDeps {
   storage: StoragePort;
-  /** Read per fetch, not at startup, when the shell may not be ready to say. */
+  /** Read per fetch, not at startup, since the shell may not be ready to say yet. */
   target: () => AnnouncementTarget;
   url?: string;
   latestUrl?: string;
@@ -143,12 +133,7 @@ export class AnnouncementsHandler {
     this.fetchImpl = deps.fetchImpl ?? ((input, init) => fetch(input, init));
   }
 
-  /**
-   * A plain GET of a static file; any failure reads as "no announcements".
-   * The site serves `Access-Control-Allow-Origin: *`, so this needs no host
-   * permission: adding one would make Chrome disable the extension on
-   * update until each user re-approves it.
-   */
+  /** The site serves `Access-Control-Allow-Origin: *`, so this needs no host permission. Adding one would make Chrome disable the extension on update until re-approved. */
   async fetchAnnouncements(): Promise<Announcement[]> {
     try {
       const response = await this.fetchImpl(this.deps.url ?? ANNOUNCEMENTS_URL, {
@@ -162,7 +147,6 @@ export class AnnouncementsHandler {
     }
   }
 
-  /** Same plain GET as the announcements; any failure reads as "no update". */
   async fetchAvailableUpdate(): Promise<string | null> {
     try {
       const response = await this.fetchImpl(this.deps.latestUrl ?? LATEST_URL, {

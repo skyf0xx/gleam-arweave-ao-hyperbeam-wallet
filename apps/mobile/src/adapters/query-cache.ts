@@ -2,12 +2,7 @@ import type { QueryCachePort } from "@gleam/app/src/app-platform/types.ts";
 
 const KEY_PREFIX = "gleam:queryCache:";
 
-/**
- * The app's query cache in the web view's `localStorage`, where the app
- * already keeps its other view preferences. It stays out of SQLite, whose
- * only writer is the runtime worker. The OS may clear it under storage
- * pressure, which costs only a skeleton on the next open.
- */
+/** Kept out of SQLite. The worker is SQLite's only writer. The OS may clear this cache when storage runs low. The cost is a loading skeleton on the next open. */
 export function createMobileQueryCache(storage: Storage = window.localStorage): QueryCachePort {
   const storedKeys = () => {
     const keys: string[] = [];

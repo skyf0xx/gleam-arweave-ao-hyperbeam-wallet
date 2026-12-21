@@ -15,16 +15,6 @@ import { errorText } from "../../../i18n/errors";
 import { CloseIcon } from "@gleam/ui/src/primitives/icons.tsx";
 import { InlineInput } from "@gleam/ui/src/primitives/inline-input.tsx";
 
-/**
- * Settings' Contacts screen — "Address book, part 2" per `todo.md`. A flat
- * list of every saved contact (`useContacts`, the same vault-wide query
- * `SendView`'s "Saved contacts" screen reads), each row using the shared
- * `AddressRow` identicon style. "+" reveals an inline add form (name +
- * 43-character address, reusing `isValidArweaveAddress`); tapping a row
- * edits its name in place; deleting removes it immediately with no
- * confirmation dialog — "a contact is only a label" — backed by one `Toast`
- * offering "Undo", which just re-saves the same address/name pair.
- */
 export interface ContactsViewProps {
   runtime: RuntimePort;
   onBack: () => void;
@@ -48,8 +38,6 @@ export function ContactsView({ runtime, onBack }: ContactsViewProps) {
   const [editingName, setEditingName] = useState("");
 
   const [undo, setUndo] = useState<Contact | null>(null);
-  // Guards against a stale timer clobbering a toast raised by a later
-  // delete before the first one's timeout fires.
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const contacts = contactsQuery.data ?? [];

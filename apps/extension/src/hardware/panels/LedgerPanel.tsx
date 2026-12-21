@@ -15,12 +15,10 @@ import type { DeviceSignPanel, DeviceSignPanelProps } from "@gleam/app/src/appro
 import { t, useT } from "@gleam/app/src/i18n/index.tsx";
 
 export interface LedgerPanelOptions {
-  /** Swapped in tests, which have no WebHID. */
   openTransport?: () => Promise<LedgerTransport>;
   pollMs?: number;
   appTimeoutMs?: number;
   keyTimeoutMs?: number;
-  /** How often to tell the background the device is still working. */
   activityMs?: number;
 }
 
@@ -34,7 +32,7 @@ export function wrongLedgerMessage(): string {
   return t("extension.ledgerWrongDevice");
 }
 
-/** Gleam doesn't ship the Permaweb app, so the refusal links to the wallet that installs it. */
+/** Gleam does not ship the Permaweb app. The refusal links to a wallet that installs it. */
 function PermawebRequiredError() {
   const t = useT();
   return (
@@ -51,13 +49,8 @@ function PermawebRequiredError() {
   );
 }
 
-/**
- * Signs every payload over WebHID, in order. WebHID's device chooser
- * needs a user gesture, so nothing touches the device until the button
- * is pressed. Unmounting (Cancel, an error shown by the parent, the
- * window closing) aborts the run and closes the transport, which is
- * what interrupts an exchange still waiting on the device.
- */
+// Signs payloads in order over WebHID. Opening the chooser needs a user gesture.
+// Unmounting aborts the run and closes the transport. That interrupts an exchange waiting on the device.
 export function createLedgerPanel({
   openTransport = connectLedger,
   pollMs = 750,
@@ -103,7 +96,7 @@ export function createLedgerPanel({
               try {
                 app = (await client.getAppInfo()).app;
               } catch (error) {
-                // Older firmware may not answer; signDataItem checks the app again itself.
+                // Older firmware may not answer. `signDataItem` checks the app again itself.
                 if (!(error instanceof LedgerError)) throw error;
               }
               if (app === "Arweave") throw new LedgerError("permaweb-app-required", LEDGER_PERMAWEB_REQUIRED_MESSAGE);

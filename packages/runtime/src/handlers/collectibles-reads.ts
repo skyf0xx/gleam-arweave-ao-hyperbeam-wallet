@@ -9,19 +9,13 @@ import { updateStored } from "../storage-update";
 import { schemaGuard } from "../schema-guard";
 
 export const COLLECTIBLES_KEY_PREFIX = "local:collectibles:";
-// Holdings change rarely and discovery is dozens of requests, so a popup
-// open within this window reuses the last result.
-/**
- * How long a discovered list is reused. The popup shows its own copy while
- * a rediscovery runs, so a short life costs no wait. Holdings changes the
- * wallet can see (a receive, a send or order settling) mark it stale sooner.
- */
+/** Holdings change rarely and discovery takes dozens of requests. A popup open within this window reuses the last result. */
 const COLLECTIBLES_TTL_MS = 90 * 1000;
 
 export interface CollectiblesCache {
   savedAt: number;
   collectibles: Collectible[];
-  /** The gateway and peer it was read from; a list read elsewhere is stale. */
+  /** A list read from a different gateway/peer is stale. */
   source?: string;
 }
 
@@ -45,7 +39,6 @@ export const isCollectiblesCache = schemaGuard<CollectiblesCache>(
   z.object({ savedAt: z.number(), source: z.string().optional(), collectibles: z.array(cachedCollectibleSchema) }),
 );
 
-/** Cached discovery of what a wallet holds. */
 export class CollectiblesReads {
   private readonly inFlight = new Map<string, Promise<Collectible[]>>();
 
@@ -54,12 +47,7 @@ export class CollectiblesReads {
     private readonly loadSettings: () => Promise<NetworkSettings>,
   ) {}
 
-  /**
-   * Cached per wallet in `local:collectibles:{address}`. A failed
-   * rediscovery serves the stale cache instead of an error; with no cache
-   * it throws, so the popup can show its error state. Concurrent calls for
-   * one wallet share one discovery.
-   */
+  /** A failed rediscovery serves the stale cache instead of an error; with no cache it throws. Concurrent calls for one wallet share one discovery. */
   async get(req: { address: string; refresh?: boolean }): Promise<Collectible[]> {
     const key = `${COLLECTIBLES_KEY_PREFIX}${req.address}`;
     const raw = await this.storage.get<unknown>(key);
@@ -82,15 +70,13 @@ export class CollectiblesReads {
         const discovered = await withPeerFailover(peerFailoverOrder(settings), (peerUrl) =>
           discoverCollectibles({ address: req.address, gatewayUrl: settings.gatewayUrl, peerUrl, l1NodeUrls }),
         );
-        // A send still pending hasn't reached the asset yet, so its balance
-        // reads as held. It stays off the list until the send settles.
+        // A send still pending hasn't reached the asset yet, so its balance still reads as held. It stays off the list until it settles.
         const sending = new Set(
           (await loadActivityLog(this.storage, req.address)).flatMap((entry) =>
             entry.type === "send" && entry.status === "pending" && entry.collectible ? [entry.collectible.id] : [],
           ),
         );
         const collectibles = discovered.filter((collectible) => !sending.has(collectible.id));
-        // Queued behind forgetCollectible, which updates the same cache.
         await updateStored<CollectiblesCache>(this.storage, key, () => ({
           savedAt: Date.now(),
           collectibles,
@@ -108,11 +94,7 @@ export class CollectiblesReads {
     return run;
   }
 
-  /**
-   * Drops a collectible the wallet just sent from its cache. Its balance
-   * only moves once the asset process reads the L1 transaction, so a
-   * rediscovery right after the send would still list it.
-   */
+  /** Its balance only moves once the asset process reads the L1 transaction. A rediscovery right after the send would still list it. */
   async forget(req: { address: string; id: string }): Promise<void> {
     await updateStored<CollectiblesCache>(this.storage, `${COLLECTIBLES_KEY_PREFIX}${req.address}`, (raw) =>
       isCollectiblesCache(raw)
@@ -121,11 +103,7 @@ export class CollectiblesReads {
     );
   }
 
-  /**
-   * Points a cached name at the target its accepted `set` names. The
-   * carrier reads the set once the transaction is mined, so a rediscovery
-   * meanwhile still reads the old target.
-   */
+  /** The carrier reads the set once the transaction is mined. A rediscovery meanwhile still reads the old target. */
   async setCachedNameTarget(req: { address: string; id: string; target: string }): Promise<void> {
     await updateStored<CollectiblesCache>(this.storage, `${COLLECTIBLES_KEY_PREFIX}${req.address}`, (raw) =>
       isCollectiblesCache(raw)

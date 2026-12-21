@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
-/**
- * Empty-state pattern — the one sanctioned "release valve" for brand
- * personality (a single dry, understated copy line), and explicitly
- * never the warning-red accent: an empty state is not a problem state.
- */
+/** Never the warning-red accent: an empty state is not a problem state. */
 export interface EmptyStateProps {
   message: ReactNode;
   action?: ReactNode;

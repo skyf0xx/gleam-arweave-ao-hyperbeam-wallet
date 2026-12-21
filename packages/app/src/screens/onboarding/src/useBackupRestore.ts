@@ -5,26 +5,21 @@ import { t } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
 import { PasskeyError, passkeysAvailable, readAnyPasskeyPrf } from "../../../passkey/webauthn";
 
-/** Set while a restore is between finding the backup and finishing it. */
 const RESTORE_PENDING_KEY = "session:onboardingRestorePending";
 
 export type RestorePasskey = { credentialId: string; prfSalt: string };
 
 export interface BackupRestoreOptions {
   runtime: RuntimePort;
-  /** The cloud account a first run can restore from, or null where there is none. */
   account: string | null;
-  /** The backup exists. `passkeys` are the ones it lists that this device can prompt for. */
   onFound: (passkeys: RestorePasskey[]) => void;
-  /** A popup reopened mid-restore goes back to looking for the backup. */
   onResume: () => void;
   onComplete: () => void;
 }
 
 /**
- * Finding and restoring the vault backup during a first run. The Google
- * sign-in window closes the action popup, but the background carries on,
- * so a popup reopened mid-restore picks it up where it was.
+ * The Google sign-in window closes the action popup, but the background
+ * carries on, so a popup reopened mid-restore picks it up where it was.
  */
 export function useBackupRestore({ runtime, account, onFound, onResume, onComplete }: BackupRestoreOptions) {
   const { ephemeralState, capabilities } = usePlatform();
@@ -98,7 +93,6 @@ export function useBackupRestore({ runtime, account, onFound, onResume, onComple
   };
 
   return {
-    /** Reading whether a restore was under way, before the first screen shows. */
     resuming,
     busy,
     passkeyBusy,

@@ -2,11 +2,8 @@ import { findFunction, isJsxPath } from "../../packages/core/src/scan/index.ts";
 import { advisoryDrafts, prDrafts, reportSections } from "./readability.ts";
 import { readText, showAtCommit, type Deps, type Problem } from "./shared.ts";
 
-/** SECURITY.md § Severity, question 2. */
 export const LOSSES = ["key", "unapproved", "mismatch", "control", "disclosure", "lockout", "none"] as const;
-/** SECURITY.md § Severity, question 3. */
 export const REQUIRES = ["none", "one-click", "unusual", "rare"] as const;
-/** Only these earn, so only these are filed (SCANS.md § Points). */
 export const FILED = ["medium", "high", "critical"] as const;
 
 type Loss = (typeof LOSSES)[number];
@@ -15,7 +12,6 @@ type Level = "low" | (typeof FILED)[number];
 
 const RANK: Record<Level, number> = { low: 0, medium: 1, high: 2, critical: 3 };
 
-/** The SECURITY.md § Severity table. */
 export function rubricSeverity(loss: Loss, requires: Requires): Level {
   if (loss === "none") return "low";
   if (requires === "rare") return loss === "key" ? "medium" : "low";
@@ -25,14 +21,10 @@ export function rubricSeverity(loss: Loss, requires: Requires): Level {
   return "high";
 }
 
-/**
- * The sections `.github/VULNERABILITY_REPORT.yml` requires, as their
- * labels, lowercase. GitHub refuses a report through the API without them.
- */
+// GitHub's API refuses a report that lacks these sections.
 export const FIELDS = ["summary", "severity", "attacker", "loss", "requires", "fix location", "attestation id", "failing test", "details"] as const;
 type Field = (typeof FIELDS)[number];
 
-/** Each section's answer; a one-line answer loses any backticks around it. */
 export function draftFields(markdown: string): Partial<Record<Field, string>> {
   const out: Partial<Record<Field, string>> = {};
   for (const [label, text] of reportSections(markdown)) {
@@ -44,11 +36,6 @@ export function draftFields(markdown: string): Partial<Record<Field, string>> {
 
 const heading = (key: string) => `\`### ${key[0]!.toUpperCase()}${key.slice(1)}\``;
 
-/**
- * Each attacker named under an Attackers heading: the first cell of a table
- * row, or a numbered or bulleted item. In a file whose title is "Attackers",
- * each `##` section after the table names one too.
- */
 export function attackerNames(markdown: string): string[] {
   const at = /^(#{1,2}) Attackers\s*$/m.exec(markdown);
   if (at === null) return [];
@@ -73,7 +60,6 @@ export function attackerNames(markdown: string): string[] {
 
 const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
 
-/** A fenced block that defines a Vitest case. */
 export function hasTestBlock(markdown: string): boolean {
   for (const m of markdown.matchAll(FENCE)) if (/\b(?:it|test)(?:\.each\([^)]*\))?\s*\(/.test(m[1]!)) return true;
   return false;
@@ -81,11 +67,6 @@ export function hasTestBlock(markdown: string): boolean {
 
 const list = (values: readonly string[]) => values.map((v) => `\`${v}\``).join(", ");
 
-/**
- * Blocking problems in a round's drafts: a PR draft at all, and an advisory
- * missing a section the report form requires, rated above what its own
- * answers give, or without a fix location at the tag or a failing test.
- */
 export async function draftProblems(deps: Deps, dir: string, commit: string): Promise<Problem[]> {
   const problems: Problem[] = [];
   for (const file of await prDrafts(deps, dir)) {
@@ -94,7 +75,6 @@ export async function draftProblems(deps: Deps, dir: string, commit: string): Pr
       message: `scans don't file PRs, since nothing below Medium earns; drop a Low finding, and delete ${file}.`,
     });
   }
-  // Releases before the folder kept the table in the overview.
   const source =
     (await showAtCommit(deps, commit, "docs/threat-model/attackers.md")) ?? (await showAtCommit(deps, commit, "docs/THREAT_MODEL.md"));
   const attackers = source === undefined ? [] : attackerNames(source);

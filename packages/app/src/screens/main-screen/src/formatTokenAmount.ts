@@ -28,7 +28,6 @@ export function localizeAmount(shown: string, locale: string): string {
   return dot === -1 ? grouped : `${grouped}${format.decimal}${shown.slice(dot + 1)}`;
 }
 
-/** `formatAtomicCompact` in the reader's locale. */
 export function formatTokenAmount(atomic: string, denomination: number, locale: string): string {
   return localizeAmount(formatAtomicCompact(atomic, denomination), locale);
 }

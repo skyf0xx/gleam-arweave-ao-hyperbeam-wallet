@@ -1,12 +1,11 @@
 import { DEFAULT_TOKEN_REGISTRY } from "./token-sources";
 
 /**
- * Whether a token found on-chain (not added by the user) presents itself
- * as a registered token. A process's ticker and name are whatever its
- * spawner wrote, so a stranger's "AO", "A0", "wAR" or "АО" (Cyrillic) is
- * an impersonation, not AO.
+ * Whether a token found on-chain, not added by the user, presents
+ * itself as a registered token. A process's ticker and name are
+ * whatever its spawner wrote. A stranger's "AO", "A0", "wAR", or "АО"
+ * in Cyrillic letters is an impersonation, not the real AO.
  */
-// Code points that render as nothing: soft hyphen, joiners, direction marks, BOM.
 const INVISIBLE_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0xad, 0xad],
   [0x34f, 0x34f],
@@ -27,7 +26,6 @@ function isInvisible(char: string): boolean {
 }
 const COMBINING = /\p{M}/gu;
 
-// Latin, digit and Cyrillic/Greek lookalikes folded onto one letter.
 const LOOKALIKES: Record<string, string> = {
   "0": "o",
   "1": "l",
@@ -42,18 +40,17 @@ const LOOKALIKES: Record<string, string> = {
   "α": "a",
   "ο": "o",
   "ρ": "p",
-  // Confusable letters outside the Cyrillic/Greek set: U+0251 LATIN SMALL
-  // LETTER ALPHA, U+0275 LATIN SMALL LETTER BARRED O, U+0585 ARMENIAN
-  // SMALL LETTER OH, U+051D CYRILLIC SMALL LETTER WE (drawn as the Latin w
-  // in common sans fonts). NFKC does not fold them, so the strip below
-  // would delete them instead of folding them.
+  // A few more look-alike letters outside Cyrillic and Greek: Latin
+  // alpha, barred o, Armenian oh, and Cyrillic we (drawn like a Latin
+  // w in common fonts). Unicode normalization doesn't fold these to
+  // plain letters. Without this list they'd just get deleted below instead.
   "\u0251": "a",
   "\u0275": "o",
   "\u0585": "o",
   "\u051D": "w",
 };
 
-/** A wrapped or bridged form of a registered token (wAR, wAO). */
+/** A wrapped or bridged form of a registered token, like wAR or wAO. */
 const WRAPPED_PREFIX = /^w(?=..)/;
 
 export function normalizeTokenLabel(label: string): string {

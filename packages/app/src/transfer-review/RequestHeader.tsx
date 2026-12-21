@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { WALLET_APPROVAL_ORIGIN } from "@gleam/core";
 
-/** `https://` and the rest, so the scheme can sit back while the host carries the weight. */
 export function splitOrigin(origin: string): { scheme: string; host: string } {
   try {
     const url = new URL(origin);
@@ -12,12 +11,7 @@ export function splitOrigin(origin: string): { scheme: string; host: string } {
   return { scheme: "", host: origin };
 }
 
-/**
- * The top of every approval: who is asking and what kind of request it is.
- * The origin is shown whole and wraps instead of truncating, since a
- * lookalike host hides in a cut-off tail. Gleam's own requests show the
- * Gleam mark instead of a site.
- */
+// The origin is shown whole and wraps instead of truncating. A cut-off tail can hide a lookalike host.
 export function RequestHeader({ origin, requestType, icon }: { origin: string; requestType: string; icon?: string | null }) {
   const own = origin === WALLET_APPROVAL_ORIGIN;
   const { scheme, host } = splitOrigin(origin);

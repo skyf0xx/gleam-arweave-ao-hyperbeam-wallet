@@ -3,11 +3,6 @@ import { UiLabelsProvider, type UiLabels as UiLabelSet } from "@gleam/ui/src/lab
 import { LANGUAGES } from "./define";
 import { useLanguage, useT } from "./index";
 
-/**
- * Wraps every page root. It gives `@gleam/ui` its text and number formats in
- * the language in use, and keeps `<html lang>` in step so screen readers and
- * CJK font selection follow it. Without it, shared components stay in English.
- */
 export function LocalizedRoot({ children }: { children: ReactNode }) {
   const t = useT();
   const locale = useLanguage();

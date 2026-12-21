@@ -1,11 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { CheckIcon } from "./copy-icons";
 
-/**
- * A labelled group of `OptionRow`s, for screens where the user picks one
- * path out of several. The label names what the rows have in common, so
- * the reader compares groups first and rows second.
- */
 export interface OptionSectionProps {
   title: string;
   children: ReactNode;
@@ -22,22 +17,15 @@ export function OptionSection({ title, children }: OptionSectionProps) {
   );
 }
 
-/**
- * One choice in an `OptionSection`: a title, an optional line saying what
- * it takes or does, an optional current value, and a chevron that marks it
- * as a step forward. A disabled row drops the chevron. Leave the
- * description out when the title already says it ("Contacts").
- */
 export interface OptionRowProps {
   title: string;
   description?: string;
-  /** The setting's current value, shown before the chevron. */
   value?: string;
-  /** How many items the row leads to, as a small round count. Left out at zero. */
+  /** Left out at zero. */
   count?: number;
   onClick?: () => void;
   disabled?: boolean;
-  /** Opens a page outside Gleam: an arrow out replaces the chevron. */
+  /** Shows an arrow out instead of the chevron. */
   external?: boolean;
 }
 
@@ -93,18 +81,12 @@ export interface ChoiceRowProps {
   selected: boolean;
   onSelect: () => void;
   disabled?: boolean;
-  /**
-   * One of a `radiogroup` (the default): the check holds its width so rows
-   * line up. Off, the row is a plain button that shows a check only when
-   * selected.
-   */
+  /** When off, the check's reserved width collapses. Rows don't need to line up as a group. */
   radio?: boolean;
-  /** Replaces the check drawn when selected. */
   checkIcon?: ReactNode;
   children: ReactNode;
 }
 
-/** One pick in a list where the chosen row is marked with a check. */
 export function ChoiceRow({ selected, onSelect, disabled, radio = true, checkIcon, children }: ChoiceRowProps) {
   const check = checkIcon ?? <CheckIcon size={16} />;
   return (

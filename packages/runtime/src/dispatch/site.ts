@@ -19,13 +19,7 @@ export type SiteHandlers = { [T in SiteMessageType]: (message: SiteMessage<T>) =
 /** The reply to a message whose `type` isn't in `SITE_MESSAGES`. */
 export const UNKNOWN_SITE_MESSAGE = { ok: false } as const;
 
-/**
- * The one entry point for `runtime.onMessageExternal`. A message reaches
- * its handler only if `caller` is a `site` caller whose origin is the
- * site's (`isSiteOrigin`) and it matches its `SITE_MESSAGES` schema;
- * otherwise it gets that type's `refused` reply. An unknown `type` is
- * answered before the caller is looked at.
- */
+/** A message reaches its handler only when `caller` is a site caller at the site's origin and the message matches its schema. Otherwise it gets `refused`. */
 export async function dispatchSiteMessage(
   message: unknown,
   caller: CallerContext | null,

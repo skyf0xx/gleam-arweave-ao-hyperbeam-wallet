@@ -1,25 +1,18 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-// No `server.url`: the app loads only the bundled `dist/`, so code
-// reaches users only through signed store releases
-// (`capacitor.config.mobile.test.ts`).
+// Code reaches users only through signed store releases, never a server URL.
 const config: CapacitorConfig = {
   appId: "app.gleamwallet",
   appName: "Gleam",
   webDir: "dist",
   plugins: {
-    // Off from startup, so people can take screenshots. A screen that shows
-    // a secret turns it on while open (`adapters/secure-screen.ts`). The
-    // plugin's own default is true; it is spelled out so the test can pin it.
+    // Off at startup. Screenshots stay possible until a screen that shows a secret turns it on (`adapters/secure-screen.ts`).
     PrivacyScreen: {
       enable: false,
-      // iOS-only. Its screenshot block re-parents the window layer, an
-      // unofficial hack that risks WKWebView touch and keyboard behaviour.
+      // iOS only. The screenshot block moves the window layer. That can break WKWebView touch and keyboard behaviour.
       preventScreenshots: false,
     },
-    // Library/CapacitorDatabase is created excluded from iCloud and device
-    // backups; the default, Documents, is backed up. The vault is already
-    // sealed under the user's password, so the database isn't encrypted again.
+    // Excluded from iCloud and device backups. The vault inside is already sealed. The database is not encrypted again.
     CapacitorSQLite: {
       iosDatabaseLocation: "Library/CapacitorDatabase",
       iosIsEncryption: false,

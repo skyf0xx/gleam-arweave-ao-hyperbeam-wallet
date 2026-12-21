@@ -1,7 +1,6 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { CollectibleRef, CollectibleSendDraft, RecipientAssessment, RuntimePort, TransferFeeQuote } from "@gleam/core";
 
-/** How long a quote shown on compose is reused by Continue instead of fetched again. */
 const FEE_QUOTE_STALE_MS = 30_000;
 
 function feeQuoteOptions(runtime: RuntimePort, walletId: string, recipient: string, token: string | null) {
@@ -10,7 +9,6 @@ function feeQuoteOptions(runtime: RuntimePort, walletId: string, recipient: stri
     queryFn: () =>
       runtime.send<{ walletId: string; recipient: string; token: string | null; amount: string; fee: null }, TransferFeeQuote>({
         type: "estimateTransfer",
-        // The fee depends on the recipient and token, never the amount.
         payload: { walletId, recipient, token, amount: "0", fee: null },
       }),
     staleTime: FEE_QUOTE_STALE_MS,
@@ -18,7 +16,6 @@ function feeQuoteOptions(runtime: RuntimePort, walletId: string, recipient: stri
   };
 }
 
-/** The compose step's live fee line; `recipient` is `undefined` until it's a full address. */
 export function useSendFeeQuote(runtime: RuntimePort, walletId: string, recipient: string | undefined, token: string | null) {
   return useQuery({
     ...feeQuoteOptions(runtime, walletId, recipient ?? "", token),
@@ -26,7 +23,6 @@ export function useSendFeeQuote(runtime: RuntimePort, walletId: string, recipien
   });
 }
 
-/** Continue's blocking read: the quote compose already shows when it's fresh, else a new one. */
 export function fetchSendFeeQuote(
   queryClient: QueryClient,
   runtime: RuntimePort,
@@ -50,7 +46,6 @@ function collectibleFeeQuoteOptions(runtime: RuntimePort, walletId: string, reci
   };
 }
 
-/** The collectible compose step's live fee line; `recipient` is `undefined` until it can be sent to. */
 export function useCollectibleFeeQuote(runtime: RuntimePort, walletId: string, recipient: string | undefined, collectible: CollectibleRef) {
   return useQuery({
     ...collectibleFeeQuoteOptions(runtime, walletId, recipient ?? "", collectible),
@@ -68,11 +63,8 @@ export function fetchCollectibleFeeQuote(
   return queryClient.fetchQuery(collectibleFeeQuoteOptions(runtime, walletId, recipient, collectible));
 }
 
-/**
- * First-time and lookalike checks over the wallet's history. Starts as
- * soon as a full address is entered, since it reads gateway GraphQL and
- * can take far longer than the fee.
- */
+// Starts as soon as a full address is entered, since it reads gateway
+// GraphQL and can take far longer than the fee.
 export function useRecipientAssessment(runtime: RuntimePort, walletId: string, recipient: string | undefined) {
   return useQuery({
     queryKey: ["recipientAssessment", walletId, recipient ?? ""] as const,

@@ -3,23 +3,14 @@ import { cn } from "../../primitives/cn";
 import { Button } from "../../primitives/button";
 import { useUiLabels } from "../../labels";
 
-/**
- * The "your wallet is ready" keyfile card. Backup is explicit and
- * skippable, but Continue stays hidden until the keyfile is saved or the
- * user chooses to skip, so moving on is always a choice about the backup.
- * The card never holds the key itself: the caller saves the file and
- * reports back `downloading`, `savedAs` or `downloadError`.
- */
+/** Continue stays hidden until the keyfile is saved or skipped. */
 export interface AddressRevealProps {
   onDownload: () => void;
-  /** False once this screen can no longer start a download. */
   canDownload?: boolean;
   downloading?: boolean;
-  /** The saved file's name, once the download has finished. */
   savedAs?: string | null;
   downloadError?: string | null;
   onContinue: () => void;
-  /** Visible and accessible text; English unless the caller passes its own. */
   labels?: AddressRevealLabels;
   className?: string;
 }

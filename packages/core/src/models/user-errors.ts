@@ -215,7 +215,6 @@ type ParamsArg<C extends UserErrorCode> = [Placeholders<(typeof USER_ERRORS)[C]>
   ? []
   : [params: Record<Placeholders<(typeof USER_ERRORS)[C]>, string | number>];
 
-/** The English text of `code`, with its placeholders filled. */
 export function userErrorMessage<C extends UserErrorCode>(code: C, ...[params]: ParamsArg<C>): string {
   const values: Record<string, string | number> = params ?? {};
   return USER_ERRORS[code].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));

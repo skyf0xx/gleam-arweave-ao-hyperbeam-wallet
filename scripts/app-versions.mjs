@@ -1,17 +1,7 @@
 #!/usr/bin/env node
 // @ts-check
-// Reads, writes and checks the version of the extension and both mobile
-// apps, which release from one tag.
-//
-//   node scripts/app-versions.mjs --check <version>
-//
-// apps/extension/package.json is the source of truth. The iOS marketing
-// version lives in project.pbxproj (Info.plist only holds build-setting
-// references) and the Android one in app/version.properties, which
-// build.gradle reads: build.gradle is on the security surface, so bumping it
-// at release time would invalidate the audit. Both stores reject a build
-// number they have already seen, so the build numbers count up by one per
-// release rather than following the version.
+// Both stores reject a build number they have already seen. Build numbers therefore count up with each release.
+// Android reads its version from version.properties, not build.gradle. The second file is on the security surface.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
@@ -31,8 +21,6 @@ const PROP_NAME = /^(versionName=)(.*?)(\s*)$/gm;
 const read = (root, rel) => readFileSync(join(root, rel), "utf8");
 
 /**
- * The values of every line `re` matches, which must be exactly `count`
- * and all equal, so a stray or half-edited line fails loudly.
  * @param {string} text @param {RegExp} re @param {number} count @param {string} label
  */
 function uniform(text, re, count, label) {
@@ -64,11 +52,9 @@ export function readVersions(root) {
 const replaceValue = (text, re, value) => text.replace(re, (_, pre, _old, post) => `${pre}${value}${post}`);
 
 /**
- * Returns the repo-relative paths it changed.
  * @param {string} root @param {string} next
  */
 export function writeVersions(root, next) {
-  // Reading first validates every file before any is touched.
   const current = readVersions(root);
 
   for (const rel of [EXTENSION, MOBILE]) {

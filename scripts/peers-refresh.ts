@@ -1,13 +1,3 @@
-/**
- * Compares COMMUNITY_HYPERBEAM_PEER_URLS with the nodes announced on-chain,
- * using the same discovery the extension runs daily. Prints the nodes to
- * add, the listed nodes that didn't answer, and a list to paste.
- *
- *   pnpm peers:refresh [gatewayUrl]
- *
- * A node that didn't answer may only be down for now, so the pasted list
- * keeps it; remove it by hand once it has failed on more than one run.
- */
 import { discoverHyperBeamPeers } from "../packages/core/src/ao/peer-discovery";
 import { COMMUNITY_HYPERBEAM_PEER_URLS, DEFAULT_HYPERBEAM_PEER_URLS } from "../packages/core/src/models/network";
 

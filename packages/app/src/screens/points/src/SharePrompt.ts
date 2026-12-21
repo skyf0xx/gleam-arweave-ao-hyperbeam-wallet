@@ -14,19 +14,15 @@ export type SharePromptKind = "gainedSeat" | PointsSharePrompt;
 
 export interface SharePromptState {
   score: PointsWalletScore;
-  /** The named prompts this wallet has already acted on. */
   shareSeen: readonly PointsSharePrompt[];
-  /** The seat count the member was last shown; undefined if never recorded. */
   seatsSeen: number | undefined;
-  /** Whether the founding reveal already gave this wallet its first share. */
   revealSeen: boolean;
 }
 
 /**
- * Picks the one prompt to show. A new invite comes first because it is
- * news and time-bound, then the last seat, then the join moment. The join
- * prompt is skipped when the founding reveal already offered the invite
- * link.
+ * A new invite comes first because it is news and time-bound, then the
+ * last seat, then the join moment. The join prompt is skipped when the
+ * founding reveal already offered the invite link.
  */
 export function pickSharePrompt({ score, shareSeen, seatsSeen, revealSeen }: SharePromptState): SharePromptKind | null {
   const seats = score.seatsLeft;
@@ -38,7 +34,6 @@ export function pickSharePrompt({ score, shareSeen, seatsSeen, revealSeen }: Sha
 }
 
 export interface PromptContent {
-  /** Stands in for the Invite section's heading. */
   text: string;
 }
 
@@ -61,16 +56,13 @@ export interface SharePromptArgs {
 
 export interface ActiveSharePrompt extends PromptContent {
   kind: SharePromptKind;
-  /** Records the prompt as acted on; call when the member copies the link. */
   finish: () => void;
 }
 
 /**
- * The Invite section's one-time news (POINTS.md § Share prompts): at most
- * one prompt, which takes over the section's heading. Opening the screen
- * records the seat count as seen, which clears the toolbar dot; the prompt
- * stays for this visit, and a named prompt returns until the member copies
- * the invite link from it.
+ * Opening the screen records the seat count as seen, which clears the
+ * toolbar dot; the prompt stays for this visit, and a named prompt
+ * returns until the member copies the invite link from it.
  */
 export function useSharePrompt({ runtime, wallet, score }: SharePromptArgs): ActiveSharePrompt | null {
   const t = useT();
@@ -93,7 +85,6 @@ export function useSharePrompt({ runtime, wallet, score }: SharePromptArgs): Act
       })
     : null;
 
-  // The pick is latched: recording the seat count below changes it.
   useEffect(() => {
     if (shown === null && pick !== null) setShown(pick);
   }, [pick, shown]);
@@ -103,8 +94,7 @@ export function useSharePrompt({ runtime, wallet, score }: SharePromptArgs): Act
     if (!loaded || recorded.current || seats === null) return;
     recorded.current = true;
     if (seatsSeen.data[wallet.id] !== seats) markSeats.mutate({ walletId: wallet.id, seats });
-    // `markSeats.mutate` is stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `markSeats.mutate` is stable.
   }, [loaded, seats, seatsSeen.data, wallet.id]);
 
   const kind = shown ?? pick;
@@ -112,7 +102,6 @@ export function useSharePrompt({ runtime, wallet, score }: SharePromptArgs): Act
   return {
     kind,
     ...promptContent(kind, t),
-    // A new invite was marked seen when it showed; the named prompts only once acted on.
     finish: () => {
       if (kind !== "gainedSeat") markShare.mutate({ walletId: wallet.id, prompt: kind });
     },

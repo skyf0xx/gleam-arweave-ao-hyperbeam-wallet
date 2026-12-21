@@ -6,7 +6,6 @@ import {
 import { errorText } from "@gleam/app/src/i18n/errors.ts";
 import { t } from "@gleam/app/src/i18n/index.tsx";
 
-/** Thrown when the caller's signal aborts a Ledger flow. */
 export class LedgerCancelled extends Error {
   constructor() {
     super("Cancelled.");
@@ -38,21 +37,13 @@ export type LedgerWaitReason = "app" | "key";
 export interface WaitForLedgerAppOptions {
   signal: AbortSignal;
   pollMs: number;
-  /** How long to wait for the app to open. */
   appTimeoutMs: number;
-  /** How long to wait for a first-launch key generation, which replaces the app deadline once seen. */
   keyTimeoutMs: number;
   onWaiting(reason: LedgerWaitReason): void;
-  /** Copy for giving up on the app; the device's own message otherwise. */
   appTimeoutMessage: string;
 }
 
-/**
- * Polls GET_VERSION until the Arweave app answers. A locked
- * device or the dashboard means the app isn't open yet; 0x6987 means the
- * app is still generating its RSA key, which can take minutes on first
- * launch.
- */
+// 0x6987 means the app is still making its RSA key. That can take minutes on first launch. A locked device or the dashboard means the app is not open yet.
 export async function waitForLedgerApp(
   client: LedgerArweaveClient,
   {

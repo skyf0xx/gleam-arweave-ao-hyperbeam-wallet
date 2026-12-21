@@ -61,16 +61,12 @@ export function ComposeStep({
   token: TokenBalance | null;
   balancesQuery: UseQueryResult<WalletBalances>;
   arFeeAtomic: string | undefined;
-  /** The recipient's fee, fetched while the user types; Continue reuses it. */
   feeQuote: UseQueryResult<TransferFeeQuote>;
-  /** AR's spot price in `currency`, to value the fee. */
   arPrice: number | undefined;
-  /** The selected token's spot price in `currency`; `undefined` when unpriced or still loading. */
   price: number | undefined;
   currency: DisplayCurrency | undefined;
   tokenLogos: boolean;
   step: Extract<Step, { kind: "compose" }>;
-  /** The Token details view, opened from the ticker in the header's corner. */
   showInfo: boolean;
   onShowInfo: (show: boolean) => void;
   knownName: string | undefined;
@@ -84,7 +80,6 @@ export function ComposeStep({
   onContinue: () => void;
   onOpenTokenPicker: () => void;
   onOpenSavedAddresses: () => void;
-  /** True when the current recipient is already a saved contact or one of your own wallets. */
   hideSaveOption: boolean;
   onToggleSaveAddress: () => void;
   onChangeSaveAddressName: (name: string) => void;
@@ -95,7 +90,6 @@ export function ComposeStep({
   const locale = useLocale();
   const denomination = token === null ? 12 : token.denomination;
   const ticker = tickerFor(token);
-  // Every non-AR send is an AO data item, which not every wallet kind can sign.
   const unsupported = token === null ? null : capabilityRefusal(wallet.method, "signDataItem", `send ${ticker}`);
   const recipientValid = recipientSchema.safeParse(step.recipient).success;
   const amountValid = amountSchema(denomination).safeParse(step.amountDisplay).success;
@@ -109,7 +103,6 @@ export function ComposeStep({
     typedAtomic === null ? null : validateSendAmount(typedAtomic, token, balancesQuery.data, arFeeAtomic);
   const canContinue =
     !step.submitting && unsupported === null && !holdsNone && recipientValid && amountValid && overBalance === null;
-  // A disabled button names what's missing rather than leaving it to guesswork.
   const continueLabel = step.submitting
     ? t("send.estimatingFee")
     : holdsNone
@@ -121,22 +114,17 @@ export function ComposeStep({
         : overBalance !== null
           ? t("send.notEnough", { ticker })
           : t("send.reviewAndSend");
-  // For AR, Max is balance minus the rough fee estimate (clamped to 0),
-  // hidden until that estimate resolves. This is still an underestimate
-  // for a first-seen recipient — `handleContinue`'s post-estimate check
-  // is the one that's actually enforced.
+  // This estimate is still rough for a first-seen recipient; `handleContinue`'s
+  // post-estimate check is the one that's actually enforced.
   const maxAtomic =
     token === null
       ? rawMaxAtomic !== undefined && arFeeAtomic !== undefined
         ? (BigInt(rawMaxAtomic) > BigInt(arFeeAtomic) ? BigInt(rawMaxAtomic) - BigInt(arFeeAtomic) : 0n).toString()
         : undefined
       : rawMaxAtomic;
-  // Every digit: Max goes into the amount, so rounding would leave dust behind, or fill 0 for a tiny balance.
   const maxDisplay = maxAtomic === undefined ? undefined : formatAtomicAsDisplay(maxAtomic, denomination, denomination);
   const balanceDisplay = rawMaxAtomic === undefined ? undefined : formatTokenAmount(rawMaxAtomic, denomination, locale);
   const amountNumber = Number(step.amountDisplay);
-  // Display only: the value line is an estimate, so a float is fine here.
-  // Priced in the token being sent, it would only repeat the amount.
   const fiatDisplay =
     price !== undefined &&
     currency !== undefined &&

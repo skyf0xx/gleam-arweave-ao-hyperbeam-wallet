@@ -6,11 +6,7 @@ type PermissionsApi = Pick<typeof Browser.permissions, "contains" | "onAdded">;
 
 export const DOWNLOADS_PERMISSION = "downloads";
 
-/**
- * Every file this adapter saves goes out as a `data:` URL with this
- * prefix. Chrome keeps a download's URL in its history, so for a keyfile
- * the history row holds the key itself and has to be erased.
- */
+// Files download as data: URLs. Chrome keeps each URL in download history, and a keyfile's URL holds its key. The row is erased after the download.
 const DATA_URL_PREFIX = "data:application/json;base64,";
 
 const PERMISSION_WAIT_MS = 60_000;
@@ -23,22 +19,8 @@ export interface DownloadPortOptions {
   settleTimeoutMs?: number;
 }
 
-/**
- * Implements `DownloadPort` over `browser.downloads`.
- *
- * `downloads` is an optional permission, granted by the popup's
- * `permissions.request` on the Download click. Chrome closes the action
- * popup when that prompt opens, so the popup sends its request first and
- * `ensureAllowed` waits here for the grant.
- *
- * A service worker has no `URL.createObjectURL`, so the bytes go out as a
- * `data:` URL. The history row is erased once the download settles;
- * `watchDownloadHistory` catches the rows a stopped worker left behind.
- * Erasing removes the history row only, never the file.
- *
- * `saveAs` is left unset, so Chrome's own "ask where to save" setting
- * decides whether a dialog opens, the same as for a page's `<a download>`.
- */
+// Waits for the optional `downloads` permission. The popup requests it, and Chrome closes the popup when the prompt opens.
+// `saveAs` is unset. Chrome's own save-dialog setting decides.
 export function createDownloadPort(options: DownloadPortOptions = {}): DownloadPort {
   const permissionWaitMs = options.permissionWaitMs ?? PERMISSION_WAIT_MS;
   const settleTimeoutMs = options.settleTimeoutMs ?? SETTLE_TIMEOUT_MS;
@@ -120,7 +102,7 @@ function settled(api: DownloadsApi, id: number, filename: string, timeoutMs: num
         () => finish(delta.state?.current, delta.error?.current, undefined),
       );
     };
-    // A save dialog left open can keep a download pending indefinitely.
+    // An open save dialog can keep a download pending indefinitely.
     const timer = setTimeout(() => end({ ok: false, reason: "failed" }), timeoutMs);
     api.onChanged.addListener(listener);
     // A data: URL can finish before the listener above is attached.
@@ -144,7 +126,6 @@ function isOwnSettledDataDownload(item: Browser.downloads.DownloadItem, extensio
   );
 }
 
-/** Erases every settled `data:` download this extension started. */
 export async function eraseDataDownloads(api: DownloadsApi, extensionId: string): Promise<void> {
   const items = await api.search({ urlRegex: "^data:application/json;base64," }).catch(() => []);
   await Promise.all(
@@ -154,16 +135,8 @@ export async function eraseDataDownloads(api: DownloadsApi, extensionId: string)
   );
 }
 
-/**
- * Must run at the service worker's top level: Chrome wakes a stopped
- * worker for `downloads.onChanged` only when the listener is registered
- * synchronously on startup. That covers a worker stopped mid-download,
- * which never reached `saveFile`'s own erase. The startup sweep covers
- * one stopped before the download even settled.
- *
- * `browser.downloads` is undefined until the optional permission is
- * granted, so the watch also starts on `permissions.onAdded`.
- */
+// Run at top level. Chrome wakes a stopped worker for `downloads.onChanged` only for listeners added synchronously at startup.
+// `browser.downloads` is undefined until the permission is granted. The watch also starts on `permissions.onAdded`.
 export function watchDownloadHistory(
   extensionId: string,
   apis: { downloads?: DownloadsApi; permissions?: PermissionsApi } = {},

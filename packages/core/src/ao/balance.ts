@@ -8,16 +8,15 @@ import { readCappedDigits, readCappedText } from "./capped-body";
 import { z } from "zod";
 import { errorMessage } from "../models/error-message";
 
-/** Matches `token-state.ts`: a busy HyperBEAM node can hold a compute read open indefinitely. */
 const COMPUTE_TIMEOUT_MS = 8_000;
 
 /**
- * Reads a legacy AO token balance via the HyperBEAM `process@1.0` compute path:
+ * Reads a legacy AO token balance through HyperBEAM's compute path:
  * `GET /{processId}~process@1.0/compute/balances/{address}`.
  *
- * HyperBEAM answers 404 for an address the token has never credited, which
- * is every fresh wallet, so that's a balance of 0. A process that doesn't
- * exist answers 500 instead, and still fails.
+ * HyperBEAM answers 404 for an address the token has never credited.
+ * That covers every fresh wallet, and counts as a balance of 0. A
+ * process that doesn't exist answers 500 and still fails.
  */
 export async function getTokenBalance(
   processId: string,
@@ -28,13 +27,9 @@ export async function getTokenBalance(
   return (await queryBalance(processId, address, peerUrl, fetchImpl)) ?? parseBalanceResponse("0", processId, address);
 }
 
-// A balance reply is one number, or a small object carrying it. A peer
-// that sends more isn't answering, and reading it all would let any peer
-// allocate unbounded memory in the worker.
 const BALANCE_RESPONSE_MAX_BYTES = 64 * 1024;
 const NUMBER_RESPONSE_MAX_BYTES = 4096;
 
-/** `null` for a 404. */
 async function queryBalance(
   processId: string,
   address: string,
@@ -57,17 +52,11 @@ async function queryBalance(
 }
 
 /**
- * This parser accepts two response shapes (a bare quantity string/number,
- * or an object carrying `balance`/`ticker`/`denomination`) and fails
- * loudly on anything else rather than guessing.
- *
- * `compute/balances/{address}` against a live HyperBEAM node
- * (state.forward.computer) returns a bare atomic quantity string with no
- * denomination field, and `now/denomination` isn't reachable to look it
- * up separately. The bare-quantity shapes are only ever returned for the
- * AO token in practice, so they default to AO's known denomination (12)
- * rather than 0 — defaulting to 0 rendered every balance as an undivided
- * atomic integer (e.g. "500100000000" instead of "0.5001").
+ * A live HyperBEAM node's balance response can be a bare quantity with
+ * no denomination, and there's no separate way to look that up. In
+ * practice that bare shape only ever comes from the AO token, so it
+ * defaults to AO's own denomination instead of 0. Defaulting to 0 would
+ * show every balance as a whole, undivided number.
  */
 export const AO_TOKEN_DENOMINATION = 12;
 
@@ -122,26 +111,18 @@ export interface ReadTokenBalanceOptions {
   address: string;
   transport: TokenTransport;
   gatewayUrl: string;
-  /** The user's active HyperBEAM peer, or `null` when none is configured. */
   peerUrl: string | null;
   cuUrl?: string;
   fetchImpl?: typeof fetch;
-  /** Names the token in the error, e.g. its ticker. */
   label?: string;
-  /** Nodes an L1 token is read from besides the gateway; `L1_TOKEN_NODE_URLS` by default. */
   l1NodeUrls?: readonly string[];
 }
 
 /**
- * The atomic balance of `address` on `processId`, read where that kind of
- * token actually lives:
- *
- * - `"l1"` (`arweave-scheduler@1.0`): `readL1Balance`.
- * - `"mu"` (legacynet): the peer's compute path first, then a CU
- *   `dry-run`. state.forward.computer serves only an allowlist of legacy
- *   processes and answers 403 for the rest.
- *
- * Throws one error naming every source tried when none answers.
+ * Reads an address's atomic balance on a process, wherever that kind of
+ * token actually lives: the L1 path for an L1 token, else the peer's
+ * compute path, then a legacy dry-run as a last resort. If none of them
+ * answer, the error names every source tried.
  */
 export async function readTokenBalance(options: ReadTokenBalanceOptions): Promise<string> {
   const { processId, address, transport, gatewayUrl, peerUrl, label } = options;
@@ -165,21 +146,21 @@ export async function readTokenBalance(options: ReadTokenBalanceOptions): Promis
 }
 
 /**
- * The balance of an `arweave-scheduler@1.0` process, from its `now/as/balance`
- * path. Tries the gateway's HyperBEAM node, then `l1NodeUrls`, then
- * the peer; legacy-AO peers such as state.forward.computer answer 403 or 500
- * for these processes. The first number wins, asking first the hosts that
- * have scheduled the most messages for the process, together: each node picks up L1
- * transfers on its own, and one that hasn't yet answers the old balance
- * with a 200. arweave.net has lagged a transfer by many blocks.
+ * The balance of an L1-scheduled process, from its `now/as/balance`
+ * path. These processes keep balances in a different structure, so the
+ * usual compute path answers 404 even for real holders. This path
+ * answers 0 for an address the token never credited, so a 404 here
+ * means no node could answer at all, and this throws instead of
+ * showing a false 0.
  *
- * These processes keep balances in a trie, so `compute/balances/{address}`
- * answers 404 for every address, holders included. `now/as/balance` answers
- * 0 for an address the token never credited, so a 404 here is no answer, and
- * a balance nobody can vouch for throws rather than showing a holder 0.
+ * It asks the gateway, the known L1 nodes and the peer together,
+ * grouped by how far each has caught up for this process, and races
+ * each group. A node that hasn't caught up on a transfer yet can still
+ * answer 200 with a stale balance.
  *
- * The answer is parsed as text: a JSON number would lose precision on a
- * large balance, and a gateway can answer 200 with an HTML page.
+ * The answer is read as text, not JSON: a JSON number can lose
+ * precision on a large balance, and a gateway can answer 200 with an
+ * HTML page instead of a number.
  */
 export async function readL1Balance(
   processId: string,
@@ -204,7 +185,6 @@ export async function readL1Balance(
   throw balanceReadError(label, failures);
 }
 
-/** The first number any of `hosts` answers, all asked at once, so one that hangs costs nothing while another answers. */
 async function firstL1Answer(
   processId: string,
   address: string,
@@ -238,16 +218,12 @@ async function firstL1Answer(
   }
 }
 
-/**
- * Every read waits on the slowest host's slot, so a host that hangs is
- * cut off here rather than at the balance read's own timeout.
- */
 const SLOT_TIMEOUT_MS = 1_500;
 
 /**
- * `hosts` grouped by the slot each has reached for `processId`, highest
- * first. A host that gives no slot in time goes in a group of its own after
- * those that do: how far it has got is unknown, so it never races another.
+ * Groups hosts by how far each has processed this process, furthest
+ * first. A host that doesn't answer in time gets its own group at the
+ * end, since its progress is unknown and it should never race one that did.
  */
 async function furthestAheadFirst(processId: string, hosts: string[], fetchImpl: typeof fetch): Promise<string[][]> {
   const slots = await Promise.all(

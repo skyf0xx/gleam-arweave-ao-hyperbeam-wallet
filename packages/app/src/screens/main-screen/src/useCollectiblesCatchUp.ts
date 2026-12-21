@@ -3,10 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ActivityPage, Collectible } from "@gleam/core";
 import { walletQueryKeys } from "../../activity";
 
-/**
- * Refetches the collectibles list when activity shows one received since
- * the list was fetched, at most once per activity read.
- */
+/** Refetches the collectibles list when activity shows one received since the list was fetched, at most once per activity read. */
 export function useCollectiblesCatchUp(
   address: string,
   collectibles: readonly Collectible[] | undefined,

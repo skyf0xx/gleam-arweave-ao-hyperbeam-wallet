@@ -3,16 +3,14 @@ import { readTextCapped } from "../models/http";
 import { trimTrailingSlashes } from "../models/network";
 
 const SUPPLY_TIMEOUT_MS = 10_000;
-/** A Winston amount is a few dozen digits. */
 const MAX_REPLY_BYTES = 64;
 
-/** Serves `/total_supply`, which AR.IO gateways answer with an error page. */
+/** Serves `/total_supply`. AR.IO gateways answer that path with an error page instead. */
 const TOTAL_SUPPLY_HOST = "https://arweave.net";
 
 /**
- * AR's total supply in Winston, from a node's `/total_supply`: the user's
- * gateway first, then arweave.net. Throws when neither answers with an
- * integer.
+ * AR's total supply in winston, read from the user's gateway first,
+ * then arweave.net. Throws when neither answers with a plain integer.
  */
 export async function getArTotalSupply(gatewayUrl: string, fetchImpl: typeof fetch = fetch): Promise<Winston> {
   for (const host of new Set([trimTrailingSlashes(gatewayUrl), TOTAL_SUPPLY_HOST])) {
@@ -21,7 +19,7 @@ export async function getArTotalSupply(gatewayUrl: string, fetchImpl: typeof fet
       const body = response.ok ? ((await readTextCapped(response, MAX_REPLY_BYTES)) ?? "").trim() : "";
       if (/^\d+$/.test(body) && BigInt(body) > 0n) return body;
     } catch {
-      // The next host may answer.
+      // Try the next host.
     }
   }
   throw new Error("No gateway answered with AR's total supply.");

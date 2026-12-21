@@ -1,6 +1,6 @@
 /**
- * Runs `load` on the first call and hands every later call the same
- * promise. A rejection isn't kept: the next call loads again.
+ * Runs `load` on the first call and gives every later call the same
+ * result. A rejection isn't kept. The next call tries loading again.
  */
 export function retryingOnce<T>(load: () => Promise<T>): () => Promise<T> {
   let cached: Promise<T> | undefined;
@@ -11,16 +11,15 @@ export function retryingOnce<T>(load: () => Promise<T>): () => Promise<T> {
     }));
 }
 
-/** A function that shares one run among callers that arrive while it is in flight. */
 export interface SingleFlight<A extends unknown[], T> {
   (...args: A): Promise<T>;
-  /** The run in flight, or null. */
   readonly inFlight: Promise<T> | null;
 }
 
 /**
- * Starts `run` only when none is in flight; a caller that arrives meanwhile
- * gets the running one's result, whatever arguments it passed.
+ * Starts `run` only when none is already running. A caller that
+ * arrives while one is in progress gets that run's result instead,
+ * regardless of the arguments it passed.
  */
 export function singleFlight<A extends unknown[], T>(run: (...args: A) => Promise<T>): SingleFlight<A, T> {
   let inFlight: Promise<T> | null = null;

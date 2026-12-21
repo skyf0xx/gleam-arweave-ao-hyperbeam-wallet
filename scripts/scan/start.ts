@@ -36,11 +36,6 @@ import {
 
 const AREA_IDS = SCAN_AREAS.map((area) => area.id).join(", ");
 
-/**
- * The files of one area: the scannable files `surfaceFileTiers` puts in the
- * tier, plus the config, CI and lockfile entries the challenge never draws
- * from but a build-area review still has to read. Tests are left out.
- */
 export function areaFiles(entries: readonly SurfaceEntry[], paths: readonly string[], tier: SurfaceTier): string[] {
   const scannable = surfaceFileTiers(entries, paths);
   return paths
@@ -53,13 +48,12 @@ export function areaFiles(entries: readonly SurfaceEntry[], paths: readonly stri
     .sort();
 }
 
-/** Rounds of another release can't be signed any more; moved aside so their areas are free on this one. */
 async function archiveStale(deps: Deps, rounds: readonly Round[], commit: string): Promise<string[]> {
   const notes: string[] = [];
   for (const round of rounds) {
     if (round.challenge === undefined || round.challenge.commit === commit) continue;
-    // The release comes from the points server. Only x.y.z may name the folder:
-    // `..` segments would aim the rm outside .gleam-scan/.
+    // The release comes from the points server. Only x.y.z may name the folder.
+    // A `..` segment would let rm reach outside .gleam-scan/.
     const folder = /^\d+\.\d+\.\d+$/.test(round.challenge.release) ? `v${round.challenge.release}` : "unknown-release";
     const to = `${SCAN_DIR}/${folder}/${round.area}`;
     await rm(join(deps.root, to), { recursive: true, force: true });
@@ -70,7 +64,6 @@ async function archiveStale(deps: Deps, rounds: readonly Round[], commit: string
   return notes;
 }
 
-/** No area is free here: end on "file" while rounds wait, else on the wallet having scanned them all. */
 async function noAreaLeft(deps: Deps, release: string, rounds: readonly Round[]): Promise<Outcome> {
   const waiting = rounds.filter((round) => round.status === "waiting");
   const { unfiled: reports } = await sumReports(deps, waiting);
@@ -112,7 +105,6 @@ export async function runStart(deps: Deps, options: { area?: string } = {}): Pro
       ]);
     }
   } else {
-    // A round left half done (an earlier session, or a check that reopened it) comes before a new one.
     const open = here.find((round) => round.status === "open");
     if (open !== undefined) {
       return fail("start", [

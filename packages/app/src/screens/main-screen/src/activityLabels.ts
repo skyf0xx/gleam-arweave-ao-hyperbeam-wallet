@@ -6,19 +6,18 @@ import { displayTicker } from "./formatWinston";
 import type { TFunction } from "../../../i18n";
 
 /**
- * `ActivityEntry` carries only the AO token's processId, not its
- * denomination, so an AO entry's amount is scaled using the matching
- * live balance instead. Falls back to the raw atomic amount and a
- * shortened processId when no matching balance is loaded, rather than
- * mislabeling the entry as AR.
+ * An activity entry carries only the AO token's process id, not its
+ * denomination, so its amount is scaled using the matching live balance
+ * instead. Falls back to the raw atomic amount and a shortened process
+ * id when no matching balance is loaded, rather than mislabeling the
+ * entry as AR.
  *
- * A `match` whose `available` is `false` (`handlers/reads.ts`: failed
- * HyperBEAM read, or unconfirmed non-AO denomination) is treated the same
- * as no match — its `denomination` can't be trusted to scale
- * `entry.amount`, which would otherwise show the same guessed-by-orders-
- * of-magnitude number the "unavailable" state exists to prevent. Its
- * `ticker` is still used when resolved (not just an echoed process id),
- * since identity can be known even when the balance isn't.
+ * A match marked unavailable, from a failed read or an unconfirmed
+ * denomination, is treated the same as no match. Its denomination can't
+ * be trusted to scale the amount: that would show a wrong, guessed
+ * figure, which the unavailable state exists to prevent. Its ticker is
+ * still used when it was actually resolved, since identity can be known
+ * even when the balance isn't.
  */
 export function formatActivityAmount(entry: { amount: string | null; token?: string | null }, tokenBalances: TokenBalance[] | undefined, locale: string): string {
   if (entry.amount === null) return "—";
@@ -42,12 +41,10 @@ export function swapAssetLabel(processId: string, tokenBalances: TokenBalance[] 
   return match && match.source !== "discovered" && match.ticker !== processId ? displayTicker(match.ticker) : truncateAddress(processId, 6);
 }
 
-/** A gateway-only entry knows just the asset's process id. */
 export function collectibleLabel(t: TFunction, collectible: CollectibleRef): string {
   return collectible.name ?? t("mainScreen.collectible");
 }
 
-/** Opens lunar.arweave.net's block explorer in a new tab, for the wallet ("View all") or one entry's tx id (its detail sheet). */
 export function openInExplorer(path: string): void {
   window.open(explorerUrlFor(path), "_blank", "noopener,noreferrer");
 }

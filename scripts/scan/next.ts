@@ -55,14 +55,6 @@ async function ask(deps: Deps, id: string): Promise<Asked> {
 
 const roundName = (round: number | null, label: string) => (round === null ? label : `Round ${round} (${label})`);
 
-/**
- * Records which waiting rounds the user signed. A round still unsigned is
- * checked again as `file` checks it, so a dead challenge gets its fix line
- * instead of a link that can't be signed. Ends with the sign request for the
- * live unsigned rounds, or, once every round here is signed, with the offer
- * of the next round from the server's answer for the last one. Safe to run
- * again at any time: it prints the same closing message.
- */
 export async function runNext(deps: Deps): Promise<Outcome> {
   const rounds = await listRounds(deps);
   const waiting = rounds.filter((round) => round.status === "waiting");
@@ -97,7 +89,6 @@ export async function runNext(deps: Deps): Promise<Outcome> {
 
   if (latest !== undefined) await rm(join(deps.root, DECLINES_FILE), { force: true });
 
-  // Re-check what is still unsigned, so the link carries only rounds that can be signed.
   const live: { round: Round; payload: string }[] = [];
   const dead: Problem[] = [];
   for (const entry of unsigned) {
@@ -129,7 +120,6 @@ export async function runNext(deps: Deps): Promise<Outcome> {
     );
   }
 
-  // Every round here is signed: the offer comes from the last one's answer, asked again when this run signed none.
   const signed = rounds.filter((round) => round.signed !== undefined);
   if (latest === undefined) {
     const last = signed.reduce((a, b) => ((b.signed!.round ?? 0) >= (a.signed!.round ?? 0) ? b : a));
@@ -142,7 +132,6 @@ export async function runNext(deps: Deps): Promise<Outcome> {
   }
   const next = latest.next;
   const taken = new Set(rounds.map((round) => round.area));
-  // The server leaves out areas signed anywhere; an open round here takes its area too.
   const suggestion = next.areasLeft.find((area) => !taken.has(area.id));
   const points = signed.reduce((sum, round) => sum + BigInt(round.signed!.points), 0n).toString();
   const closing = nextOffer({

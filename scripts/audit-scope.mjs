@@ -1,12 +1,5 @@
 #!/usr/bin/env node
 // @ts-check
-// Lists the security surface in audit order with code line counts, so an
-// auditor's line budget maps to an exact set of files. The output is
-// coloured.
-//
-//   pnpm audit:scope                  every row
-//   pnpm audit:scope --budget 2000    the rows that fit, and the next one
-//   pnpm audit:scope --files          each row's files as well
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join, relative, resolve } from "node:path";
 import process from "node:process";
@@ -28,17 +21,12 @@ const TIER_RISKS = {
 const SLASH_COMMENTS = new Set([".ts", ".tsx", ".mjs", ".cjs", ".js", ".kt", ".java", ".swift", ".gradle"]);
 const HASH_COMMENTS = new Set([".yml", ".yaml", ".toml", ".sh", ".properties", ".txt", ".gitignore", ".semgrepignore", ".mobsf"]);
 const HASH_COMMENT_NAMES = new Set(["Fastfile", "Appfile", "Gemfile", "CODEOWNERS", "allowed_signers"]);
-// Generated or binary: nobody reads these line by line.
 const SKIPPED = new Set([".jar", ".lock", ".resolved", ".bat"]);
 const SKIPPED_NAMES = new Set(["gradlew"]);
-// Listed but counted as no lines, so a budget isn't spent on them: the
-// lockfile is checked by osv-scanner, Socket and dependency-review, and
-// the message catalogs are strings, about 15,000 lines across eleven languages.
+// Listed, but counted as zero lines. Other scanners check the lockfile. The catalogs are strings.
 const UNREAD = /^(pnpm-lock\.yaml|packages\/app\/src\/i18n\/messages\/.*)$/;
 
 /**
- * Lines that hold code: blank and comment-only lines are left out, the
- * count auditors quote.
  * @param {string} file
  * @param {string} text
  */
@@ -59,12 +47,11 @@ export function codeLines(file, text) {
 function counted(file) {
   const name = basename(file);
   if (/\.(test|testing)\./.test(name) || SKIPPED.has(extname(file)) || SKIPPED_NAMES.has(name)) return false;
-  // `.swiftpm/` holds Xcode's per-user state; `src/test/` holds Kotlin unit tests.
+  // `.swiftpm/` holds Xcode's per-user state.
   return !/(^|\/)(node_modules|build|\.gradle|\.swiftpm|src\/test)\//.test(file);
 }
 
 /**
- * The files a surface path covers, sorted, relative to the root.
  * @param {string} root
  * @param {string} path
  * @returns {string[]}
@@ -80,7 +67,6 @@ export function filesUnder(root, path) {
 }
 
 /**
- * The ranked paths of audit-scope.txt.
  * @param {string} text
  * @returns {{ path: string, risk: string }[]}
  */
@@ -97,8 +83,6 @@ export function parseAuditScope(text) {
 }
 
 /**
- * Every surface file once, in audit order: the ranked paths first, then
- * the rest of surface.txt by tier.
  * @param {string} root
  * @returns {{ path: string, risk: string, files: string[], lines: number }[]}
  */
@@ -125,8 +109,6 @@ export function auditRows(root = ROOT) {
 }
 
 /**
- * A Markdown table of the rows that fit `budget`, then the total and the
- * row that would pass it.
  * @param {{ path: string, risk: string, files: string[], lines: number }[]} rows
  * @param {{ budget?: number, files?: boolean }} [options]
  */
@@ -150,8 +132,6 @@ export function formatRows(rows, { budget = Infinity, files = false } = {}) {
 }
 
 /**
- * `formatRows` output with ANSI colour, line by line. The colour is always
- * on, so piping the output keeps the escape codes.
  * @param {string} text
  */
 export function colorize(text) {

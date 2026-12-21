@@ -3,7 +3,6 @@ import { peerOriginPattern } from "./network-urls";
 
 export function useHostAccess() {
   const { capabilities, hostPermissions } = usePlatform();
-  // Without runtime host permissions every origin is already reachable.
   const hasHostAccess = async (url: string): Promise<boolean> => {
     if (!capabilities.hostPermissions) return true;
     try {

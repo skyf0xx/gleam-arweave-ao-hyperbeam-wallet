@@ -9,7 +9,6 @@ export interface AboutBuildProps {
   version: string;
 }
 
-/** Lets a user match the installed build to a public release and its reviews. */
 export function AboutBuild({ runtime, version }: AboutBuildProps) {
   const t = useT();
   const scanStats = useScanStats(runtime);

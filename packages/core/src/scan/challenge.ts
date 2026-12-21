@@ -6,19 +6,15 @@ export interface ChallengeFunction {
 }
 
 /**
- * Draws `CHALLENGE_SIZE` distinct functions, from distinct files while
- * enough files remain. The draw depends only on the seed and the set of
- * functions (their order doesn't matter), so the server can store the seed
- * and re-derive the challenge, and tests are stable.
- *
- * Each draw is SHA-256(seed ‖ counter) read as a 48-bit integer, with
+ * The draw depends only on the seed and the set of functions, not
+ * their order. That lets the server store the seed and re-derive the
+ * same challenge later, and keeps tests stable. Each draw hashes the
+ * seed with a counter and reads the result as a number, using
  * rejection sampling so every candidate is equally likely.
  *
- * When `prefer` names functions in the pool (those the fewest scans have
- * examined), the first function comes from them, so coverage grows with
- * each scan. Only the first: drawing all three from a shrinking set would hand
- * consecutive scans the same functions, and one scan's answers to another
- * wallet.
+ * Only the first pick comes from `prefer`, the functions the fewest
+ * scans have examined. Drawing all three picks that way would hand
+ * consecutive scans the same functions, and let one scan's answers work for another wallet.
  */
 export async function pickChallenge(
   functions: readonly ChallengeFunction[],

@@ -6,7 +6,6 @@ import { concatBytes } from "../../models/bytes";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
-/** Bytes per SIGN / SIGN_DATA_ITEM chunk after the first, as permawebOS sends them. */
 export const LEDGER_CHUNK_SIZE = 200;
 
 const encoder = new TextEncoder();
@@ -23,14 +22,10 @@ function withLength(bytes: Uint8Array, field: string): Bytes {
 }
 
 /**
- * The transaction header the Arweave Ledger app parses
- * (`app/src/parser_impl.c`), laid out as Zondax's
- * `ArweaveApp.encodeTx` writes it: every field is a big-endian u16
- * length followed by its bytes; numbers (format, quantity, reward,
- * data_size) are their ASCII decimal strings, ids and keys are decoded
- * from base64url, and the tag list is a u16 count followed by
- * length-prefixed name/value pairs. `data` itself is never sent; the
- * device signs over `data_root`.
+ * Matches the layout the Arweave Ledger app expects: every field is a
+ * two-byte length followed by its bytes. Numbers are sent as decimal
+ * text, and ids and keys are decoded from base64url. The data itself is
+ * never sent; the device signs over its data root instead.
  */
 export function encodeTransactionForLedger(tx: ArweaveTransactionJson): Bytes {
   const tags = tx.tags.flatMap((tag) => [
@@ -51,11 +46,7 @@ export function encodeTransactionForLedger(tx: ArweaveTransactionJson): Bytes {
   );
 }
 
-/**
- * `first` (sent with P1 = init, which the device discards) followed by
- * `payload` in 200-byte pieces. Always yields at least one piece after
- * `first`, so the final P1 = last command is always sent.
- */
+/** Always returns at least one chunk after `first`, so the final "last chunk" command always gets sent. */
 export function ledgerChunks(first: Uint8Array, payload: Uint8Array): Bytes[] {
   const chunks: Bytes[] = [Uint8Array.from(first)];
   for (let offset = 0; offset < payload.byteLength || offset === 0; offset += LEDGER_CHUNK_SIZE) {

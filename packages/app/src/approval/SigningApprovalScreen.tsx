@@ -83,8 +83,6 @@ export function SigningApprovalScreen({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const transfer = transferRequestFromPreview(preview);
-  // A data item that looks like a token transfer the wallet can't read
-  // shows as the plain item, its tags in full, under a warning.
   const unreadable = preview.items?.some((item) => item.unreadableTokenTransfer === true) ?? false;
 
   const handleSign = async () => {

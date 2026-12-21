@@ -1,8 +1,4 @@
-/**
- * Holds values by key for `ttlMs`. An expired entry stays until it is read
- * past or pushed out: once more than `max` are held, the one set longest
- * ago goes. `set` returns the value so a miss reads `get(k) ?? set(k, await load())`.
- */
+// An expired entry stays until it is read again or pushed out. A full cache pushes out the entry set longest ago.
 export function keyedTtlCache<T>(ttlMs: number, nowMs: () => number, max = Infinity) {
   const entries = new Map<string, { value: T; expiresAt: number }>();
   return {
@@ -20,7 +16,6 @@ export function keyedTtlCache<T>(ttlMs: number, nowMs: () => number, max = Infin
   };
 }
 
-/** Holds one value for `ttlMs`. */
 export function ttlCache<T>(ttlMs: number, nowMs: () => number) {
   const keyed = keyedTtlCache<T>(ttlMs, nowMs, 1);
   return {

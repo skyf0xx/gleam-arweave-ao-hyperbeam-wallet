@@ -5,12 +5,7 @@ import { exposeRuntimeHost } from "./host";
 import { LINK_NOTICE } from "./link-notice";
 import { createWorkerPlatform, shellFromWorkerName } from "./platform";
 
-/**
- * The app's background: `createRuntime` and every key it unlocks live in
- * this worker, off the UI thread. The UI reaches it only through
- * `createWorkerRuntimePort`.
- */
-// The app compiles against DOM types; here `self` is the worker's global scope.
+// The app compiles against DOM types. Here `self` is the worker's global scope.
 const scope = self as unknown as Endpoint;
 const timer = new WorkerTimer();
 const runtime = createRuntime(createWorkerPlatform(scope, timer, shellFromWorkerName((self as unknown as { name: string }).name)));
@@ -20,8 +15,6 @@ exposeRuntimeHost(
   scope,
 );
 runtime.start();
-// The worker starts only when the app does.
 runtime.onBrowserStartup();
-// The app has no install event. The install work only fills in network
-// settings when none are stored, so it is safe on every start.
+// There is no install event on mobile. The install work fills in network settings only when none are stored. It is safe to run on every start.
 runtime.onInstalled("install");

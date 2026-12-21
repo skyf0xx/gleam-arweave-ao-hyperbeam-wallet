@@ -1,12 +1,6 @@
 #!/usr/bin/env node
 // @ts-check
-// Reads one release's section from CHANGELOG.md, so a release can't be
-// bumped, tagged or published without notes a user can read.
-//
-//   node scripts/changelog.mjs <version>    prints the section for v<version>
-//
-// Plain .mjs with JSDoc so it runs on bare Node with no install, as the
-// release workflow calls it before any dependency is installed.
+// A plain .mjs file with JSDoc. It runs on bare Node. The release workflow calls it before dependencies are installed.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
@@ -15,9 +9,6 @@ import { isMain } from "./is-main.mjs";
 export const CHANGELOG_FILE = "CHANGELOG.md";
 
 /**
- * The body of the `## v<version>` section, up to the next `## ` heading,
- * trimmed. Null when the section is missing or holds nothing but
- * sub-headings, so an empty stub can't pass for notes.
  * @param {string} text
  * @param {string} version
  * @returns {string | null}

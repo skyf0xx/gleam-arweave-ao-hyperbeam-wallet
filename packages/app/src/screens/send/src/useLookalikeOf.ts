@@ -2,12 +2,9 @@ import { assessRecipient, type Contact, type RuntimePort, type WalletSummary } f
 import { useActivity } from "../../activity";
 import { recipientSchema } from "./sendFormSchema";
 
-/**
- * The trusted address `recipient` imitates, checked as soon as a full
- * address is in the field rather than after Continue. It reads the cached
- * activity page plus contacts and the vault's wallets; the review step
- * still runs the background's check over the whole history.
- */
+// The review step still runs the background's check over the whole
+// history; this reads only the cached activity page plus contacts and the
+// vault's wallets, as soon as a full address is in the field.
 export function useLookalikeOf(
   runtime: RuntimePort,
   wallet: WalletSummary,

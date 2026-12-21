@@ -20,7 +20,6 @@ export type DeviceAuthOutcome = { ok: true; deviceId: string } | { ok: false; st
 
 
 
-/** Checks a device-signed `heartbeat` or `me` request against the stored device key. */
 export async function authenticateDevice(
   db: Queryable,
   kind: "heartbeat" | "me",

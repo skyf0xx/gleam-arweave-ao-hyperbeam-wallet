@@ -1,22 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
-/** The sweep toward the target, drawn at a rate the eye can follow. */
 const SWEEP_MS = 650;
 const SWEEP_FRAME_MS = 66;
-/** Gaps before each of the last three steps of the final digit: the figure settles rather than stops. */
 const SETTLE_GAPS_MS = [90, 160, 260] as const;
 export const ANIMATED_NUMBER_DURATION_MS = SWEEP_MS + SETTLE_GAPS_MS.reduce((sum, gap) => sum + gap, 0);
-/** How long a landed figure stays tinted before it fades back. */
 export const ANIMATED_NUMBER_TINT_MS = 200;
 const TINT_FADE_MS = 900;
 
-/** Below this relative change a new figure swaps in; a tick that small reads as flicker. */
+/** A new figure under this relative change swaps in at once. A smaller tick looks like flicker. */
 const MIN_TICK_CHANGE = 0.01;
 const TINY = 1e-9;
 
 const PLAIN_DECIMAL = /^-?\d+(?:\.(\d+))?$/;
 
-/** Formats a frame like `text`, for a plain decimal such as "12.3456". Anything else isn't animated. */
 function plainDecimalFormat(text: string): ((value: number) => string) | null {
   const match = PLAIN_DECIMAL.exec(text);
   if (!match) return null;
@@ -24,7 +20,6 @@ function plainDecimalFormat(text: string): ((value: number) => string) | null {
   return (value) => value.toFixed(digits);
 }
 
-/** The value of one step of `text`'s last digit, for a plain decimal. */
 function plainDecimalStep(text: string): number | undefined {
   const match = PLAIN_DECIMAL.exec(text);
   return match ? 10 ** -(match[1]?.length ?? 0) : undefined;
@@ -39,50 +34,25 @@ const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 export type AnimatedNumberTrend = "up" | "down";
 
 export interface AnimatedNumberProps {
-  /**
-   * The figure in display units, used only to draw the frames in between.
-   * Amounts stay atomic strings everywhere else; this float never feeds
-   * any math or the final text.
-   */
+  /** A float in display units, used only to draw the frames in between. Amounts stay atomic strings everywhere else. */
   value: number;
-  /** The exact string to show at rest. */
   text: string;
-  /** Formats a frame in between. Defaults to `text`'s decimal places, for a plain decimal. */
   format?: (value: number) => string;
-  /**
-   * One step of the last digit `format` shows, such as 0.01 for cents. The
-   * last steps land slowly so the eye sees where the figure settles.
-   * Defaults to `text`'s last decimal place for a plain decimal; without
-   * one the sweep runs straight to the end.
-   */
   step?: number;
-  /**
-   * What the figure is: wallet, range, scope, currency and so on. A tick
-   * only compares like with like, so a new identity swaps to the new text
-   * (ticking a dollar figure through a euro format would show amounts that
-   * were never true).
-   */
+  /** A tick compares only like with like. A new identity swaps straight to the new text. */
   identity: string;
-  /**
-   * True while `value` still comes from restored data. The figure ticks
-   * once, when `cached` goes from true to false under the same `identity`.
-   * Keep it true until every input feeding `value` is fresh.
-   */
   cached: boolean;
 }
 
 export interface AnimatedFigure {
   text: string;
-  /** Which way the figure just ticked, for a brief tint once it lands. */
   trend: AnimatedNumberTrend | null;
 }
 
 /**
- * Returns what to show for `value`: `text`, or on the cached-to-live
- * switch, frames ticking from the cached figure to the live one. The first
- * value, a new `identity`, a live-to-live change, a change under 1%, a
- * reduced-motion preference, or a `text` with no `format` for its frames
- * swaps straight to the new text.
+ * Ticks from the cached figure to the live one.
+ * A new identity, a live-to-live change, a change under 1%, reduced motion,
+ * or a `text` with no `format` swaps straight to the new text.
  */
 export function useAnimatedNumber({ value, text, format, step, identity, cached }: AnimatedNumberProps): AnimatedFigure {
   const [frame, setFrame] = useState<string | null>(null);
@@ -114,7 +84,6 @@ export function useAnimatedNumber({ value, text, format, step, identity, cached 
 
     const direction = Math.sign(value - from);
     const unit = stepRef.current ?? plainDecimalStep(text);
-    // The settle steps must sit between the two figures, or the tick would overshoot.
     const settle = unit !== undefined && Math.abs(value - from) > (SETTLE_GAPS_MS.length + 1) * unit
       ? SETTLE_GAPS_MS.map((_, index) => value - direction * (SETTLE_GAPS_MS.length - 1 - index) * unit)
       : [];
@@ -161,7 +130,7 @@ export function useAnimatedNumber({ value, text, format, step, identity, cached 
   return { text: frame ?? text, trend };
 }
 
-/** Colours a figure by its trend: snaps to the tint on landing, then fades back. */
+/** Tints a figure by its trend. It snaps to the tint, then fades back. */
 export function animatedNumberTintStyle(trend: AnimatedNumberTrend | null): CSSProperties {
   if (trend === null) return { transition: `color ${TINT_FADE_MS}ms ease-out` };
   return { color: trend === "up" ? "var(--color-positive)" : "var(--color-negative)", transition: "none" };

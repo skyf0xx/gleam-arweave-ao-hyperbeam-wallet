@@ -15,7 +15,7 @@
     }
   },
   "dependencies": {
-    "@capacitor/core": "8.6.3",
+    "@capacitor/core": "8.7.1",
     "@gleam/messaging": "workspace:*"
   }
 }

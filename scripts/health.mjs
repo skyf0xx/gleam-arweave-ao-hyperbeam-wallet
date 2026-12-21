@@ -1,15 +1,5 @@
 #!/usr/bin/env node
 // @ts-check
-// The pre-release code-health report (`pnpm health`). The gates that run
-// on every commit (deps:check's no-circular, eslint's max-lines ratchet)
-// stop new debt; this lists the debt already there, for the release to
-// clear or log in todo.md:
-// - knip: unused files, exports and dependencies;
-// - jscpd: copied blocks;
-// - the files still over the size limit, largest first, from the caps
-//   in scripts/file-size-caps.mjs.
-// A report, not a gate: every section runs and it exits 0 unless a tool
-// itself fails to run.
 
 import { spawnSync } from "node:child_process";
 import console from "node:console";
@@ -27,7 +17,6 @@ function section(title, command) {
   return result.status;
 }
 
-// knip exits 1 when it finds something.
 const knipClean = section("Unused files, exports and dependencies (knip)", ["knip"]) === 0;
 section("Copied blocks (jscpd)", ["jscpd"]);
 

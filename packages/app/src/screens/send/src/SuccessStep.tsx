@@ -5,7 +5,6 @@ import { InlineInput } from "@gleam/ui/src/primitives/inline-input.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { useT } from "../../../i18n";
 
-/** "Signed and sent." with what was sent, the explorer link and "Save as contact". */
 export function SuccessStep({
   summary,
   txId,
@@ -14,11 +13,9 @@ export function SuccessStep({
   onSaveAddress,
   saving,
 }: {
-  /** What went where, e.g. "1 AR to <address>". */
   summary: string;
   txId: string;
   onDone: () => void;
-  /** Whether `step.recipient` is already a saved contact — hides "Save as contact" when true. */
   isSaved: boolean;
   onSaveAddress: (name: string) => void;
   saving: boolean;

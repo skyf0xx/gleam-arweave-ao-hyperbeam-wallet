@@ -32,11 +32,6 @@ export function createTokenPreview(reads: TokenReads) {
     return { tokenDenomination, tokenTicker, ...(impersonating ? { tokenImpersonating: true as const } : {}) };
   }
 
-  /**
-   * As `resolveTokenDenominationAndTicker`, whether the process is a
-   * collectible rather than a token, and whether it copies a registered
-   * token's ticker or name.
-   */
   async function resolveTokenPreview(
     address: string,
     processId: string,

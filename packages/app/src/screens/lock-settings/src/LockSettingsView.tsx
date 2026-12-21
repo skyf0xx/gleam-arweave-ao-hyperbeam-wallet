@@ -30,26 +30,15 @@ const TIMEOUT_OPTIONS = [
   { value: "4hr", key: "lockSettings.timeout4hr" },
 ] as const satisfies ReadonlyArray<{ value: AutoLockTimeout; key: MessageKey }>;
 
-/**
- * Lock & auto-lock settings — "Lock now" triggers `lockWallet()`
- * immediately regardless of timeout, and the auto-lock row is a select
- * writing `setLockSettings`, pre-populated from `getLockSettings`.
- */
 export interface LockSettingsViewProps {
   runtime: RuntimePort;
   onBack: () => void;
   onLocked: () => void;
-  /** Opens the passkey window in setup mode. Omitted, the passkey section is hidden. */
   onSetUpPasskey?: () => Promise<void>;
-  /** Injected for tests; defaults to feature-detecting WebAuthn. */
   passkeysSupported?: boolean;
-  /** Omitted, the biometric section is hidden. */
   biometrics?: BiometricUnlockPort;
-  /** Whether the shell locks the wallet when the OS locks. Off, the copy stops promising it. */
   lockOnSystemLock?: boolean;
-  /** Where the shell keeps a vault backup, and how to open its screen. Omitted, the backup section is hidden. */
   backup?: { provider: BackupProvider; open: () => void };
-  /** Where the Airgap mode sheets mount. Omitted, the Airgap mode switch is hidden. */
   airgap?: { sheetContainer: HTMLElement | null };
 }
 
@@ -151,11 +140,6 @@ type PasskeyState =
   | { kind: "loading" }
   | { kind: "ready"; status: PasskeyStatus; busy: boolean; error?: string };
 
-/**
- * The passkey is set up in its own window, so this section re-reads its
- * status whenever this view regains focus, as the side panel does once
- * that window closes.
- */
 function PasskeySection({
   runtime,
   supported,

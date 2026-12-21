@@ -8,18 +8,10 @@ export const KEYSTONE_SIGNATURE_UR_TYPE = "arweave-signature";
 /** Bytes of CBOR per animated frame. Larger frames make denser QRs the device's camera struggles with. */
 export const KEYSTONE_FRAGMENT_LENGTH = 400;
 
-/**
- * Past this many frames the user would hold the device up for over a
- * minute per pass, and a missed frame costs another pass.
- */
+/** Past this many frames the user would hold the device up for over a minute per pass. */
 export const KEYSTONE_MAX_FRAMES = 200;
 
-/**
- * The transaction travels as JSON with its data base64url-encoded (4/3 the
- * size), so the frame cap bounds the data well below one Arweave chunk. The
- * allowance covers owner, signature and tags; the frame check in
- * `keystoneQrEncoder` stays as the backstop for tag-heavy requests.
- */
+/** Room for the owner, signature and tags. `keystoneQrEncoder`'s frame check is still the backstop for tag-heavy requests. */
 const TRANSACTION_ENVELOPE_ALLOWANCE = 2 * 1024;
 export const KEYSTONE_MAX_TRANSACTION_DATA =
   Math.floor((KEYSTONE_MAX_FRAMES * KEYSTONE_FRAGMENT_LENGTH * 3) / 4) - TRANSACTION_ENVELOPE_ALLOWANCE;
@@ -48,7 +40,7 @@ export interface KeystoneSignRequest {
 }
 
 function payloadBytes(payload: DeviceSigningPayload): { bytes: Buffer; signType: SignType } {
-  // The Keystone signs SHA-256(data) with RSA-PSS/SHA-256, which is `signMessage`'s scheme.
+  // The Keystone signs SHA-256(data) with RSA-PSS/SHA-256. That's `signMessage`'s scheme.
   if (payload.kind === "message") {
     return { bytes: Buffer.from(base64UrlToBytes(payload.data)), signType: SignType.Message };
   }
@@ -56,14 +48,14 @@ function payloadBytes(payload: DeviceSigningPayload): { bytes: Buffer; signType:
     return { bytes: Buffer.from(base64UrlToBytes(payload.raw)), signType: SignType.DataItem };
   }
   const { transaction } = payload;
-  // Written so a missing or non-numeric size (NaN) is refused too.
+  // Also refuses a missing or non-numeric size (NaN).
   if (!(Number(transaction.data_size) <= KEYSTONE_MAX_TRANSACTION_DATA)) {
     throw new KeystoneRequestError(
       userErrorMessage("keystoneDataTooLarge", { limit: Math.floor(KEYSTONE_MAX_TRANSACTION_DATA / 1000) }),
     );
   }
-  // The Keystone parses the transaction's JSON and needs `owner` in it to
-  // compute the deep hash; the background always builds it with one.
+  // The Keystone parses the transaction's JSON and needs `owner` in it to compute the deep hash.
+  // The background always builds the transaction with one.
   return { bytes: Buffer.from(JSON.stringify(transaction), "utf-8"), signType: SignType.Transaction };
 }
 
@@ -95,10 +87,9 @@ function uuidBytesToString(bytes: Uint8Array): string {
 }
 
 /**
- * The base64url signature from the Keystone's `arweave-signature` UR. A
- * signature that names another request id answers some other QR, so it's
- * refused; one without an id is accepted, and the background still
- * verifies it against the payload.
+ * The base64url signature from the Keystone's `arweave-signature` UR.
+ * Refuses a signature that names a different request id. One with no id
+ * is accepted; the background still checks it against the payload.
  */
 export function decodeKeystoneSignature(ur: { type: string; cbor: Buffer }, expectedRequestId: string): string {
   if (ur.type !== KEYSTONE_SIGNATURE_UR_TYPE) {

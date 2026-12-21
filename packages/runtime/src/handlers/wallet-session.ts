@@ -18,18 +18,8 @@ export function hasVaultPassword(wallets: Wallet[]): boolean {
 }
 
 /**
- * Reads back the unlocked session, treating one whose auto-lock timeout
- * has elapsed as no different from an explicit `lockWallet()` — same
- * "stays unlocked until you lock it or this timeout is reached" contract
- * `LockSettingsView` already advertises. Clears the in-memory key cache
- * on the same path so an expired session can never be used to sign even
- * if some caller reached a handler method without going through
- * `getState` first.
- *
- * Hardware and watch wallets have no key to cache, so every one of them
- * is listed whenever the session exists. A vault holding only those has
- * no password to unlock with, so it always has a session and never
- * auto-locks.
+ * Treats a session past its auto-lock timeout as no different from an explicit `lockWallet()`, clearing the key
+ * cache on the same path so it can never be used to sign even if a caller reached a handler without `getState` first.
  */
 export async function loadSession(
   storage: StoragePort,
@@ -60,15 +50,11 @@ export async function loadSession(
     await lockSession(storage, keySession);
     return null;
   }
-  // Filter unlockedWalletIds against the current wallet set, same
-  // untrusted-input treatment as activeWalletId.
+  // Filtered against the current wallet set, same untrusted-input treatment as activeWalletId.
   const knownIds = raw.unlockedWalletIds.filter(
     (id) => wallets.some((wallet) => wallet.id === id) && !keylessIds.includes(id),
   );
-  // A wallet whose key is gone can't sign, so it is locked whatever the
-  // session record says. Persist the pruned list so getCachedKey and the
-  // UI agree. Hardware and watch wallets alone never keep a
-  // password-protected vault unlocked.
+  // A wallet whose key is gone can't sign, so it is locked whatever the session record says; the pruned list is persisted so getCachedKey and the UI agree.
   const keyPresent = await Promise.all(knownIds.map((id) => keySession.isKeyStored(id)));
   const keyedIds = knownIds.filter((_, index) => keyPresent[index]);
   if (keyedIds.length === 0) {
@@ -82,11 +68,7 @@ export async function loadSession(
   return session;
 }
 
-/**
- * Ends the session even when wiping the keys fails, then rethrows: every
- * wallet must read as locked, and the caller must still learn the keyring
- * may still hold keys.
- */
+/** Ends the session even when wiping the keys fails, then rethrows, so the caller still learns the keyring may still hold keys. */
 export async function lockSession(storage: StoragePort, keySession: KeySession): Promise<void> {
   try {
     await keySession.clearKeyCache();

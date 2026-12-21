@@ -7,7 +7,7 @@ import {
   type RuntimePort,
   type WalletSummary,
 } from "@gleam/core";
-// The file itself, not the wallet index: the index brings the QR code and icon libraries into this page's bundle.
+// Import the file itself, not the wallet index. The index pulls the QR code and icon libraries into this page's bundle.
 import { ShortAddress } from "@gleam/ui/src/components/wallet/ShortAddress.tsx";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { TextField } from "@gleam/ui/src/primitives/text-field.tsx";
@@ -27,14 +27,11 @@ import { t, useT } from "@gleam/app/src/i18n/index.tsx";
 
 export interface LedgerConnectViewProps {
   runtime: RuntimePort;
-  /** Swapped in tests, which have no WebHID. */
   openTransport?: () => Promise<LedgerTransport & { model?: string }>;
   onClose?: () => void;
   autoCloseMs?: number;
   pollMs?: number;
-  /** How long to wait for the Arweave app to open. */
   appTimeoutMs?: number;
-  /** How long to wait for a first-launch key generation. */
   keyTimeoutMs?: number;
 }
 

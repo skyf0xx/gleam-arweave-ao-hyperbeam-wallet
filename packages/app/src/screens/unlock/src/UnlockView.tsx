@@ -17,20 +17,13 @@ import { useBackHandler } from "@gleam/ui/src/primitives/back-stack.tsx";
 import { t } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
 
-/**
- * Unlock view module (`screens/unlock/`) — same "folder, not a
- * new WXT entrypoint" shape as `onboarding/`. See `OnboardingView`'s
- * comment.
- */
 type Step = { kind: "unlock" } | { kind: "forgot-password" };
 
 export interface UnlockViewProps {
   runtime: RuntimePort;
   onUnlocked: () => void;
-  /** Called once the real `resetAllWallets` RPC call has resolved successfully. */
   onResetComplete: () => void;
   tagline?: string;
-  /** Starts the passkey prompt as soon as the passkey is known, even from a surface that would otherwise wait for a click. */
   autoStartPasskey?: boolean;
 }
 
@@ -95,7 +88,6 @@ export function UnlockView({
       onUnlocked();
     } catch (error) {
       setPasskeyNotice(passkeyNoticeFor(error));
-      // The background drops a passkey that no longer matches the password.
       const latest = await readPasskeyStatus(runtime);
       if (latest?.enrolled === false) setPasskey(null);
     } finally {
@@ -113,8 +105,7 @@ export function UnlockView({
         const kind = await readBiometry(biometrics);
         if (cancelled || !kind) return;
         setBiometry(kind);
-        // The app opens straight to the OS prompt, as phone apps do. Not
-        // while hidden: the OS would refuse the prompt and show an error.
+        // Not while hidden: the OS would refuse the prompt and show an error.
         if (document.visibilityState === "visible") void handleBiometricUnlock(kind);
       })();
       return () => {
@@ -125,9 +116,8 @@ export function UnlockView({
       const status = await readPasskeyStatus(runtime);
       if (cancelled || !status?.enrolled) return;
       setPasskey(status);
-      // Where the prompt runs in place, start it straight away as phone apps
-      // do; cancelling leaves this screen. Without focus the browser would
-      // reject the prompt, so the button waits for a click instead.
+      // Without focus the browser would reject the prompt. The button
+      // waits for a click instead.
       if (autoStartPasskey || (unlock.passkeyMode === "inline" && document.hasFocus())) {
         void handlePasskeyUnlock(status);
       }
@@ -223,7 +213,6 @@ export function UnlockView({
   );
 }
 
-/** Null unless a password is stored and the device can release it now. */
 async function readBiometry(biometrics: BiometricUnlockPort): Promise<BiometryKind | null> {
   try {
     const [availability, enrolled] = await Promise.all([biometrics.availability(), biometrics.isEnrolled()]);
@@ -233,7 +222,6 @@ async function readBiometry(biometrics: BiometricUnlockPort): Promise<BiometryKi
   }
 }
 
-/** Null when the status can't be read: no passkey button, and the password still works. */
 async function readPasskeyStatus(runtime: RuntimePort): Promise<PasskeyStatus | null> {
   try {
     const status = await runtime.send<void, PasskeyStatus>({ type: "getPasskeyStatus", payload: undefined });

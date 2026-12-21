@@ -33,7 +33,6 @@ const LIST_UNDOCK_DURATION_MS = 280;
 export function useListDock(onReset: () => void) {
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
   const [listDocked, setListDocked] = useState(false);
-  /** The top bar's summary stays mounted while it fades out, then leaves so its figures aren't on the page twice. */
   const [summaryLingers, setSummaryLingers] = useState(false);
   const collapseRafRef = useRef<number | null>(null);
   const listSectionRef = useRef<HTMLDivElement>(null);
@@ -64,7 +63,7 @@ export function useListDock(onReset: () => void) {
         collapseRafRef.current = null;
         const collapsed = window.scrollY > HEADER_COLLAPSE_THRESHOLD_PX;
         setHeaderCollapsed(collapsed);
-        // A scroll that carries the list up to its docked place docks it there and then, rather than letting it
+        // Docks the list as soon as scroll carries it to its docked place, rather than letting it
         // run on under the header and drop back down once the fade is over.
         const top = listSectionRef.current?.getBoundingClientRect().top;
         if (collapsed && !listDockedRef.current && top !== undefined && top <= dockTop() + 0.5) {
@@ -104,7 +103,7 @@ export function useListDock(onReset: () => void) {
     const timer = window.setTimeout(() => {
       if (listDockedRef.current) return;
       const rect = listSectionRef.current?.getBoundingClientRect();
-      // The slide only ever rises to its place: one that starts above it would come down and read as a bounce.
+      // Clamped to 0: a slide starting above its place would come down and read as a bounce.
       listDockOffsetRef.current = rect ? Math.max(0, rect.top - dockTop()) : 0;
       listDockedRef.current = true;
       setListDocked(true);
@@ -160,7 +159,7 @@ export function useListDock(onReset: () => void) {
     wasCollapsedRef.current = false;
     window.setTimeout(() => setSummaryLingers(false), HEADER_FADE_DURATION_MS);
     onReset();
-    // onReset is deliberately left out: only the collapse flip should reset the tab.
+    // onReset is left out of deps: only the collapse flip should reset the tab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [headerCollapsed]);
 

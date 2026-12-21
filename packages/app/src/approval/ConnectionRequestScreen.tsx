@@ -68,8 +68,6 @@ export function ConnectionRequestScreen({ origin, preview, wallet = null, onReje
               src={logoUrl}
               alt=""
               className="h-12 w-12 rounded-lg border border-line object-cover dark:opacity-90"
-              // A dApp-supplied URL that fails to load falls back to the
-              // origin-derived letter tile rather than a broken image icon.
               onError={() => setLogoFailed(true)}
             />
           ) : (
@@ -80,11 +78,9 @@ export function ConnectionRequestScreen({ origin, preview, wallet = null, onReje
           <div className="text-body font-bold text-foreground">
             <UntrustedText text={displayName} />
           </div>
-          {/* The host wraps instead of overflowing: a long first label would push the real domain off screen. */}
           <div className="min-w-0 max-w-full break-all font-mono text-caption text-muted">{hostnameOf(origin)}</div>
         </div>
 
-        {/* In silica, a lens runs from the wallet the site will see down through what it may do with it. */}
         <div className="gleam-lens-down flex flex-col gap-5 silica:-mx-5 silica:px-5 silica:pb-5 silica:pt-4">
           {wallet ? (
             <Field label={t("approval.connectingAs")}>

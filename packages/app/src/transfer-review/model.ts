@@ -22,83 +22,60 @@ import { escapeHiddenCharacters } from "../approval/UntrustedText";
 
 const AR_DENOMINATION = 12;
 
-/** One value-moving transfer. Amounts are atomic strings: Winston for AR, the token's smallest unit otherwise. */
+// Amounts are atomic strings: Winston for AR, the token's smallest unit otherwise.
 export interface TransferLine {
-  /** `null` for AR, else the token's process id (or the collectible's asset id). */
   token: string | null;
   ticker: string | null;
-  /** AR is always 12; `null` for a token whose scale didn't resolve. */
   denomination: number | null;
   amount: string;
   recipient: string;
   collectible?: CollectibleRef | null;
   /**
-   * How many of the signed tags the headline's reader did not consume
+   * How many signed tags the headline's reader did not consume
    * (`core/ao/other-tags.ts`). Shown beside the amount, never only under
-   * Details, so a tag the reader doesn't model is seen before approving.
+   * Details. This way an unmodeled tag is seen before approving.
    */
   otherTags?: number;
-  /** The token's ticker or name copies a registered token's, so the screen warns and shows the full process id. */
   impersonating?: true;
 }
 
-/** What one signed thing says beyond the transfer itself, shown under Details. */
 export interface SignedPart {
   tags: Tag[];
   decodedData: string | null;
   dataSize?: number;
-  /** The preview holds only the start of `decodedData`. */
   dataTruncated?: true;
-  /** Which data item this is; none for the request's own payload. */
   dataIndex?: number;
-  /** `null` where nothing of the request's own is signed yet (a wallet send). */
   payloadHash: string | null;
 }
 
 export interface OtherItem extends SignedPart {
   target: string | null;
   payloadHash: string;
-  /** This item is the token transfer the wallet couldn't read. */
   unreadableTokenTransfer?: boolean;
 }
 
 export interface TransferRequest {
-  /** One per transfer, in signing order; never empty. */
   transfers: Array<TransferLine & { part: SignedPart; index: number }>;
-  /** A batch's items that move nothing, shown as plain item cards. */
   others: Array<OtherItem & { index: number }>;
-  /** AR the request pays, in Winston; `null` when it pays none. */
   fee: string | null;
-  /** The provider method that asked; `null` for the wallet's own send, `undefined` when not known. */
   method?: string | null;
   itemCount: number;
-  /**
-   * Looks like a token transfer the wallet couldn't read, so it shows as the
-   * plain transaction, warned. For a batch, set when any item is.
-   */
   unreadableTokenTransfer?: boolean;
 }
 
-/**
- * Who might be at the other end of a send. `unchecked` is set when the
- * recipient lookup failed, so the box still shows rather than vouching for
- * an address nobody looked at.
- */
 export interface RecipientRisk {
   firstTime: boolean;
   lookalikeOf: string | null;
   /**
    * The recipient `lookalikeOf` was flagged for, when the send pays
-   * several; the warning diffs the known address against it rather than
-   * against the first recipient.
+   * several. The warning compares the known address against this one,
+   * not against the first recipient.
    */
   lookalikeRecipient?: string | null;
   unchecked?: boolean;
 }
 
-/** What the screen knows about the signing wallet; every field is best effort. */
 export interface TransferContext {
-  /** The signing wallet's address, whose Show/Hide token choices pick the logos. */
   address?: string;
   balances?: WalletBalances;
   prices?: TokenPrice[];
@@ -121,12 +98,7 @@ function line(
     : { token, ticker, denomination, amount, recipient, collectible };
 }
 
-/**
- * The transfer layout's reading of a signing preview, or `null` when the
- * request moves nothing and keeps the generic screen. A single data item
- * that carries an AO transfer reads as that transfer, from the item's own
- * fields; a batch with any transfer item reads as a batch.
- */
+// Returns null when the request moves nothing and keeps the generic screen.
 export function transferRequestFromPreview(preview: SigningApprovalPreview): TransferRequest | null {
   const items = preview.items;
   if (items && items.some((item) => item.transfer !== null)) {
@@ -178,7 +150,6 @@ export function transferRequestFromPreview(preview: SigningApprovalPreview): Tra
       ...(unreadable ? { unreadableTokenTransfer: true } : {}),
     };
   }
-  // A name change moves nothing; it has its own review (`NameTargetReview`).
   if (preview.recipient === null || items || preview.kind === "setNameTarget") return null;
   const transfer = line(
     preview.collectible ? preview.collectible.id : preview.token,
@@ -189,8 +160,6 @@ export function transferRequestFromPreview(preview: SigningApprovalPreview): Tra
     preview.collectible,
   );
   const walletSend = preview.kind === "transfer";
-  // A token or collectible headline is `readL1TokenTransfer`'s reading;
-  // an AR one reads only the target and quantity.
   const reader = preview.collectible || preview.token !== null ? "l1" : "plain";
   return {
     transfers: [
@@ -218,11 +187,7 @@ export function transferRequestFromPreview(preview: SigningApprovalPreview): Tra
 
 type TokenScale = { processId: string; denomination: number | null; ticker: string | null; impersonating?: true };
 
-/**
- * The transfer layout's reading of what a device payload actually signs,
- * or `null` when any payload moves nothing. Scales only the token the
- * preview resolved; another target stays unscaled.
- */
+// Returns null when any payload moves nothing. Scales only the token the preview resolved; another target stays unscaled.
 export function transferRequestFromDevice(
   summaries: DeviceSigningSummary[],
   scale: TokenScale | undefined,
@@ -240,8 +205,6 @@ export function transferRequestFromDevice(
       addFee(summary.fee);
     } else if (summary.kind === "aoTransfer" || summary.kind === "l1TokenTransfer") {
       const known = scale?.processId === summary.process ? scale : undefined;
-      // The device step re-reads the payload, so an AO transfer the preview
-      // named as a collectible reads as one here too, not as raw units.
       const collectibleRef =
         summary.kind === "aoTransfer" &&
         collectible?.id === summary.process &&
@@ -276,14 +239,13 @@ export function transferRequestFromDevice(
   };
 }
 
-/** Every transfer's distinct recipient, for the recipient checks. */
 export function recipientsOf(request: TransferRequest): string[] {
   return [...new Set(request.transfers.map((transfer) => transfer.recipient))];
 }
 
 const NARROW_NBSP = " ";
 
-/** `1500000` → `1 500 000`, grouped with narrow no-break spaces so it never wraps mid-number. */
+// Grouped with narrow no-break spaces. A number never wraps mid-way.
 export function groupDigits(atomic: string): string {
   return atomic.replace(/\B(?=(\d{3})+(?!\d))/g, NARROW_NBSP);
 }
@@ -292,7 +254,6 @@ export function isUnknownScale(transfer: TransferLine): boolean {
   return !transfer.collectible && transfer.denomination === null;
 }
 
-/** The scaled amount, or the grouped raw one when the scale is unknown. */
 export function amountText(transfer: TransferLine, locale: string): string {
   if (transfer.collectible) return "1";
   if (transfer.denomination === null) return groupDigits(transfer.amount);
@@ -300,11 +261,7 @@ export function amountText(transfer: TransferLine, locale: string): string {
   return localizeAmount(formatAtomicAsDisplay(transfer.amount, transfer.denomination, transfer.denomination), locale);
 }
 
-/**
- * The amount's unit. A ticker that only echoes the process id back reads
- * as the shortened id; an unknown scale reads as raw units, since a
- * ticker with no confirmed scale misstates the amount.
- */
+// An unknown scale reads as raw units. A ticker with no confirmed scale would misstate the amount.
 export function unitText(transfer: TransferLine, t: TFunction): string {
   if (transfer.token === null) return "AR";
   if (transfer.denomination === null) return t("transferReview.rawUnits");
@@ -312,16 +269,14 @@ export function unitText(transfer: TransferLine, t: TFunction): string {
   return truncateAddress(transfer.token, 6);
 }
 
-/** The letters a token glyph shows without a logo. */
 export function glyphLabel(transfer: TransferLine): string {
   if (transfer.token === null) return "AR";
   if (transfer.denomination === null || transfer.ticker === null || transfer.ticker === transfer.token) return "?";
-  // Initials have no room for the `<U+XXXX>` form, so hidden characters are dropped instead.
+  // Initials have no room for the `<U+XXXX>` form. Hidden characters are dropped instead.
   const visible = escapeHiddenCharacters(displayTicker(transfer.ticker)).filter((part) => typeof part === "string").join("");
   return visible.trim() === "" ? "?" : visible.slice(0, 2).toUpperCase();
 }
 
-/** A logo only for a token the wallet already lists, under the same rules as the token list. */
 export function logoFor(transfer: TransferLine, context: TransferContext): string | undefined {
   if (!(context.tokenLogos ?? true) || transfer.collectible) return undefined;
   if (transfer.token === null) return DEFAULT_AR_TOKEN.logoUrl;
@@ -343,7 +298,6 @@ function priceOf(context: TransferContext, transfer: TransferLine): number | und
   return typeof price === "number" ? price : undefined;
 }
 
-/** Display only: the value is an estimate, so a float is fine here. */
 function fiatNumber(context: TransferContext, transfer: TransferLine): number | undefined {
   const price = priceOf(context, transfer);
   if (price === undefined || transfer.denomination === null) return undefined;
@@ -355,13 +309,12 @@ export function fiatText(context: TransferContext, transfer: TransferLine): stri
   return value === undefined || !context.currency ? undefined : approxCurrency(value, context.currency);
 }
 
-/** "≈ $1.20", or "< $0.01" for a value that would otherwise round to zero and read as worthless. */
+// "< $0.01" instead of "$0.00" for a value that would otherwise round to zero and read as worthless.
 function approxCurrency(value: number, currency: NonNullable<TransferContext["currency"]>): string {
   const step = currencyStep(value, currency);
   return value > 0 && value < step ? `< ${formatCurrencyValue(step, currency)}` : `≈ ${formatCurrencyValue(value, currency)}`;
 }
 
-/** The batch's total value, only when every transfer is priced. */
 export function totalFiatText(context: TransferContext, transfers: TransferLine[]): string | undefined {
   const values = transfers.map((transfer) => fiatNumber(context, transfer));
   if (!context.currency || values.some((value) => value === undefined)) return undefined;
@@ -371,10 +324,7 @@ export function totalFiatText(context: TransferContext, transfers: TransferLine[
 
 const FEE_SIGNIFICANT_DIGITS = 3n;
 
-/**
- * The fee in AR to three significant digits, rounded up so it never reads
- * lower than what is paid; "None" for a request that pays none.
- */
+// Rounded up. It never reads lower than what is actually paid.
 export function feeText(fee: string | null, t: TFunction, locale: string): string {
   if (fee === null) return t("transferReview.none");
   const winston = BigInt(fee);
@@ -384,7 +334,6 @@ export function feeText(fee: string | null, t: TFunction, locale: string): strin
   return `${localizeAmount(formatWinstonAsAr(String(rounded), AR_DENOMINATION), locale)} AR`;
 }
 
-/** The fee's value in the display currency, when AR is priced and isn't itself the display currency. */
 export function feeFiatText(fee: string | null, context: TransferContext): string | undefined {
   if (fee === null || !context.currency || context.currency === "AR") return undefined;
   const price = context.prices?.find((entry) => entry.processId === null)?.price;
@@ -392,17 +341,11 @@ export function feeFiatText(fee: string | null, context: TransferContext): strin
   return approxCurrency(Number(formatAtomicAsDisplay(fee, AR_DENOMINATION, AR_DENOMINATION)) * price, context.currency);
 }
 
-/** One token's balance after the request; `ticker` is the token's own, so it renders as untrusted text. */
 export interface BalanceAfterPart {
   amount: string;
   ticker: string | null;
 }
 
-/**
- * What each sent token's balance will be once the request lands: AR also
- * pays the fee. A token whose balance isn't known is left out, and so is
- * one the request would overdraw, which the signing step refuses anyway.
- */
 export function balanceAfterParts(context: TransferContext, request: TransferRequest, locale: string): BalanceAfterPart[] | undefined {
   const balances = context.balances;
   if (!balances) return undefined;
@@ -433,7 +376,6 @@ export function balanceAfterParts(context: TransferContext, request: TransferReq
   return parts.length > 0 ? parts : undefined;
 }
 
-/** The reasons the warning box lists beyond the recipient's own. */
 export function warningReasons(request: TransferRequest, t: TFunction): string[] {
   const reasons: string[] = [];
   if (request.unreadableTokenTransfer) reasons.push(t("transferReview.unreadableTokenTransfer"));
@@ -452,20 +394,17 @@ export function showsWarning(request: TransferRequest, risk: RecipientRisk | nul
   return risk.firstTime || risk.lookalikeOf !== null || risk.unchecked === true;
 }
 
-/** Whether the red box and destructive button apply: any reason but a first-time recipient alone. */
 export function showsRisk(request: TransferRequest, risk: RecipientRisk | null): boolean {
   if (request.unreadableTokenTransfer || request.transfers.some(isUnknownScale) || request.transfers.some(isImpersonating)) return true;
   if (!risk) return false;
   return risk.lookalikeOf !== null || risk.unchecked === true;
 }
 
-/** The provider method behind a request, as Details names it. */
 export function methodText(request: TransferRequest, t: TFunction): string | undefined {
   if (request.method === undefined) return undefined;
   return request.method ?? t("transferReview.walletSend");
 }
 
-/** The second line of an approval's header: what kind of request it is. */
 export function requestTypeText(origin: string, request: TransferRequest, t: TFunction): string {
   if (request.transfers.length > 1) return t("transferReview.transfersCount", { count: request.transfers.length });
   if (request.transfers[0]?.collectible) return t("transferReview.sendCollectible");

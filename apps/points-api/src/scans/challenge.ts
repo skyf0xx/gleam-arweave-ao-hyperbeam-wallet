@@ -15,9 +15,7 @@ import { areaSummaries, byLeastCovered, canChallenge, functionKey, functionLooks
 import { NO_RELEASE, failure, withGithub, type ScanFailure } from "./errors";
 import { openRelease } from "./places";
 
-/** Long enough for a session that scans several areas and signs them all at the end. */
 export const CHALLENGE_TTL_MS = 72 * 3_600_000;
-/** Unused challenges are kept a day past expiry, then dropped when the next one is issued. */
 const PURGE_AFTER_MS = 24 * 3_600_000;
 
 export interface IssuedChallenge {
@@ -31,20 +29,10 @@ export interface IssuedChallenge {
 
 const AREA_ERROR = `area must be one of ${SCAN_AREAS.map((area) => area.id).join(", ")}.`;
 
-/** `GET /scan/challenge`'s query: the area to scan, or none to let the server pick. */
 export const challengeQuery = z.object({
   area: z.custom<ScanAreaId>((value) => typeof value === "string" && isScanAreaId(value), { error: AREA_ERROR }).optional(),
 });
 
-/**
- * Draws a challenge from one area's functions, the first of them from those
- * the fewest scans have examined in their current text: the unexamined while
- * there are any, then the least looked at, so repeat scans of unchanged code
- * go round the whole area. Without an area it takes the
- * least covered one (ties go to the lower tier), among areas with enough
- * functions to challenge. The release's first challenge fixes its paid
- * places.
- */
 export async function issueChallenge(
   db: Queryable,
   github: GithubClient,

@@ -3,7 +3,6 @@ import { cn } from "../../primitives/cn";
 
 const STEP_COLUMN = "flex flex-1 flex-col gap-5 px-6 phone:px-5 py-6 phone:pb-0";
 
-/** The heading and one paragraph that open a step. */
 export function StepIntro({
   title,
   body,
@@ -18,7 +17,6 @@ export function StepIntro({
   );
 }
 
-/** The padded column a step's form fills under its header. */
 export function StepForm({ className, ...props }: ComponentProps<"form">) {
   return <form className={cn(STEP_COLUMN, className)} {...props} />;
 }

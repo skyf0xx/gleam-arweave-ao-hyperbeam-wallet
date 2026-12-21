@@ -5,10 +5,7 @@ export const FLASH_FADE_MS = 700;
 
 export type FlashPhase = "hidden" | "shown" | "fading";
 
-/**
- * A note that appears on `flash()`, holds, then fades out before it
- * unmounts. `fading` lasts as long as the caller's opacity transition.
- */
+// `fading` lasts as long as the caller's opacity transition.
 export function useFlash(): { phase: FlashPhase; flash: () => void } {
   const [phase, setPhase] = useState<FlashPhase>("hidden");
   const timers = useRef<number[]>([]);

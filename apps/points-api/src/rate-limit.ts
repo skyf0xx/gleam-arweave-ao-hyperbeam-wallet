@@ -1,8 +1,4 @@
-/**
- * Fixed-window counter held in memory. The API runs as one Railway
- * instance, so a shared store isn't needed; a restart resets the windows,
- * which only ever loosens limits briefly.
- */
+// Counts live in memory. This is correct only when the API runs as a single instance.
 export class RateLimiter {
   private readonly windows = new Map<string, { startedAt: number; count: number }>();
 
@@ -11,7 +7,6 @@ export class RateLimiter {
     private readonly windowMs: number,
   ) {}
 
-  /** Counts one request for `key`; false once the window's limit is spent. */
   allow(key: string, nowMs: number): boolean {
     const window = this.windows.get(key);
     if (!window || nowMs - window.startedAt >= this.windowMs) {
@@ -23,7 +18,6 @@ export class RateLimiter {
     return window.count <= this.limit;
   }
 
-  /** Whole seconds until `key`'s window resets; at least 1. */
   retryAfterSeconds(key: string, nowMs: number): number {
     const window = this.windows.get(key);
     return window ? Math.max(1, Math.ceil((window.startedAt + this.windowMs - nowMs) / 1000)) : 1;

@@ -23,3 +23,13 @@ reason = "css-what 6.x has no patched release, and cheerio-select 2.1.0 asks for
 id = "GHSA-9j36-46c5-8qff"
 ignoreUntil = 2027-04-12
 reason = "css-what 6.x has no patched release, and cheerio-select 2.1.0 asks for ^6.1.0. It arrives through web-ext's addons-linter, a dev tool outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-wp8c-jm64-5g84"
+ignoreUntil = 2027-04-22
+reason = "parse5 is fixed only in 8.x, and cheerio 1.2.0 asks for ^7. It arrives through web-ext's addons-linter, a dev tool outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-rwwr-mcmf-whxp"
+ignoreUntil = 2027-04-22
+reason = "plist is fixed only in 5.x, and @capacitor/cli, native-run and simple-plist ask for ^3. It arrives through the Capacitor CLI, a dev tool outside the shipped app."

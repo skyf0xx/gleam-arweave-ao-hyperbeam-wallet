@@ -8,27 +8,14 @@ import { orderbookHoldingsValue, pricedTokenIds, valueFor } from "../../main-scr
 import { formatAtomicAsDisplay, formatWinstonAsAr } from "../../main-screen/src/formatWinston";
 import { WALLET_VALUE_SNAPSHOT_KIND } from "../../../query-cache/persistence";
 
-/** Another wallet's figure is a guide for picking it, so it is read at most this often and never polled. */
 const APPROXIMATE_STALE_MS = 60 * 60_000;
 
-/**
- * What one wallet holds in the display currency: AR, AO and the priced
- * tokens the user added, the same parts the main screen's rows add up to.
- * `undefined` until there is a figure, so a card never shows a value it
- * doesn't have as zero.
- *
- * Only the active wallet's balances are `live` (polled like the main
- * screen's). For the others the figure is a guide for picking one: the last
- * value worked out is kept as a snapshot that the stored cache carries
- * across restarts, shown at once, and their balances are read again only
- * when it is over an hour old.
- */
 export function useWalletValue(runtime: RuntimePort, address: string, currency: DisplayCurrency | undefined, live: boolean): number | undefined {
   const client = useQueryClient();
   const snapshotKey = [WALLET_VALUE_SNAPSHOT_KIND, address, currency] as const;
-  // Written only by the effect below, never fetched.
   const snapshot = useQuery<ValueSnapshot>({ queryKey: snapshotKey, queryFn: skipToken });
-  // Aged by when its balances were read, not when it was written: new prices rewrite it without making old balances new.
+  // Freshness is based on when the balances were last read, not when this snapshot was last written.
+  // A price-only update should not make stale balances look fresh.
   const snapshotFresh = snapshot.data !== undefined && Date.now() - snapshot.data.balancesReadAt < APPROXIMATE_STALE_MS;
   const liveBalances = useBalances(runtime, address, live);
   const approximateBalances = useQuery({

@@ -25,24 +25,22 @@ import { dappError } from "../dapp-error";
 import { isPermissionType } from "../guards";
 
 /**
- * Every method the background answers, with who may call it, whether it
- * can open an approval window, and the schema its caller-supplied
- * params are parsed with before any handler runs. The dispatcher in
- * `create-runtime.ts` reads nothing else to decide whether
- * a call goes through, so this table is the privilege boundary to audit.
+ * Every method the background answers: who may call it, whether it can
+ * open an approval window, and the schema that checks its params before
+ * any handler runs. The dispatcher in `create-runtime.ts` reads nothing
+ * else to decide whether a call goes through. This table is the privilege
+ * boundary to audit.
  *
- * - `extension`: this extension's own pages (popup, side panel, approval
- *   and passkey windows). Their params are typed by `ProtocolMap`.
+ * - `extension`: this extension's own pages. Params are typed by `ProtocolMap`.
  * - `contentScript`: a web page's content script, about its own tab. The
- *   origin is Chrome's `sender`, never the message body.
- * - `page`: a `window.arweaveWallet` method, relayed through
- *   `providerCall`. Only these are reachable from a web page.
+ *   origin comes from Chrome's `sender`, never the message body.
+ * - `page`: a `window.arweaveWallet` method, relayed through `providerCall`.
+ *   Only these are reachable from a web page.
  * - `site`: a message from the Gleam site's own pages over
  *   `externally_connectable` (`SITE_MESSAGES`), never from a dApp.
  */
 export type Tier = CallerTier | "page";
 
-/** `ProtocolMap` methods the background pushes to tabs rather than answers. */
 type PushMessage = "providerEvent" | "siteWalletMode";
 
 export type BackgroundMessage = Exclude<keyof ProtocolMap, PushMessage>;
@@ -58,24 +56,16 @@ export interface ContentScriptMethodSpec<S extends z.ZodType = z.ZodType> {
 
 export interface PageMethodSpec<S extends z.ZodType = z.ZodType> {
   tier: "page";
-  /**
-   * Can open an approval window. Only these methods' handlers get
-   * `requestApproval` (`handlers/provider.ts` `ApprovalCall`), and the
-   * provider waits the approval timeout for them rather than the read one.
-   */
+  /** Only these methods' handlers get `requestApproval`. The provider waits the approval timeout, not the shorter read timeout. */
   approval: boolean;
-  /** Needs an active grant. Only `connect` and `disconnect`, which manage the grant, don't. */
+  /** Needs an active grant. Only `connect` and `disconnect` don't, since they manage the grant itself. */
   grant: boolean;
   params: S;
 }
 
-/**
- * Wraps a `provider-params` reader so its error message becomes the
- * issue's. The readers carry the page-facing wording dApps already see.
- */
+// `.optional()` comes first. A missing key still reaches the reader to check
+// if it's required. `undefined` is an accepted result.
 function reader<T>(read: (value: unknown) => T) {
-  // `.optional()` first, so a missing key still reaches the reader (which
-  // decides whether it's required) and an `undefined` result is accepted.
   return z.unknown().optional().transform((value, ctx): T => {
     try {
       return read(value);
@@ -86,11 +76,8 @@ function reader<T>(read: (value: unknown) => T) {
   });
 }
 
-/**
- * Gleam Points payloads are signed only by `PointsHandler`. A site holding
- * one could register or remove the wallet in Gleam Points, so a dApp
- * `signMessage` of one is refused before any window opens.
- */
+// A signed Gleam Points payload could register or remove the wallet in Gleam
+// Points. A dApp's `signMessage` call is refused before a window opens.
 function refusePointsMessage(data: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
   if (isPointsMessage(data)) {
     throw new Error(dappError("Gleam refused this request because Gleam Points messages can only be signed from Gleam itself."));
@@ -98,11 +85,8 @@ function refusePointsMessage(data: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuf
   return data;
 }
 
-/**
- * A hardware wallet's Points proof is a transaction with a `Gleam-Points`
- * tag. Other fields of the proof keep a dApp transaction from matching it
- * too; refusing the tag means a site can't get close to one at all.
- */
+// A Points proof is a transaction with a `Gleam-Points` tag. Refusing that tag
+// keeps a dApp transaction from ever matching one.
 function refusePointsProofTag(transaction: ProviderTransaction): ProviderTransaction {
   if (hasPointsProofTag(transaction.tags)) {
     throw new Error(dappError("Gleam refused this transaction because a Gleam-Points tag can only be signed from Gleam itself."));
@@ -110,16 +94,11 @@ function refusePointsProofTag(transaction: ProviderTransaction): ProviderTransac
   return transaction;
 }
 
-/** Caps `appInfo.name` so an unbounded dApp-supplied string can't break the approval screen's layout. */
+// Keeps a dApp's app name from breaking the approval screen's layout.
 const APP_INFO_NAME_MAX_LENGTH = 64;
 
-/**
- * The dApp's own claim of who it is, passed to `connect(permissions,
- * appInfo)` per ArConnect's `AppInfo` shape. Only the two display fields
- * are kept, and only when they're strings, so a malformed payload
- * degrades to `null` (the approval screen's origin-derived fallback)
- * instead of failing the connect.
- */
+// A malformed payload falls back to `null` instead of failing the connect.
+// The approval screen then shows the origin instead of an app name.
 function readAppInfo(value: unknown): ConnectAppInfo | null {
   if (typeof value !== "object" || value === null) return null;
   const candidate = value as { name?: unknown; logo?: unknown };
@@ -130,7 +109,7 @@ function readAppInfo(value: unknown): ConnectAppInfo | null {
   return { name, logo };
 }
 
-/** Unknown permission names are dropped, and asking for none asks for the address. */
+// Unknown permission names are dropped. Asking for none asks for the address.
 function readRequestedPermissions(value: unknown): PermissionType[] {
   const requested = Array.isArray(value)
     ? value.filter(isPermissionType)
@@ -140,9 +119,8 @@ function readRequestedPermissions(value: unknown): PermissionType[] {
 
 const TRANSFER_FIELDS_MESSAGE = "transferAoTokens requires token, recipient, and amount.";
 const transferField = z.string({ error: TRANSFER_FIELDS_MESSAGE }).min(1, TRANSFER_FIELDS_MESSAGE);
-// The recipient and amount go verbatim into the signed Transfer tags, and
-// the approval screen can only render an address and an atomic integer
-// faithfully, so anything else is refused before a window opens.
+// The approval screen can only render an address and an atomic integer.
+// Anything else is refused before a window opens.
 const transferAddress = (field: "token" | "recipient", what: string) =>
   transferField.regex(ARWEAVE_ID, `transferAoTokens: ${field} must be ${what} (43 base64url characters).`);
 const transferAmount = transferField.regex(
@@ -150,7 +128,6 @@ const transferAmount = transferField.regex(
   "transferAoTokens: amount must be a positive whole number in the token's smallest unit.",
 );
 
-/** Methods that only read the grant or the wallet take no params; extra keys are dropped. */
 const NO_PARAMS = z.object({});
 
 function page<S extends z.ZodType, const A extends boolean, const G extends boolean>(spec: {
@@ -168,8 +145,7 @@ export const PAGE_METHODS = {
     params: z.object({
       permissions: reader(readRequestedPermissions),
       appInfo: reader(readAppInfo),
-      // Whether the page saw a click just before. It only decides whether a
-      // notice shows, so the page's word is enough.
+      // Only decides whether a notice shows. The page's own word is enough.
       userGesture: z.boolean().optional().catch(undefined),
     }),
   }),
@@ -221,7 +197,7 @@ export const PAGE_METHODS = {
     params: z.object({
       data: reader((value) => readBytes(value, "data")),
       signature: reader((value) => readBytes(value, "signature", "base64url")),
-      // Wander defaults a missing key to the active wallet's.
+      // Matches Wander: a missing key defaults to the active wallet's.
       publicKey: z.string({ error: "verifyMessage publicKey must be a string." }).nullish(),
       options: reader((value) => readHashAlgorithm(value, "verifyMessage")),
     }),
@@ -248,7 +224,7 @@ export const PAGE_METHODS = {
   tokenBalance: page({
     approval: false,
     grant: true,
-    // The id becomes a path segment of the HyperBEAM URL.
+    // Becomes a path segment of the HyperBEAM URL.
     params: z.object({ id: reader((value) => readProcessId(value, "tokenBalance")) }),
   }),
   userTokens: page({
@@ -280,7 +256,6 @@ export type PageParams<M extends ProviderMethod> = z.output<(typeof PAGE_METHODS
 const EXTENSION: ExtensionMethodSpec = { tier: "extension" };
 
 export const BACKGROUND_MESSAGES = {
-  // wallet lifecycle
   createWallet: EXTENSION,
   importWallet: EXTENSION,
   addHardwareWallet: EXTENSION,
@@ -307,7 +282,6 @@ export const BACKGROUND_MESSAGES = {
   restoreBackup: EXTENSION,
   resetAllWallets: EXTENSION,
 
-  // reads
   getState: EXTENSION,
   getBalance: EXTENSION,
   getArFee: EXTENSION,
@@ -328,7 +302,6 @@ export const BACKGROUND_MESSAGES = {
   listContacts: EXTENSION,
   listBrowserSites: EXTENSION,
 
-  // actions
   estimateTransfer: EXTENSION,
   assessRecipient: EXTENSION,
   submitTransfer: EXTENSION,
@@ -337,7 +310,6 @@ export const BACKGROUND_MESSAGES = {
   estimateNameTarget: EXTENSION,
   setNameTarget: EXTENSION,
 
-  // approvals
   getApproval: EXTENSION,
   getApprovalData: EXTENSION,
   resolveApproval: EXTENSION,
@@ -345,7 +317,6 @@ export const BACKGROUND_MESSAGES = {
   checkScanAttestation: EXTENSION,
   deviceActivity: EXTENSION,
 
-  // settings
   getNetworkSettings: EXTENSION,
   setNetworkSettings: EXTENSION,
   getLockSettings: EXTENSION,
@@ -375,7 +346,6 @@ export const BACKGROUND_MESSAGES = {
   recordRecentSite: EXTENSION,
   clearRecentSites: EXTENSION,
 
-  // Gleam Points
   joinPoints: EXTENSION,
   leavePoints: EXTENSION,
   getPointsMemberships: EXTENSION,
@@ -401,8 +371,6 @@ export const BACKGROUND_MESSAGES = {
   getTermsAccepted: EXTENSION,
   acceptTerms: EXTENSION,
 
-  // A content script's questions about its own tab, and the one relay a
-  // web page has into the wallet.
   // Takes nothing; whatever is sent is ignored.
   getSiteWalletMode: { tier: "contentScript", params: z.unknown() },
   reportOtherWallet: {
@@ -410,7 +378,6 @@ export const BACKGROUND_MESSAGES = {
     params: z.object({
       walletName: z.string({ error: "reportOtherWallet needs a walletName." }),
       used: z.boolean({ error: "reportOtherWallet needs a boolean used." }),
-      // `SiteWalletHandler.report` keeps the known names and drops the rest.
       permissions: z.unknown().optional(),
     }),
   },
@@ -434,13 +401,11 @@ export interface SiteMessageSpec<S extends z.ZodType = z.ZodType> {
 /**
  * Messages the Gleam site's pages send with
  * `chrome.runtime.sendMessage(EXTENSION_ID, …)`, keyed by their `type`.
- * `dispatchSiteMessage` (`dispatch/site.ts`) is the only way in: Chrome
- * delivers these only from the manifest's `externally_connectable`
- * origin, and the dispatcher also requires Chrome's `sender.origin` to be
- * the site's before parsing. A content script's messages arrive on
- * `onMessage`, never here, so no dApp page can send one. The schemas are
- * strict: a site page an XSS controls can send anything, so an unknown
- * key is refused rather than ignored.
+ * Chrome delivers these only from the manifest's `externally_connectable`
+ * origin, and `dispatchSiteMessage` also checks Chrome's `sender.origin`
+ * before parsing. A content script's messages arrive on `onMessage`
+ * instead, so no dApp page can send one here. The schemas are strict
+ * because a site page under XSS could send anything.
  */
 export const SITE_MESSAGES = {
   "gleam-points:invite": {
@@ -453,7 +418,6 @@ export const SITE_MESSAGES = {
   },
   [SITE_ATTEST_MESSAGE_TYPE]: {
     tier: "site",
-    // Checked by `parseAttestation` in the handler, which reports why.
     params: z.strictObject({ type: z.literal(SITE_ATTEST_MESSAGE_TYPE), attestation: z.unknown() }),
     refused: attestFailure("refused", ""),
   },
@@ -468,11 +432,8 @@ export type SiteMessageType = keyof typeof SITE_MESSAGES;
 
 export type SiteMessage<T extends SiteMessageType> = z.output<(typeof SITE_MESSAGES)[T]["params"]>;
 
-/**
- * The message as `SITE_MESSAGES[type]` describes it, or null if it isn't
- * one. Only a plain object qualifies, since a schema reads inherited
- * fields as if they were the message's own.
- */
+// Only a plain object qualifies. A schema would read inherited fields as if
+// they were the message's own.
 export function readSiteMessage<T extends SiteMessageType>(type: T, message: unknown): SiteMessage<T> | null {
   if (typeof message !== "object" || message === null) return null;
   const prototype = Object.getPrototypeOf(message);
@@ -481,7 +442,6 @@ export function readSiteMessage<T extends SiteMessageType>(type: T, message: unk
   return parsed.success ? (parsed.data as SiteMessage<T>) : null;
 }
 
-/** Parses with `schema`, failing with the first issue's message as a plain `Error`. */
 export function parseParams<S extends z.ZodType>(schema: S, value: unknown): z.output<S> {
   const result = schema.safeParse(value);
   if (!result.success) {

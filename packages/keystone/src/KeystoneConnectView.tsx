@@ -11,11 +11,9 @@ import { useT, type MessageKey } from "@gleam/app/src/i18n/index.tsx";
 
 export interface KeystoneConnectViewProps {
   runtime: RuntimePort;
-  /** The account was added as a wallet. */
   onConnected: (wallet: WalletSummary) => void;
-  /** Where this shell lets the user turn the camera back on. */
   cameraDeniedHelp: CameraDeniedHelp;
-  /** Rewrites the background's refusal of `addHardwareWallet` for this shell. Defaults to its translated message. */
+  /** Rewrites the background's refusal of `addHardwareWallet` for this shell. Defaults to the translated error message. */
   errorText?: (error: unknown) => string;
   /** Swapped in tests, which have no camera. */
   Scanner?: ComponentType<QrScannerProps>;
@@ -40,7 +38,7 @@ const AIRGAP_SCAN_ERROR: typeof SCAN_ERROR = {
   invalid: "extension.airgapPairingInvalid",
 };
 
-/** Scans a Keystone's or an air-gapped phone's account QR and adds that account as a wallet. Each shell draws the page around it. */
+/** Scans a Keystone's or an air-gapped phone's account QR and adds it as a wallet. Each shell draws the page around it. */
 export function KeystoneConnectView({
   runtime,
   onConnected,

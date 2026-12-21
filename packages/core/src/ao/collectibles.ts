@@ -17,14 +17,10 @@ export interface DiscoverCollectiblesOptions {
   gatewayUrl: string;
   peerUrl: string;
   fetchImpl?: typeof fetch;
-  /** Pages (100 each) read per candidate source. */
   maxPages?: number;
-  /** Candidate processes classified and balance-checked, newest first. */
   maxCandidates?: number;
   concurrency?: number;
-  /** Past this, discovery stops fetching and returns what it has confirmed. */
   budgetMs?: number;
-  /** As in `readL1Balance`. */
   l1NodeUrls?: readonly string[];
 }
 
@@ -34,7 +30,6 @@ function clean(value: string | undefined, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-/** Only a Permaweb Name's display name starts with `@` (`permawebNameLabel`). */
 function displayName(t: Record<string, string>): string {
   const name = (clean(t.name, 128) || clean(t.ticker, 32)).replace(/^@+/, "");
   return name || "Unnamed asset";
@@ -45,16 +40,12 @@ function shortenId(id: string): string {
 }
 
 /**
- * Finds the AO NFTs and Permaweb Names `address` holds: candidate processes from the
- * gateway (assets it was the initial holder of, assets it has made market
- * actions on, assets transferred to it) -> classify by spawn tags -> keep
- * those with a positive balance. "Held" can't be read from the tags,
- * since a candidate may have been sold or sent on since.
- *
- * Bounded: `maxPages` per source, `maxCandidates` overall, balance checks
- * at `concurrency`, a per-request timeout and an overall `budgetMs`.
- * Throws when every balance check fails (peer down), so the caller
- * doesn't cache "holds nothing" for what was only an outage.
+ * Finds the AO NFTs and Permaweb Names an address holds. It gets
+ * candidate processes from the gateway, classifies them by their spawn
+ * tags, and keeps only the ones with a positive balance. Tags alone
+ * can't say who holds one now, since it may have been sold or sent on
+ * since. If every balance check fails, this throws instead of returning
+ * an empty list, so a peer outage isn't cached as "holds nothing".
  */
 export async function discoverCollectibles(options: DiscoverCollectiblesOptions): Promise<Collectible[]> {
   const { address, gatewayUrl, peerUrl } = options;
@@ -101,7 +92,6 @@ export async function discoverCollectibles(options: DiscoverCollectiblesOptions)
   const nodeUrls = options.l1NodeUrls ?? L1_TOKEN_NODE_URLS;
   const stateHosts = [...new Set([gatewayUrl, ...nodeUrls, peerUrl])];
   const namespaceHosts = [...new Set([gatewayUrl, ...nodeUrls])];
-  // Concurrent, so a wallet with many NFTs doesn't spend the whole budget before its names.
   const [checks, nameChecks] = await Promise.all([
     mapLimit(uniques, concurrency, async (id) => {
       if (Date.now() >= deadline) return null;
@@ -141,13 +131,13 @@ export async function discoverCollectibles(options: DiscoverCollectiblesOptions)
     try {
       collectionTags = await fetchTags([...collectionIds]);
     } catch {
-      // Names are cosmetic: fall back to shortened ids rather than hide the NFTs.
+      // Collection names are cosmetic. Fall back to shortened ids rather than hide the NFTs.
     }
   }
 
-  // `/raw/`: HyperBEAM gateways (arweave.net) answer `/<id>` for an AO
-  // process with a 200 and an empty body. The URL only ever loads through
-  // <img> or <video>, so losing the sandbox subdomain is harmless.
+  // A plain `/<id>` URL for an AO process returns an empty body, so
+  // media loads through `/raw` instead. That drops the sandbox
+  // subdomain, which is fine since this only ever loads in an img or video tag.
   const media = `${trimTrailingSlashes(gatewayUrl)}/raw`;
   const heldNames = nameChecks.flatMap((check) => (check ? [check] : []));
   const nameItems = heldNames.map(

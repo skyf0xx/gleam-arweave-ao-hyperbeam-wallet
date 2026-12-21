@@ -11,7 +11,7 @@ function FramedQr({ encoder, label, frameLabel }: AirgapQrProps & { encoder: URE
   return (
     <div className="flex flex-col gap-4">
       <AnimatedQr encoder={encoder} label={label} onFrame={setFrame} />
-      {/* px-4 matches the card's padding (`AnimatedQr`), so the bar spans the code rather than the white around it. */}
+      {/* Matches the card's padding (`AnimatedQr`). The bar spans the code. */}
       {frame.total > 1 ? (
         <div className={`mx-auto w-full ${QR_WIDTH} px-4`}>
           <FrameProgress done={frame.index} total={frame.total} label={frameLabel(frame)} captioned={false} />
@@ -21,7 +21,7 @@ function FramedQr({ encoder, label, frameLabel }: AirgapQrProps & { encoder: URE
   );
 }
 
-/** The account's pairing QR. Its fingerprint is derived from the key, so a browser always pairs the same value. */
+/** The account's pairing QR. The fingerprint comes from the key, so a browser always pairs the same value. */
 export function AirgapPairingQr({ publicKey, ...props }: AirgapQrProps & { publicKey: string }) {
   const [encoder, setEncoder] = useState<UREncoder | null>(null);
   useEffect(() => {

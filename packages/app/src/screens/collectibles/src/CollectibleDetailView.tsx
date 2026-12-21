@@ -10,14 +10,10 @@ import { ChangeTargetSheet } from "./ChangeTargetSheet";
 
 export interface CollectibleDetailViewProps {
   collectible: Collectible;
-  /** Opens a Permaweb Name's own site; without it the name links to Lunar like any collectible. */
   gatewayUrl?: string;
   onBack: () => void;
-  /** The Send button only renders when this is provided. */
   onSend?: (collectible: Collectible) => void;
-  /** The Change target button renders for a held, unlisted name when this is provided. */
   onChangeTarget?: (target: string) => void;
-  /** Where the Change target sheet mounts. */
   sheetContainer?: HTMLElement | null;
 }
 
@@ -34,7 +30,6 @@ export function CollectibleDetailView({
   const name = collectible.permawebName;
   const siteUrl = name && gatewayUrl ? nameSiteUrl(name.label, gatewayUrl) : undefined;
   const subtitle = name ? (name.listed ? `${t("collectibles.name")} · ${t("collectibles.listedForSale")}` : t("collectibles.name")) : collectible.collectionName;
-  // An escrowed name isn't the wallet's to send until its sale order closes.
   const send = name?.listed ? undefined : onSend;
   const changeTarget = name && !name.listed ? onChangeTarget : undefined;
   return (
@@ -111,7 +106,6 @@ export function CollectibleDetailView({
   );
 }
 
-/** Three lines, with a toggle only when the text runs past them. */
 function CollectibleDescription({ text }: { text: string }) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);

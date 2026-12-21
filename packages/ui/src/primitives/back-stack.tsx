@@ -1,16 +1,9 @@
 import { createContext, useContext, useEffect, useRef } from "react";
 
-/**
- * What a hardware or system back press should undo, newest first. Each
- * `ScreenHeader` with a back arrow registers its `onBack`, and anything
- * that opens over a screen (a confirmation, a form) registers how to close
- * itself, so the press undoes whatever the user would have tapped Back on.
- * Where nothing is registered the shell decides (Android minimises).
- */
+/** What a hardware or system back press undoes, newest first. With nothing registered, the shell decides. On Android it minimises. */
 export interface BackStack {
-  /** `read` returns what to run, or `null` while this entry has nothing to undo. */
+  /** `read` returns what to run. It returns `null` while this entry has nothing to undo. */
   register(read: () => (() => void) | null): () => void;
-  /** Runs the newest entry that has something to undo. False when none did. */
   handle(): boolean;
 }
 
@@ -37,14 +30,10 @@ export function createBackStack(): BackStack {
   };
 }
 
-/** Absent in the popup, side panel and approval window, which have no system back press. */
+/** Not set in the popup, side panel or approval window. They have no system back press. */
 export const BackStackContext = createContext<BackStack | null>(null);
 
-/**
- * Registers `handler` for the system back press while the caller is mounted.
- * A `null` handler leaves the press to whatever sits below. Entries rank by
- * mount order, so a later-mounted overlay is asked before its screen.
- */
+/** Entries rank by mount order. A later overlay is asked before its screen. */
 export function useBackHandler(handler: (() => void) | null | undefined): void {
   const stack = useContext(BackStackContext);
   const latest = useRef(handler);

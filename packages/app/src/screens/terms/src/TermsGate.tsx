@@ -14,11 +14,7 @@ export interface TermsGateProps {
   onAccepted: () => void;
 }
 
-/**
- * Shown before onboarding and unlock until this device agrees to the
- * current Terms of Use. The box starts unticked: agreement is something
- * the person does, which is what makes it a record of consent.
- */
+// The box starts unticked. Checking it is the person's own act of consent.
 export function TermsGate({ runtime, onAccepted }: TermsGateProps) {
   const t = useT();
   const [agreed, setAgreed] = useState(false);
@@ -61,7 +57,6 @@ export function TermsGate({ runtime, onAccepted }: TermsGateProps) {
         </ul>
         <ScreenFooter>
           <label className="flex items-start gap-3 text-label leading-snug text-muted">
-            {/* The icon column's width, so the consent text starts on the points' left edge. */}
             <span className="flex w-7 shrink-0 justify-center">
               <input
                 type="checkbox"

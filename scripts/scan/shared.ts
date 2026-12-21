@@ -6,58 +6,40 @@ import { ATOMIC, scanAreaIdSchema } from "../../packages/core/src/scan/schemas.t
 
 export const SCAN_DIR = ".gleam-scan";
 export const ROUNDS_DIR = `${SCAN_DIR}/rounds`;
-/** The area id of the round being worked on; commands without `--area` act on it. */
 export const CURRENT_FILE = `${SCAN_DIR}/current`;
 
-/**
- * How many sign requests in a row the user has left unanswered. The agent
- * adds 1 per unanswered request (security/scan/SKILL.md § If the user doesn't
- * sign); `next` deletes it once the server has a signature. On disk, so a new
- * session keeps the count.
- */
 export const DECLINES_FILE = `${SCAN_DIR}/declines`;
 
-/** Heads every closing message, which the agent shows the user as the last thing in its turn. */
 export const CLOSING_HEADER = "Show the user exactly this, as the last thing you write:";
 
-/** The files of one round, all under `.gleam-scan/rounds/<area>/`. */
 export function roundPaths(area: ScanAreaId) {
   const dir = `${ROUNDS_DIR}/${area}`;
   return {
     dir,
     challenge: `${dir}/challenge.json`,
     attestation: `${dir}/attestation.json`,
-    /** The area's files, one per line, so the skill's shell commands can take them as pathspecs. */
     areaFiles: `${dir}/area-files.txt`,
-    /** Epoch milliseconds of the round's `pnpm scan start`, so `finish` can report the elapsed time. */
     startedAt: `${dir}/started-at`,
-    /** Written by `finish` when the round passes, and removed when a later check of it fails. */
     finished: `${dir}/finished.json`,
-    /** Written by `next` once the server has the round's signature. */
     signed: `${dir}/signed.json`,
-    /** One line per report the agent filed: the draft's file name, then its link. */
     filed: `${dir}/filed.txt`,
   };
 }
 
-/** Runs `git <args>` in the checkout and returns stdout; rejects when git exits non-zero. */
 export type GitRunner = (args: string[]) => Promise<string>;
 
 export interface Deps {
   fetchImpl: typeof fetch;
   git: GitRunner;
-  /** The checkout: `.gleam-scan/` is read and written under it. */
   root: string;
   now: () => number;
   apiUrl: string;
   siteUrl: string;
 }
 
-/** A line printed as `✗ <path>: <message>`. */
 export interface Problem {
   path: string;
   message: string;
-  /** The server's code, when the problem came from the points API. */
   code?: string;
 }
 
@@ -65,7 +47,6 @@ export interface ChallengeResponse {
   challenge: string;
   release: string;
   commit: string;
-  /** The area the functions were drawn from; the scan reviews that area's files first. */
   area: ScanAreaId;
   functions: ChallengeFunction[];
   expiresAt: string;
@@ -74,7 +55,6 @@ export interface ChallengeResponse {
 export interface Outcome {
   ok: boolean;
   command: "start" | "finish" | "file" | "next";
-  /** Human lines printed after the issues (or alone on success). */
   lines: string[];
   issues: Problem[];
   json: Record<string, unknown>;
@@ -86,12 +66,10 @@ export function fail(command: Outcome["command"], issues: Problem[], lines: stri
 
 export { ATOMIC };
 
-/** A type guard that accepts what `schema` accepts and returns the value itself, so a file or reply keeps any field the schema doesn't name. */
 export function guardOf<T>(schema: z.ZodType): (value: unknown) => value is T {
   return (value): value is T => schema.safeParse(value).success;
 }
 
-/** The problem for an API answer that isn't the shape this checkout expects; `what` reads after "sent". */
 export function shapeProblem(path: string, what: string, rerun: string): Problem {
   return {
     path,
@@ -107,7 +85,6 @@ export function parseJsonOrUndefined(text: string): unknown {
   }
 }
 
-/** The lines that end a command's output: the header, then the message the agent's turn ends with. */
 export function closingLines(message: string[]): string[] {
   return ["", CLOSING_HEADER, "", ...message];
 }
@@ -143,7 +120,6 @@ export async function readDeclines(deps: Deps): Promise<number> {
   return Number.isInteger(n) && n > 0 ? n : 0;
 }
 
-/** The line `file` and `next` print above a sign request, so the agent knows which ask this is. */
 export const declinesLine = (n: number) => `Unanswered sign requests so far: ${n} (${DECLINES_FILE}).`;
 
 export async function readCurrent(deps: Deps): Promise<ScanAreaId | undefined> {
@@ -159,7 +135,6 @@ export async function gitOrUndefined(deps: Deps, args: string[]): Promise<string
   }
 }
 
-/** The file's text at `commit`, never the working tree: that is what the server checks. */
 export async function showAtCommit(deps: Deps, commit: string, file: string): Promise<string | undefined> {
   try {
     return await deps.git(["show", `${commit}:${file}`]);
@@ -195,7 +170,6 @@ export function jsonParseProblem(file: string, text: string, error: unknown): Pr
   return { path: file, message: `${file} isn't valid JSON${where}; fix the syntax (${detail.split("\n")[0]}).` };
 }
 
-/** "42s", "7m 05s" or "1h 02m 03s". */
 export function formatElapsed(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));
   const h = Math.floor(total / 3600);

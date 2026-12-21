@@ -59,7 +59,6 @@ export function AddTokenScreen({ origin, siteIcon, preview, onReject, onAdd }: A
           ) : null}
         </div>
 
-        {/* In silica, one lens holds both addresses and what adding the token means. */}
         <div className="gleam-lens-down flex flex-col gap-5 silica:-mx-6 silica:px-6 silica:pb-6 silica:pt-4 phone:silica:-mx-5 phone:silica:px-5">
           <Field label={t("approval.processId")}>
             <MemorableAddress
