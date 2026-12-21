@@ -5,14 +5,9 @@ import { tagValue, type Tag } from "../models/tag";
 import { atomicString } from "../models/balance";
 import { aoReplySchema } from "./reply-schema";
 
-/**
- * Read-only queries to a legacynet token process through the Compute
- * Unit's `dry-run`: the CU evaluates an unsigned message against the
- * process's current state and returns what it would reply, without
- * scheduling anything. This is how legacy tokens are read when a
- * HyperBEAM peer won't serve them (state.forward.computer answers 403 for
- * every process outside its allowlist).
- */
+// Read-only queries to a legacynet token process through a dry run,
+// which evaluates an unsigned message against current state without
+// scheduling anything. Used when no HyperBEAM peer will serve the process.
 const DRY_RUN_TIMEOUT_MS = 15_000;
 
 export interface LegacyTokenInfo {
@@ -26,7 +21,7 @@ async function dryRun(processId: string, tags: Tag[], cuUrl: string, fetchImpl: 
   const response = await fetchImpl(`${trimTrailingSlashes(cuUrl)}/dry-run?process-id=${encodeURIComponent(processId)}`, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
-    // Id and Owner are placeholders: a dry-run is never signed or scheduled.
+    // Id and Owner are placeholders. A dry run is never signed or scheduled.
     body: JSON.stringify({
       Id: "1234",
       Owner: "1234",
@@ -44,7 +39,6 @@ function atomic(value: unknown): string | null {
   return atomicString(typeof value === "string" ? value.trim() : value);
 }
 
-/** The atomic balance `address` holds on legacy token `processId`, from its `Balance` handler's reply. */
 export async function readLegacyTokenBalance(
   processId: string,
   address: string,
@@ -69,11 +63,9 @@ export async function readLegacyTokenBalance(
   throw new Error(userErrorMessage("tokenNoBalanceReply"));
 }
 
-/**
- * Name, ticker, denomination and logo from a legacy token's `Info`
- * handler. Legacy processes set these in Lua, so their spawn tags
- * usually don't carry them.
- */
+// Legacy processes set their name, ticker, denomination and logo in
+// Lua code. Their spawn tags usually don't carry these, so read them
+// from the process's Info handler instead.
 export async function readLegacyTokenInfo(
   processId: string,
   cuUrl: string = AO_LEGACY_CU_URL,

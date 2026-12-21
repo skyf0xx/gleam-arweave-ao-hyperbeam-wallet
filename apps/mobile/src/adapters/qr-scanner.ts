@@ -8,24 +8,14 @@ import { QrScanError } from "@gleam/app/src/app-platform/qr-scanner.ts";
 import { pluginErrorCode } from "./plugin-error";
 import { errorMessage } from "@gleam/core";
 
-/**
- * Every call into the barcode plugin. Its own full-screen scanner asks for
- * the camera, so the app never calls a permission API itself.
- *
- * The plugin rejects with `OS-PLUG-BARC-<code>` on both platforms: 0006 is
- * the user closing the scanner, 0007 is the camera being denied.
- */
-// The package's own entry point imports html5-qrcode (its web scanner) at
-// load, which has no place in a wallet bundle. This registers the same
-// native plugin: "CapacitorBarcodeScanner" is its `jsName` on iOS and its
-// `@CapacitorPlugin` name on Android. Types only come from the package.
+// The package's entry imports html5-qrcode on load. A wallet bundle should not carry that. This registers the native plugin directly. The native scanner asks for the camera itself.
 interface BarcodeScannerPlugin {
   scanBarcode(options: CapacitorBarcodeScannerOptions): Promise<CapacitorBarcodeScannerScanResult>;
 }
 
-// CapacitorBarcodeScannerTypeHint.QR_CODE.
 const QR_CODE = 0;
 
+// The plugin rejects with `OS-PLUG-BARC-<code>`. Code 0006 means the scanner closed. Code 0007 means camera access is denied.
 const CANCELLED = "OS-PLUG-BARC-0006";
 const CAMERA_DENIED = "OS-PLUG-BARC-0007";
 
@@ -34,8 +24,6 @@ export function createQrScanner(): QrScannerPort {
   return {
     scan: async () => {
       try {
-        // iOS decodes every field below as required; the package's wrapper
-        // fills them with these defaults (back camera, adaptive orientation).
         const result = await BarcodeScanner.scanBarcode({
           hint: QR_CODE,
           scanInstructions: " ",

@@ -12,7 +12,6 @@ export function invitesLine(seats: number): string {
   return t(seats === 1 ? "points.invitesHaveOne" : "points.invitesHaveMany", { count: seats });
 }
 
-/** The Points screen's count, where "remaining" fits because seats run down as friends use them. */
 export function invitesRemainingLine(seats: number): string {
   if (seats <= 0) return t("points.invitesUsed");
   return t(seats === 1 ? "points.invitesRemainingOne" : "points.invitesRemainingMany", { count: seats });

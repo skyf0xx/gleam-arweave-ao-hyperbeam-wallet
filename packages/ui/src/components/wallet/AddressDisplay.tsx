@@ -7,24 +7,14 @@ import { useCopiedFlag } from "../../primitives/use-copy";
 
 const HOLD_MS = 500;
 
-/**
- * A full, untruncated address in `MemorableAddress`'s chunked form; the
- * whole box copies on tap or press-and-hold. Used on Receive, where the
- * user learns how their own address reads.
- *
- * `onCopy` is the caller's responsibility (clipboard write + any
- * telemetry); this component only renders the "Copied" affordance for
- * `copiedDurationMs` after each call.
- */
+/** The caller handles `onCopy`: the clipboard write and any telemetry. This component only shows "Copied" afterwards. */
 export interface AddressDisplayProps {
   address: string;
-  /** The user's emphasis pick (`addressEmphasisPick`). */
   emphasisPick?: number | null;
   onCopy: () => void;
   copiedDurationMs?: number;
-  /** Accessible names and hints; English unless the caller passes its own. */
   labels?: AddressDisplayLabels;
-  /** Sits under one of silica's lenses: there it drops its own edge and fill, so the lens holds it. */
+  /** Under a silica lens, it drops its own edge and fill. The lens holds it. */
   onLens?: boolean;
   className?: string;
 }
@@ -89,7 +79,7 @@ export function AddressDisplay({
         onPointerUp={stopHold}
         onPointerLeave={stopHold}
         onPointerCancel={stopHold}
-        // Holding would otherwise select the text or open the OS menu.
+        // Otherwise a hold selects the text or opens the system menu.
         onContextMenu={(event) => event.preventDefault()}
         aria-label={copied ? labels.copied : labels.copy(address)}
         className={cn(

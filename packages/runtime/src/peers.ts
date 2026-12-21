@@ -20,11 +20,7 @@ export interface DiscoveredPeers {
   l1Down?: string[];
 }
 
-/**
- * `settings` with each discovered node the user doesn't already list, and
- * hasn't removed, appended as enabled. The user's own list keeps its order
- * and its enabled flags, so a peer they turned off stays off.
- */
+/** The user's own list keeps its order and enabled flags, so a peer they turned off stays off. */
 export function mergeDiscoveredPeers(
   settings: NetworkSettings,
   discovered: DiscoveredPeers | string[] | null,
@@ -52,23 +48,14 @@ export async function readDismissedPeers(storage: StoragePort): Promise<string[]
   }
 }
 
-/**
- * Saves the settings Network & peers sends back. That screen shows the
- * community and discovered peers merged in, so one missing from `next` was
- * removed by the user and is remembered as dismissed, or the merge would
- * add it back.
- */
+/** A community/discovered peer missing from `next` was removed by the user, and is remembered as dismissed, or the merge would add it back. */
 export async function saveNetworkSettings(storage: StoragePort, next: NetworkSettings): Promise<void> {
   const kept = new Set(next.peers.map((peer) => stripTrailingSlashes(peer.url)));
-  // Saving writes the merged peers into the stored list, so a peer can
-  // outlive the discovery result that brought it. Counting the stored list
-  // too keeps its removal from being undone when discovery finds it again.
   const shown = [...(await readStoredPeerUrls(storage)), ...(await readExtraPeerUrls(storage))];
   const removed = [...new Set(shown)].filter((url) => !kept.has(url));
   if (removed.length > 0) {
     await updateStored(storage, DISMISSED_PEERS_KEY, (raw) => [...new Set([...stringList(raw), ...removed])]);
   }
-  // A whole-value write, queued behind the other updates of this key.
   await updateStored(storage, NETWORK_SETTINGS_KEY, () => next);
 }
 
@@ -98,13 +85,7 @@ async function readDisabledPeerUrls(storage: StoragePort): Promise<string[]> {
   return (await storedPeers(storage)).filter((peer) => peer.enabled === false).map((peer) => peer.url);
 }
 
-/**
- * Where L1 token reads go besides the gateway: the `L1_TOKEN_NODE_URLS`
- * that passed the last probe, then the peers it found serving them, less
- * any the user removed or turned off. With none of those left, the shipped
- * nodes the user kept, even ones the probe found down. That can be none:
- * the reads still ask the gateway and the active peer.
- */
+/** With nothing left after filtering, falls back to the shipped nodes the user kept, even ones the probe found down. */
 export async function readL1NodeUrls(storage: StoragePort): Promise<string[]> {
   const [stored, dismissed, disabled] = await Promise.all([
     readDiscoveredPeers(storage),
@@ -129,12 +110,7 @@ export async function readDiscoveredPeers(storage: StoragePort): Promise<Discove
   }
 }
 
-/**
- * Re-runs discovery, and the L1 probe over the shipped L1 nodes and the
- * community and discovered peers, when the stored result is over a day
- * old. An empty result never overwrites a non-empty one, so an outage
- * doesn't wipe either list.
- */
+/** Runs when the stored result is over a day old. An empty result never overwrites a non-empty one, so an outage doesn't wipe either list. */
 export async function refreshDiscoveredPeersIfDue(
   storage: StoragePort,
   gatewayUrl: () => Promise<string>,
@@ -148,8 +124,7 @@ export async function refreshDiscoveredPeersIfDue(
     const urls = found.length === 0 && existing && existing.urls.length > 0 ? existing.urls : found;
     const shipped = new Set(L1_TOKEN_NODE_URLS);
     const passed = await findL1TokenNodes({ candidates: [...L1_TOKEN_NODE_URLS, ...COMMUNITY_HYPERBEAM_PEER_URLS, ...urls], fetchImpl });
-    // Nothing passing, the shipped nodes included, is this device offline,
-    // not every node down: keep the last probe's answer.
+    // Nothing passing, shipped nodes included, means this device is offline, not every node down: keep the last probe's answer.
     const probed = passed.length > 0;
     const l1Urls = probed ? passed.filter((url) => !shipped.has(url)) : (existing?.l1Urls ?? []);
     const l1Down = probed ? L1_TOKEN_NODE_URLS.filter((url) => !passed.includes(url)) : (existing?.l1Down ?? []);

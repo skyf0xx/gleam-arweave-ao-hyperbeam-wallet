@@ -5,15 +5,12 @@ import type { DappBridge } from "./dapp-bridge";
 export type DappBrowserPlugin = Pick<DappViewPlugin, "goBack" | "reload" | "setFrame" | "clearData" | "pageIcon" | "addListener">;
 
 export interface MobileDappBrowser extends DappBrowserPort {
-  /** The approval sheet is up, so the page stays hidden under it however the screen asks. */
   setSheetUp(up: boolean): Promise<void>;
 }
 
 /**
- * The browser screen's port over the dApp bridge. Pages open and close only
- * through the bridge, so the runtime hears every tab close. The native view
- * is hidden for either of two reasons, the screen drawing over it or the
- * approval sheet, and a new page opens under the sheet hidden too.
+ * Pages open and close only through the bridge. The runtime hears every tab close.
+ * The native view is hidden while the screen covers it or the approval sheet is up.
  */
 export function createDappBrowser({ bridge, plugin }: { bridge: DappBridge; plugin: DappBrowserPlugin }): MobileDappBrowser {
   let sheetUp = false;
@@ -38,7 +35,7 @@ export function createDappBrowser({ bridge, plugin }: { bridge: DappBridge; plug
       return apply();
     },
     async clearSiteData() {
-      // The plugin closes the view itself, which would leave the runtime holding a tab that is gone.
+      // Closes through the bridge. Closing the plugin alone would leave the runtime holding a tab that is gone.
       await bridge.close();
       await plugin.clearData();
     },

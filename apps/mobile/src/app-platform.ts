@@ -30,36 +30,24 @@ import { airgapSigner } from "./adapters/airgap-signer";
 import { createCameraPermission } from "./adapters/camera-permission";
 
 export interface MobileAppPlatformOptions {
-  /**
-   * An invite link changed what the Founding gate shows. The gate reads its
-   * state once, so the shell remounts the app to show the new verdict.
-   */
   onInviteGateChanged: () => void;
 }
 
-/** The phone's `AppPlatform`. */
 export async function createMobileAppPlatform({ onInviteGateChanged }: MobileAppPlatformOptions): Promise<AppPlatform> {
-  // `import.meta.env.DEV` has to stay a bare literal in this condition so the
-  // bundler folds it to `false` and drops the preview chunk from production
-  // builds; an on-device build then can't reach in-memory storage. The native
-  // check keeps `vite dev` inside a Capacitor shell on the real adapters.
+  // Keep `import.meta.env.DEV` a bare literal. The bundler then drops the preview chunk from production builds. The native check keeps `vite dev` in a Capacitor shell on the real adapters.
   const preview =
     import.meta.env.DEV && !Capacitor.isNativePlatform()
       ? (await import("./preview")).createPreviewPorts()
       : undefined;
-  // The app has one long-lived surface, so state that must outlive a
-  // closed popup in the extension only needs to outlive a re-render here.
   const ephemeral = new Map<string, unknown>();
   const worker = new Worker(new URL("./worker/index.ts", import.meta.url), {
     type: "module",
-    // The worker can't reach Capacitor, so its name carries the platform.
+    // The worker can't reach Capacitor. Its name carries the platform instead.
     name: Capacitor.getPlatform(),
   });
   serveSqliteStore(worker, preview?.store ?? createSqliteStore(openCapacitorDb));
   if (!preview) void sweepCapacitorExports();
   serveFileSaver(worker, preview?.fileSaver ?? createCapacitorFileSaver());
-  // Google isn't offered on iOS (VAULT_BACKUP.md, Shells). The worker asks
-  // for the file only on these two, by the same platform name.
   const cloudBackup = ({ ios: "icloud", android: "google" } as const)[Capacitor.getPlatform() as "ios" | "android"] ?? null;
   if (cloudBackup) serveCloudFile(worker, cloudBackup === "icloud" ? createICloudFile() : createAndroidGoogleDriveFile());
   const workerRuntime = createWorkerRuntimePort(worker);
@@ -70,7 +58,7 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
   dapps.listening.catch(() => undefined);
   const approvalSheet = createApprovalSheet();
   serveApprovalSheet(worker, approvalSheet);
-  // Another app's overlay can't pass taps through to Approve while the sheet is up.
+  // While the sheet is up, another app's overlay could take taps meant for Approve.
   const overlayGuard = !preview && Capacitor.getPlatform() === "android" ? createOverlayGuard() : null;
   approvalSheet.subscribe((requestId) => {
     dappBrowser.setSheetUp(requestId !== null).catch(() => undefined);
@@ -84,14 +72,12 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
     },
     () => {
       approvalSheet.dismissAll();
-      // Closes through the bridge first, then wipes cookies and storage.
-      dappBrowser.clearSiteData().catch(() => undefined);
+          dappBrowser.clearSiteData().catch(() => undefined);
     },
   );
-  // A request left up while the app is away would still be there on return,
-  // so it's rejected instead.
+  // Open requests are rejected when the app goes away. Otherwise they would
+  // still be there on return.
   onAppAway(() => approvalSheet.dismissAll());
-  // Set `VITE_FOUNDING_GATE=false` for the Phase 2 build; it's on otherwise.
   const foundingGate = import.meta.env.VITE_FOUNDING_GATE !== "false";
   const browseLinks = createBrowseLinks();
   listenForAppLinks(
@@ -101,7 +87,7 @@ export async function createMobileAppPlatform({ onInviteGateChanged }: MobileApp
     },
     (page) => browseLinks.open(page),
   );
-  // The worker's intervals stop while the app is in the background; this
+  // The worker's intervals stop while the app is in the background. This
   // runs the ones that came due, auto-lock among them.
   void App.addListener("resume", () => {
     runtime.resume().catch((error: unknown) => console.error("Couldn't resume the runtime.", error));

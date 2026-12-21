@@ -27,11 +27,10 @@ import {
   tryTokenMetadata,
 } from "./token-reads";
 
-// A transaction's anchor block expires after about 100 minutes, so one
-// still unmined past this can never land.
+// A transaction's anchor block expires after about 100 minutes. Past that,
+// an unmined transaction can never land.
 const NEVER_MINED_MS = 2 * 60 * 60 * 1000;
 const NEVER_MINED_ERROR = "This send never reached a block, so nothing moved.";
-/** Each unconfirmed receipt can cost a metadata and a balance read. */
 const MAX_COLLECTIBLE_RECEIPTS = 10;
 const ACTIVITY_PAGE_LIMIT = 50;
 
@@ -42,7 +41,6 @@ function settle<T>(promise: Promise<T>): Promise<{ ok: true; entries: T } | { ok
   );
 }
 
-/** The activity feed, and what is still in flight in it. */
 export class ActivityReads {
   constructor(
     private readonly storage: StoragePort,
@@ -51,18 +49,15 @@ export class ActivityReads {
   ) {}
 
   async getActivity(req: { address: string; cursor?: string }): Promise<ActivityPage> {
-    void req.cursor; // most-recent-N only — no deeper pagination cursor is implemented yet.
+    void req.cursor; // not implemented: only the most recent entries are returned.
     const settings = await this.loadSettings();
     const [localLog, arResult, aoResult, l1Receipts] = await Promise.all([
       loadActivityLog(this.storage, req.address),
       settle(queryActivityTransactions(req.address, settings.gatewayUrl, ACTIVITY_PAGE_LIMIT)),
       settle(queryAoTransferActivity(req.address, settings.gatewayUrl, ACTIVITY_PAGE_LIMIT)),
-      // Receipts are extra detail; a failed query shouldn't blank the feed.
       queryL1TokenReceipts(req.address, settings.gatewayUrl, ACTIVITY_PAGE_LIMIT).catch(() => []),
     ]);
-    // A gateway slow on one query still answers the other. The local log
-    // keeps every send this wallet made, so a page short one source is
-    // still right about those; only when both fail is there nothing to add.
+    // Throws only when both the AR and AO queries fail, leaving nothing to merge with the local log.
     if (!arResult.ok && !aoResult.ok) throw arResult.error;
     const arEntries = arResult.ok ? arResult.entries : [];
     const aoEntries = aoResult.ok ? aoResult.entries : [];
@@ -80,10 +75,9 @@ export class ActivityReads {
   }
 
   /**
-   * An L1 receipt is anyone's claim, so one is kept only for a token the
-   * user already lists (watched, or discovered and not hidden) whose
-   * spawn tags make it a fungible `arweave-scheduler@1.0` token. Reads
-   * only cached discovery, never starting one.
+   * An L1 receipt is anyone's claim. It's kept only for a token the user
+   * already lists, watched or discovered and not hidden, whose spawn tags
+   * mark it fungible. Reads only cached discovery, never starts one.
    */
   private async receiptsForListedTokens(
     address: string,
@@ -110,11 +104,10 @@ export class ActivityReads {
   }
 
   /**
-   * L1 receipts of a collectible the wallet holds now, as collectible
-   * receives. A receipt is anyone's claim, so one counts only for an asset
-   * whose spawn tags make it unique and whose balance this wallet holds:
-   * the cached collectibles, else a balance read, for the newest receipt
-   * of each asset and at most `MAX_COLLECTIBLE_RECEIPTS` of them.
+   * A receipt is anyone's claim. It counts only for an asset whose spawn
+   * tags mark it unique and whose balance this wallet holds, checked
+   * against the cached collectibles or else a balance read. Looks at the
+   * newest receipt of each asset, up to `MAX_COLLECTIBLE_RECEIPTS` of them.
    */
   private async heldCollectibleReceipts(
     address: string,
@@ -150,22 +143,17 @@ export class ActivityReads {
           tags: entry.tags,
           timestamp: entry.timestamp,
           collectible,
-          // Holding the asset doesn't show this receipt's sender moved it.
+          // Holding the asset doesn't confirm this receipt's sender moved it.
           ...(entry.unverified ? { unverified: true as const } : {}),
         };
       }),
     );
     const received = held.filter((entry): entry is ActivityEntry => entry !== null);
-    // The cached list predates this receive.
     if (received.some((entry) => !cached.has(entry.collectible!.id))) await this.collectibles.markStale(address);
     return received;
   }
 
-  /**
-   * The gateway parser reads the wallet's own L1 transfer of exactly 1
-   * unit as a collectible send. Where the process's spawn tags say it is
-   * a fungible token, the entry becomes a 1-unit token send instead.
-   */
+  /** The gateway parser reads an L1 transfer of exactly 1 unit as a collectible send. Fungible spawn tags override that. */
   private async resolveSingleUnitTransfers(entries: ActivityEntry[], settings: NetworkSettings): Promise<ActivityEntry[]> {
     const ids = [...new Set(entries.flatMap((entry) => (entry.collectible && !entry.token ? [entry.collectible.id] : [])))];
     if (ids.length === 0) return entries;
@@ -184,20 +172,11 @@ export class ActivityReads {
   }
 
   /**
-   * Background pending→confirmed promotion check
-   * (`registerActivityPromotionAlarm` below): re-runs `getActivity` for
-   * every address with a locally-pending entry and persists the result
-   * back into the per-address activity log, so a pending entry the
-   * gateway has since indexed is written back as confirmed even with no
-   * popup open to trigger a read. Reuses `getActivity`'s existing
-   * `mergeActivity`-based promotion logic rather than duplicating it —
-   * this method only adds "run it on a timer and persist the outcome."
-   *
-   * Only entries `mergeActivity` actually resolved as no-longer-pending
-   * are written back (a local entry `mergeActivity` still reports
-   * `"pending"` is left as-is, since the gateway hasn't caught up to it
-   * yet) — this never overwrites a still-genuinely-pending entry, and
-   * never removes a local entry the gateway hasn't indexed at all.
+   * Re-runs `getActivity` for an address with a locally-pending entry and
+   * saves the result. This writes back an entry the gateway has since
+   * indexed as confirmed, even with no popup open to trigger a read.
+   * Only entries `mergeActivity` resolved as no longer pending are
+   * written back. A still-pending local entry is left as-is.
    */
   async promotePendingActivity(address: string): Promise<void> {
     const storedLog = await loadActivityLog(this.storage, address);
@@ -210,8 +189,6 @@ export class ActivityReads {
     const promoted = page.entries.filter((entry) => entry.status !== "pending");
     const promotedIds = new Set(promoted.map((entry) => entry.txId));
 
-    // Asked by id: `page` only holds the newest entries, and a failure here
-    // can't be undone once the send does turn up.
     const overdue = localLog.filter((entry) => entry.status === "pending" && !promotedIds.has(entry.txId) && Date.now() - entry.timestamp >= NEVER_MINED_MS);
     const unmined = new Set<string>();
     if (overdue.length > 0) {
@@ -231,16 +208,11 @@ export class ActivityReads {
     }
     if (settled.size === 0) return;
     await this.settleActivity(address, settled);
-    // A collectible send or market order that confirmed or failed has
-    // changed what the wallet holds, or put back what it hid.
+    // A settled collectible send or market order changes what the wallet holds.
     if ([...settled.values()].some((entry) => entry.collectible || entry.swap)) await this.collectibles.markStale(address);
   }
 
-  /**
-   * Writes each settled entry over the one with its id in the stored log,
-   * read afresh: a send recorded while the settle was waiting on the
-   * network stays in the log.
-   */
+  /** Re-reads the stored log before writing. A send recorded while settling was in flight stays in the log. */
   private async settleActivity(address: string, settled: ReadonlyMap<string, ActivityEntry>): Promise<ActivityEntry[]> {
     const written = await updateStored(this.storage, activityLogKey(address), (raw) =>
       parseActivityLog(raw).map((entry) => settled.get(entry.txId) ?? entry),
@@ -257,20 +229,15 @@ export class ActivityReads {
   }
 
   /**
-   * Settles pending AO sends from the token process's own evaluated result
-   * (`core/ao/result.ts`) rather than the gateway index, which marks an
-   * indexed AO message `"confirmed"` even when the process rejected the
-   * transfer. Entries the CU hasn't evaluated yet stay pending for the
-   * next tick. A `"failed"` outcome's reason is persisted on the entry's
-   * `error` field for the activity row to show. Persists and returns the
-   * updated log.
+   * Settles pending AO sends from the token process's own evaluated result,
+   * not the gateway index. The gateway marks an indexed AO message
+   * confirmed even when the process rejected the transfer.
    */
   private async resolvePendingAoTransfers(address: string, localLog: ActivityEntry[]): Promise<ActivityEntry[]> {
     const settled = new Map<string, ActivityEntry>();
     await Promise.all(
       localLog.map(async (entry) => {
         if (entry.status !== "pending" || !entry.token) return;
-        // An L1 token send settles through the gateway index, like an AR send.
         const metadata = await this.storage.get<unknown>(`${TOKEN_METADATA_KEY_PREFIX}${entry.token}`);
         if (isValidTokenMetadata(metadata) && metadata.transport === "l1") return;
         const outcome = await getTransferOutcome(entry.txId, entry.token);
@@ -286,30 +253,17 @@ export class ActivityReads {
     return settled.size > 0 ? this.settleActivity(address, settled) : localLog;
   }
 
-  /**
-   * Every address currently holding at least one local activity-log entry
-   * — the set `promotePendingActivity` needs to check on each alarm tick.
-   * `local:activityLog:{address}` keys have no separate index anywhere
-   * (each is written directly by `handlers/transfer.ts`), so this derives
-   * the address set from the one place this handler already knows
-   * addresses live: the wallets list.
-   */
+  /** Activity log keys have no separate index. This derives the address set from the wallets list instead. */
   async loadTrackedAddresses(): Promise<string[]> {
     return (await loadWallets(this.storage)).map((wallet) => wallet.address);
   }
 
   /**
-   * What each balance read doesn't include yet, for the popup to show and
-   * to take off what can be spent. Not applied to the reads themselves, so
-   * a dApp still sees the chain's balance.
-   *
-   * An AR or legacy send is outgoing while its activity entry is pending.
-   * An L1 token send stays outgoing after it is mined, until the token
-   * reaches its block (`readTokenSwapHeight`). If no node answers it stays
-   * outgoing, and ages out with `NEVER_MINED_MS`.
-   *
-   * Incoming amounts are L1 receipts for listed tokens: claims by the
-   * sender until the process applies them, so they only ever go in a note.
+   * What each balance read doesn't include yet. The popup uses this to show
+   * what's still available to spend. It isn't applied to the reads
+   * themselves, so a dApp still sees the chain's balance. An L1 token send
+   * stays outgoing after it is mined until the token reaches its block.
+   * It ages out after about 100 minutes if no node answers.
    */
   async getPendingTransfers(req: { address: string }): Promise<PendingTransfer[]> {
     const settings = await this.loadSettings();
@@ -328,11 +282,8 @@ export class ActivityReads {
     ]);
     const l1Sends = sends.filter((entry) => entry.token && transportOf.get(entry.token) === "l1");
     const otherSends = sends.filter((entry) => !l1Sends.includes(entry) && entry.status === "pending");
-    // An unmined receipt has a timestamp of 0.
     const incoming = listedReceipts.filter((entry) => entry.timestamp === 0 || recent(entry));
 
-    // A mined AR send is already off the chain's balance, whether or not
-    // the feed has settled its entry yet.
     const arSends = otherSends.filter((entry) => !entry.token);
     const l1Entries = [...l1Sends, ...incoming, ...arSends];
     const swapHeights = new Map<string, number>();
@@ -348,7 +299,7 @@ export class ActivityReads {
             swapHeights.set(id, await readTokenSwapHeight(id, node));
             return;
           } catch {
-            // Try the next node.
+            // try the next node
           }
         }
       }),
@@ -367,6 +318,7 @@ export class ActivityReads {
       total[side] += BigInt(entry.amount);
       totals.set(token, total);
     };
+    // A mined AR send is already off the chain's balance.
     const unmined = (entry: ActivityEntry) => !arSends.includes(entry) || !heights.has(entry.txId);
     [...otherSends.filter(unmined), ...l1Sends.filter(notApplied)].forEach((entry) => add(entry, "outgoing"));
     incoming.filter(notApplied).forEach((entry) => add(entry, "incoming"));
@@ -379,45 +331,13 @@ export class ActivityReads {
 }
 
 
-/**
- * Name of the timer this module registers — namespaced
- * with the extension's own prefix convention (matches
- * `key-session.ts`/`wallet-lifecycle.ts`'s storage-key prefixes) so it
- * can't collide with an alarm another handler might register later.
- */
 export const ACTIVITY_PROMOTION_ALARM_NAME = "gleam:activityPromotion";
 
-/**
- * Every minute — frequent enough that a pending send/receive promotes to
- * confirmed within about the same window a user re-opening the popup
- * would already observe it (`getActivity` is called fresh on every popup
- * open), infrequent enough not to hammer the configured gateway on a
- * wallet with no pending activity (`promotePendingActivity` itself
- * short-circuits to a single storage read and no network call when there's
- * nothing pending, so most ticks cost nothing per tracked address anyway).
- * A tighter or looser interval is trivial to change here as a single
- * constant.
- */
 const ACTIVITY_PROMOTION_INTERVAL_MINUTES = 1;
 
-/** What the alarm needs from the activity reads; `ReadsHandler` passes its own methods. */
 export type ActivityPromoter = Pick<ActivityReads, "loadTrackedAddresses" | "promotePendingActivity">;
 
-/**
- * Registers the `TimerPort` interval that actively promotes a
- * locally-pending activity entry to confirmed once the gateway indexes
- * it — independent of any popup being open. Only the timer registration
- * lives here; all the actual promotion/merge logic is `ReadsHandler.promotePendingActivity`, reusing
- * the existing `mergeActivity`-backed `getActivity` path rather than
- * duplicating it.
- *
- * Call once from the background entrypoint with a `ReadsHandler`
- * instance, e.g.: `registerActivityPromotionAlarm(new
- * ReadsHandler(storage), timer)`. Errors from an individual address's promotion
- * check are caught and logged per-address so one failing gateway/address
- * never blocks promotion for the wallet's other tracked addresses on the
- * same tick.
- */
+/** Catches and logs errors per address. One failure never blocks the others. */
 export function registerActivityPromotionAlarm(handler: ActivityPromoter, timer: TimerPort): void {
   timer.every(ACTIVITY_PROMOTION_ALARM_NAME, ACTIVITY_PROMOTION_INTERVAL_MINUTES, () => {
     void runActivityPromotionTick(handler);

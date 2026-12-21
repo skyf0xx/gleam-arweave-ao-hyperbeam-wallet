@@ -7,14 +7,9 @@ import type { CallerContext } from "@gleam/messaging/src/caller.ts";
 import { SITE_ATTEST_MESSAGE_TYPE, type SiteAttestResponse } from "@gleam/messaging/src/site-protocol.ts";
 import type { Runtime } from "@gleam/runtime";
 
-/**
- * The only origin a Points link may come from. It is the subdomain the app
- * claims for universal links and App Links, and nothing else: the main
- * site's own pages have to keep opening in the browser.
- */
+/** The subdomain the app claims for universal links and App Links. The main site must keep opening in the browser. */
 export const POINTS_LINK_ORIGIN = "https://open.gleamwallet.app";
 
-/** Far above the longest valid attestation link, so an oversized one is refused before it's decoded. */
 const MAX_LINK_LENGTH = 64 * 1024;
 
 export type PointsLink = { kind: "invite"; code: string } | { kind: "attest"; attestation: ParsedAttestation };
@@ -22,22 +17,14 @@ export type PointsLink = { kind: "invite"; code: string } | { kind: "attest"; at
 /**
  * What became of a link:
  * - `dropped`: not a Points link, or a malformed one.
- * - `invite`: the invite went to the runtime; the install was already
- *   past the Founding gate, so no screen changes.
- * - `gate`: the invite went to the runtime while the install was still
- *   behind the gate, which now has a new verdict to show.
- * - `attest`: the attestation went to the approval sheet.
- * - `held`: the wallet is locked; the attestation waits for the unlock.
+ * - `invite`: sent to the runtime. The install was already past the Founding gate. No screen changes.
+ * - `gate`: sent to the runtime while the install was still behind the gate. The gate now has a new verdict to show.
+ * - `attest`: sent to the approval sheet.
+ * - `held`: the wallet is locked. The attestation waits for unlock.
  */
 export type PointsLinkOutcome = "dropped" | "invite" | "gate" | "attest" | "held";
 
-/**
- * A link the OS opened the app with, as one of the two Points flows, or
- * null. Everything about it is untrusted: anyone can write such a link
- * and get it tapped. So the origin, path and parameters must match
- * exactly, and the payload goes through the same checks the site's
- * messages get on desktop.
- */
+/** Anyone can write such a link. The origin, path and parameters must match exactly. */
 export function parsePointsLink(url: unknown): PointsLink | null {
   if (typeof url !== "string" || url.length > MAX_LINK_LENGTH) return null;
   let link: URL;
@@ -63,11 +50,8 @@ export function parsePointsLink(url: unknown): PointsLink | null {
 }
 
 /**
- * A link stands in for the site's page: it reaches the same `SITE_MESSAGES`
- * handlers, schemas and approval as the site's messages do in the
- * extension. Only `open` builds these messages, and only the two kinds
- * `parsePointsLink` returns, so no page and no other message type gets the
- * `site` tier in the app.
+ * Only `open` builds these messages, and only for the two kinds `parsePointsLink`
+ * returns. No other message gets the `site` tier in the app.
  */
 const POINTS_SITE: CallerContext = { tier: "site", origin: SITE_ORIGIN };
 const WALLET_UI: CallerContext = { tier: "extension" };
@@ -76,12 +60,7 @@ function isUnlocked(state: WalletState): boolean {
   return state.session !== null && state.session.unlockedWalletIds.length > 0;
 }
 
-/**
- * The refusals that come before the approval sheet opens, so nothing on
- * screen says why the link did nothing. Every other failure (a rejection,
- * a timeout, the points API's verdict) is shown by the sheet itself.
- * Desktop words them on `attest.html`; `busy` names the sheet, not a window.
- */
+/** Refusals before the sheet opens. Nothing else on screen explains why the link did nothing. */
 const SILENT_REFUSALS: Readonly<Record<string, string | null>> = {
   no_wallet: null,
   unsupported_wallet: null,
@@ -96,21 +75,14 @@ function noticeFor(reply: unknown): string | null {
 
 export interface PointsLinks {
   open(url: unknown): Promise<PointsLinkOutcome>;
-  /** Every `getState` the wallet UI reads, so a held attestation starts once it shows the wallet unlocked. */
   stateSeen(state: WalletState): void;
 }
 
 /**
- * Runs Points links in the runtime worker. An invite is redeemed at once,
- * locked or not, as the site's invite message is on desktop: it needs only
- * the install's device key, and the Founding gate it unlocks comes before
- * any wallet exists. An attestation needs an unlocked wallet, and the app
- * dismisses any sheet while the lock screen is up, so one that arrives
- * while locked waits for the unlock. Only the latest waits, and only in
- * memory: if the app is killed, the link is tapped again. `notify` gets a
- * sentence for an attestation that was refused before the sheet opened,
- * including one that was held; the link was opened from outside the app, so
- * nothing else would say why nothing happened.
+ * An invite is redeemed at once, locked or not. It needs only the device key.
+ * An attestation waits in memory for an unlocked wallet. Only the latest one
+ * is kept. If the app is killed, the user taps the link again. `notify` gets
+ * the reason for an attestation refused before the sheet opened.
  */
 export function createPointsLinks(runtime: Pick<Runtime, "dispatch" | "dispatchSite">, notify: (notice: string) => void = () => {}): PointsLinks {
   let held: ParsedAttestation | null = null;

@@ -4,8 +4,6 @@ import type { Db } from "../db";
 import { randomCodeSuffix } from "./invite-code";
 
 export const DEFAULT_DROP_PREFIX = "GLEAM";
-// Drop codes are posted publicly, so the random part has to be long enough
-// that nobody can guess an unannounced one.
 export const DROP_SUFFIX_LENGTH = 8;
 const MAX_PREFIX_LENGTH = 16 - DROP_SUFFIX_LENGTH;
 const MAX_ATTEMPTS = 5;
@@ -13,13 +11,8 @@ export const DEFAULT_SITE_URL = "https://gleamwallet.app/";
 
 export interface DropCodeOptions {
   label: string;
-  /** null is a code that never runs out. */
   seats: number | null;
   prefix: string;
-  /**
-   * When the drop closes. Not stored: it only goes into the link as
-   * `?until=`, which `invite.html` reads for its countdown.
-   */
   until: Date | null;
 }
 
@@ -67,11 +60,6 @@ export function parseDropCodeArgs(argv: string[]): DropCodeOptions {
   return { label, seats, prefix, until };
 }
 
-/**
- * `seatsForCode` checks member codes first, so a drop code equal to a
- * wallet's invite code would silently act as that member's code. The
- * clash check shares a transaction with the insert.
- */
 export async function createDropCode(
   db: Db,
   options: DropCodeOptions,

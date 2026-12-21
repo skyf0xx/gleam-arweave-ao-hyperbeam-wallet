@@ -2,7 +2,6 @@ import { createInterface } from "node:readline/promises";
 import pg from "pg";
 import { dbFromPool, type Db } from "../src/db";
 
-/** Runs a script body against `DATABASE_URL`, printing a thrown message instead of a stack. */
 export async function runScript(usage: string, parse: (argv: string[]) => void, body: (db: Db) => Promise<void>): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {

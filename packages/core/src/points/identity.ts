@@ -11,10 +11,10 @@ export interface DevicePublicJwk {
 }
 
 /**
- * RFC 7638 thumbprint of a device's P-256 public key: SHA-256 over the
- * required members in lexicographic order with no whitespace. The
- * register payload carries this instead of the whole key, and the server
- * recomputes it from the key it is sent.
+ * The standard thumbprint of a device's public key: a SHA-256 hash over
+ * its required fields, sorted alphabetically with no whitespace. The
+ * register payload carries this instead of the whole key. The server
+ * recomputes it from the key it receives.
  */
 export async function deviceKeyThumbprint(jwk: DevicePublicJwk): Promise<string> {
   const canonical = JSON.stringify({ crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y });
@@ -23,7 +23,6 @@ export async function deviceKeyThumbprint(jwk: DevicePublicJwk): Promise<string>
 
 export { addressFromOwner } from "../keys/address";
 
-/** Shape check for a device public key arriving over the wire. */
 export function isDevicePublicJwk(value: unknown): value is DevicePublicJwk {
   if (!isRecord(value)) return false;
   const candidate = value;
@@ -39,7 +38,6 @@ export function isDevicePublicJwk(value: unknown): value is DevicePublicJwk {
 
 const DEVICE_SIGNATURE_PARAMS: EcdsaParams = { name: "ECDSA", hash: "SHA-256" };
 
-/** Signs a points payload with the install's device key; returns base64url. */
 export async function signDeviceMessage(privateKey: CryptoKey, message: string): Promise<string> {
   const signature = await crypto.subtle.sign(DEVICE_SIGNATURE_PARAMS, privateKey, new TextEncoder().encode(message));
   return bytesToBase64Url(new Uint8Array(signature));
@@ -65,7 +63,7 @@ export async function verifyDeviceSignature(
       new TextEncoder().encode(message),
     );
   } catch {
-    // A malformed key or signature is a failed verification, not a server error.
+    // A malformed key or signature just fails verification. It isn't a server error.
     return false;
   }
 }

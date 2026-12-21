@@ -1,4 +1,3 @@
-/** The browser's toolbar buttons and their icons. */
 export function IconButton({
   label,
   onClick,

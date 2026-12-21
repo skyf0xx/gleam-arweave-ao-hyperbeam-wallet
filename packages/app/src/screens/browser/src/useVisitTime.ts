@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useLocale, useT } from "../../../i18n";
 import { dayOf } from "./history";
 
-/** A visit's time as a row shows it: the clock today, then "Yesterday", then the date. */
 export function useVisitTime(): (at: number) => string {
   const t = useT();
   const locale = useLocale();

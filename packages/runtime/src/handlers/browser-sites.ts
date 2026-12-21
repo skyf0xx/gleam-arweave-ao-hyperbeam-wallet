@@ -7,24 +7,7 @@ import { stringList } from "../guards";
 import { schemaGuard } from "../schema-guard";
 import { webOrigin } from "./site-wallet";
 
-/**
- * Background-side implementation of the dApp browser's saved and recent
- * site lists. Both hold bare origins (`https://host`), so a saved site opens
- * the site, not the page the user was on.
- *
- * Storage schema this handler owns:
- * - `local:browserSavedSites` — `string[]`, most recently saved first.
- * - `local:browserRecentSites` — `string[]`, most recently opened first,
- *   at most `MAX_RECENT_SITES`.
- * - `local:browserSiteIcons` — `Record<origin, data URL>`, a saved site's
- *   icon as the page had it when saved, so the start screen draws it
- *   without asking the site. Not backed up: a restored site shows a letter.
- * - `local:browserHistory` — `BrowserVisit[]`, the pages opened, newest
- *   first, at most `MAX_HISTORY`. Full URLs, so it stays on this device:
- *   never backed up, and cleared with the recent sites.
- *
- * Browsing data: wiped with the vault (`wallet-lifecycle.ts`'s reset).
- */
+/** Both saved and recent site lists hold bare origins (`https://host`). Opening a saved site goes to the site, not the page the user was on. */
 export const BROWSER_SAVED_SITES_KEY = "local:browserSavedSites";
 export const BROWSER_RECENT_SITES_KEY = "local:browserRecentSites";
 export const BROWSER_SITE_ICONS_KEY = "local:browserSiteIcons";
@@ -143,11 +126,7 @@ export class BrowserSitesHandler {
     });
   }
 
-  /**
-   * Records a page the user stayed on: its origin in the recent sites and
-   * the page in history. The same page again straight after (a reload, a
-   * title that arrived late) updates the newest visit instead of adding one.
-   */
+  /** The same page again straight after (a reload, a title arriving late) updates the newest visit instead of adding one. */
   async recordRecentSite(req: { url: string; title?: string }): Promise<void> {
     const origin = requireWebOrigin(req.url);
     await updateStored(this.storage, BROWSER_RECENT_SITES_KEY, (raw) =>
@@ -163,7 +142,6 @@ export class BrowserSitesHandler {
     });
   }
 
-  /** Clears the recent sites and the page history together. */
   async clearRecentSites(): Promise<void> {
     await this.storage.remove(BROWSER_RECENT_SITES_KEY);
     await this.storage.remove(BROWSER_HISTORY_KEY);

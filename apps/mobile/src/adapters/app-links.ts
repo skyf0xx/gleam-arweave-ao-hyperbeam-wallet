@@ -5,13 +5,9 @@ import type { PointsLinkOutcome } from "../worker/points-link";
 import { parseBrowseLink } from "./browse-link";
 
 /**
- * Hands every link the OS opens the app with to the runtime worker as the
- * raw string, which decides what it is (`createPointsLinks`). A cold start
- * needs no `getLaunchUrl`: both platforms deliver the launch link as an
- * `appUrlOpen` that waits for this listener, so reading it too would run
- * it twice. `onGate` runs when an invite gave the Founding gate a new
- * verdict to show. A browse link never reaches the worker: it only opens
- * a page, which `onBrowse` hands to the browser screen.
+ * Passes each OS-opened link to the worker as a raw string. Does not call
+ * `getLaunchUrl`. The launch link arrives as `appUrlOpen` once this listener is
+ * attached. Reading it too would run it twice. A browse link never reaches the worker.
  */
 export function listenForAppLinks(
   openLink: (url: string) => Promise<PointsLinkOutcome>,
@@ -32,11 +28,6 @@ export function listenForAppLinks(
   });
 }
 
-/**
- * The runtime worker's explanation for a link that did nothing, as the
- * app's notice. The worker only ever sends this one message besides
- * comlink's, and only a string is shown.
- */
 export function createLinkNotices(worker: Pick<Worker, "addEventListener">): NoticePort {
   const listeners = new Set<(message: string) => void>();
   worker.addEventListener("message", (event: MessageEvent<unknown>) => {

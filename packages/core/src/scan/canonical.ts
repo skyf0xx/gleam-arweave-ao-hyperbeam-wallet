@@ -1,11 +1,9 @@
 /**
- * Canonical JSON for hashing: object keys sorted by UTF-16 code unit (as
- * RFC 8785 does), arrays in order, no whitespace, strings escaped by
- * `JSON.stringify`. Numbers are limited to safe integers, so there is no
- * float formatting for two implementations to disagree on. Anything JSON
- * can't carry (undefined, NaN, functions, class instances, array holes) is
- * refused instead of silently dropped, since a dropped field would give two
- * different values the same id.
+ * Object keys sort by UTF-16 code unit (RFC 8785). Numbers are limited
+ * to safe integers, so there's no float formatting for two
+ * implementations to disagree on. Anything JSON can't carry — undefined,
+ * NaN, functions, class instances, array holes — is refused instead of
+ * silently dropped. Dropping a field would let two different values share one id.
  */
 export function canonicalJson(value: unknown): string {
   return write(value, "$", new Set());
@@ -54,7 +52,6 @@ function write(value: unknown, at: string, ancestors: Set<object>): string {
   }
 }
 
-/** Lowercase hex SHA-256 of `data`, UTF-8 encoded when it is a string. */
 export async function sha256Hex(data: string | Uint8Array): Promise<string> {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));

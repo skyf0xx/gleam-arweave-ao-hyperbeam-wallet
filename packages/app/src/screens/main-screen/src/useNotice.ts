@@ -10,7 +10,6 @@ import {
 import { findNewInvites, pickNotice, updateNoticeId, type Notice } from "./notice";
 
 const ANNOUNCEMENTS_STALE_MS = 60 * 60_000;
-/** When this popup opened: a review moment from this visit waits for the next one. */
 const OPENED_AT = Date.now();
 const reviewKey = ["reviewPrompt"] as const;
 
@@ -22,15 +21,9 @@ const announcementKeys = {
 
 export interface UseNotice {
   notice: Notice | null;
-  /**
-   * Dismissing the invite notice records the seats as seen, same as
-   * opening Points. Any answer to the review prompt, a dismissal
-   * included, retires it for good.
-   */
   dismiss: () => void;
 }
 
-/** The main-screen notice for `wallet`, or null when there is nothing to show. */
 export function useNotice(runtime: RuntimePort, wallet: WalletSummary): UseNotice {
   const queryClient = useQueryClient();
   const { foundingGate } = usePlatform().buildInfo;
@@ -75,7 +68,6 @@ export function useNotice(runtime: RuntimePort, wallet: WalletSummary): UseNotic
   });
 
   const invites = findNewInvites(wallet.id, memberships.data ?? {}, scores.data, seatsSeen.data);
-  // Hold announcements back until the dismissed list loads, so a dismissed one never flashes.
   const notice = pickNotice({
     invites,
     announcements: dismissed.isPending ? [] : (announcements.data ?? []),

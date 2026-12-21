@@ -33,7 +33,6 @@ export interface TransferDraft {
  * path; an AR send has no provider-surface method of its own yet.
  */
 export interface AoTokenTransferRequest {
-  /** The AO token's process id. */
   token: string;
   recipient: string;
   amount: Winston;

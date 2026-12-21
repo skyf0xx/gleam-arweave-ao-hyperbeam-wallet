@@ -78,7 +78,7 @@ export interface DispatchResult {
   type?: "BASE" | "BUNDLED";
 }
 
-/** An ANS-104 data item to sign. `data` is standard base64; tags are plain text. */
+/** `data` is standard base64; tags are plain text. */
 export interface DataItemInput {
   data: string;
   tags?: Tag[];

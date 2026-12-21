@@ -4,7 +4,6 @@ import { functionFingerprint, type ReleaseFunction } from "../scans/github";
 export const TEST_REPO = "owner/repo";
 export const COMMIT = "c".repeat(40);
 
-/** The sha of the n-th annotated tag object over a commit: distinct, so the client has to dereference it. */
 const tagObjectSha = (commit: string, level: number) => `${"efab9"[level]}${commit.slice(1)}`;
 
 function guard(name: string, kind: "number" | "string"): string {
@@ -17,7 +16,6 @@ function guard(name: string, kind: "number" | "string"): string {
 `;
 }
 
-/** Three scannable surface files with two checking functions each, plus files the surface must skip. */
 export function surfaceFilesFor(variant = ""): Record<string, string> {
   return {
     "security/surface.txt": "1 src/a.ts\n2 lib/\n5 package.json\n",
@@ -31,11 +29,6 @@ export function surfaceFilesFor(variant = ""): Record<string, string> {
   };
 }
 
-/**
- * Areas of every size: `keys` (src/) and `signing` (lib/) have four
- * functions in two files each, `boundary` (app/) three, and `preview`
- * (web/) one, too few to challenge.
- */
 export function areaFilesFor(): Record<string, string> {
   return {
     "security/surface.txt": "1 src/\n2 lib/\n3 app/\n4 web/\n5 package.json\n",
@@ -53,26 +46,19 @@ export function areaFilesFor(): Record<string, string> {
 export interface FakeRelease {
   commit: string;
   files: Record<string, string>;
-  /** Annotated tag objects stacked over the commit; 0 makes the tag lightweight. Defaults to 1. */
   tagObjects?: number;
 }
 
 export interface FakeGithub {
   fetch: typeof fetch;
-  /** Every URL requested, in order. */
   calls: string[];
-  /** The tag name `releases/latest` reports; null answers 404. */
   latest: string | null;
   releases: Record<string, FakeRelease>;
-  /** When set, every request answers this status. */
   failWith: number | null;
-  /** When true, requests never answer; they reject only when their signal aborts. */
   hang: boolean;
-  /** The authorization header of each request, by URL. */
   authorization: Map<string, string | undefined>;
 }
 
-/** A stubbed GitHub serving releases `v<x.y.z>`, each an annotated tag over a commit. */
 export function fakeGithub(releases: Record<string, FakeRelease>, latest: string | null): FakeGithub {
   const state: FakeGithub = { fetch: undefined as never, calls: [], latest, releases, failWith: null, hang: false, authorization: new Map() };
   const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
@@ -130,7 +116,6 @@ export function fakeGithub(releases: Record<string, FakeRelease>, latest: string
   return state;
 }
 
-/** The functions a challenge can name in `files`, each with its area. */
 export function functionsOf(files: Record<string, string>): ReleaseFunction[] {
   const entries = parseSurfaceText(files["security/surface.txt"]!);
   const wanted = surfaceFiles(entries, Object.keys(files));

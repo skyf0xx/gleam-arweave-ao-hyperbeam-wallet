@@ -7,9 +7,10 @@ import { AccountPill } from "./AccountPill";
 import { GlobeIcon, SettingsIcon } from "./homeIcons";
 
 /**
- * One of the home header's two states. Shown, it sits in the row; hidden, it is lifted out to the row's left edge
- * (or across it, with `inset`), faded and unreachable. Opacity and a 4px rise run as transitions, so a swap is a
- * cross-fade with the same small lift whatever the scroll did.
+ * One of the home header's two states. When shown, it sits in the row.
+ * When hidden, it lifts out to the row's left edge (or elsewhere, with
+ * `inset`), faded and unreachable. Opacity and a 4px rise animate, so a
+ * swap always looks like the same cross-fade and small lift.
  */
 function headerLayer(shown: boolean, inFlow: string, inset?: string) {
   const place = inset ?? "left-5";
@@ -19,7 +20,6 @@ function headerLayer(shown: boolean, inFlow: string, inset?: string) {
     className: [
       "items-center transition-[opacity,translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
       inset ? `absolute top-4 bottom-2.5 flex justify-center phone:inset-y-0 ${place}` : shown ? inFlow : `absolute top-4 bottom-2.5 phone:inset-y-0 ${place} ${inFlow}`,
-      // `starting:` fades in a layer that mounts already shown.
       shown ? "opacity-100 starting:translate-y-1 starting:opacity-0" : "pointer-events-none translate-y-1 opacity-0",
     ].join(" "),
   };
@@ -29,7 +29,6 @@ export interface HomeHeaderProps {
   wallet: WalletSummary;
   headerRef: RefObject<HTMLDivElement | null>;
   collapsed: boolean;
-  /** The portfolio figure and change shown centred in the collapsed bar; `null` while there is none to show. */
   summary: { value: string; percent: string; change: number; range: PortfolioHistoryRange } | null;
   returnHome: () => void;
   onOpenWalletSwitcher: () => void;
@@ -37,7 +36,6 @@ export interface HomeHeaderProps {
   onOpenBrowser?: () => void;
 }
 
-/** The pinned top bar: the account pill, the collapsed-state back button and summary, and the browser and settings buttons. */
 export function HomeHeader({
   wallet,
   headerRef,
@@ -49,17 +47,11 @@ export function HomeHeader({
   onOpenBrowser,
 }: HomeHeaderProps) {
   const t = useT();
-  // Where the host has no browser screen, the globe opens the dApp list instead.
   const { dappBrowser } = usePlatform().capabilities;
 
   return (
     <div ref={headerRef} className="gleam-frost-bar relative sticky top-[var(--inset-top)] z-30 flex items-center justify-between gap-2.5 bg-background px-5 pb-2.5 pt-4 phone:h-16 phone:py-0">
-      {/*
-        The two header states are both drawn and cross-fade. The one showing sits in the row; the one leaving is
-        lifted out of it at the same place, so it fades out where it was while the other fades in.
-      */}
       <span {...headerLayer(headerCollapsed, "flex flex-shrink-0")}>
-        {/* h-9 matches the account pill's height so the row, and the list docked under it, don't shift. */}
         <button
           type="button"
           aria-label={t("mainScreen.back")}
@@ -74,9 +66,7 @@ export function HomeHeader({
       </span>
 
       {summary ? (
-        // Centred on the header, clear of the buttons either side, so it never moves as the states trade places.
         <span {...headerLayer(headerCollapsed, "", onOpenBrowser ? "inset-x-24" : "inset-x-14")}>
-          {/* The range tabs fade out with the chart, so the range rides along to say what the change covers. */}
           <button
             type="button"
             onClick={returnHome}

@@ -1,10 +1,6 @@
 import { cn } from "./cn";
 
-/**
- * The small dot + label network/connection-status indicator. Uses the
- * plain semantic `positive`/`warning`/`muted` tones, never a beam
- * color — status is not an identity moment.
- */
+/** Only `positive`, `warning` or `muted`. Never a beam color, since status isn't an identity moment. */
 export interface StatusDotProps {
   label: string;
   tone?: "positive" | "warning" | "muted";

@@ -5,19 +5,14 @@ import { useUiLabels } from "../../labels";
 
 export interface SecurityPhraseMarkProps {
   phrase: SecurityPhrase;
-  /** The icon drawn from the phrase's word. */
   iconSvg: string;
-  /** `stacked` greets the user on the unlock screen; `inline` sits in a header or a settings row. */
+  /** `stacked` shows on the unlock screen. `inline` shows in a header or a settings row. */
   layout?: "stacked" | "inline";
-  /** Accessible name for the phrase; defaults to English. */
   label?: (word: string) => string;
   className?: string;
 }
 
-/**
- * The user's anti-phishing phrase. Gleam's own screens show it; a window
- * drawn by a web page can't, so its absence is the warning sign.
- */
+/** Gleam's own screens show this. A web page can't draw it, so a missing mark is the warning sign. */
 export function SecurityPhraseMark({ phrase, iconSvg, layout = "inline", label, className }: SecurityPhraseMarkProps) {
   const labels = useUiLabels();
   const stacked = layout === "stacked";

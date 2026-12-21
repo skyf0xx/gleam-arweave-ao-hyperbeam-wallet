@@ -5,8 +5,8 @@ import { cn } from "../../primitives/cn";
 import { createImageCache } from "./image-cache";
 
 /**
- * Raster only: NFT media is untrusted, and an SVG kept as a blob would sit
- * at the wallet's own origin rather than the gateway's sandbox subdomain.
+ * Raster images only. NFT media is untrusted.
+ * An SVG blob would run on the wallet's origin, not the gateway's sandbox.
  */
 const CACHED_TYPES: ReadonlySet<string> = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"]);
 
@@ -18,17 +18,15 @@ const collectibleImages = createImageCache({
   maxBytes: 5 * 1024 * 1024,
 });
 
-/** Test hook: forgets the in-memory object URLs. */
 export const resetCollectibleImageCacheForTests = collectibleImages.resetForTests;
 
-/** A flaky network shouldn't read as "no image", so a failed load is retried before the file icon shows. */
+/** A failed load is retried before the file icon shows. */
 const RETRY_DELAYS_MS = [1500, 4000, 10_000];
 
 interface LoadState {
   url: string | undefined;
   tries: number;
   loaded: boolean;
-  /** Waiting to retry after a failed load. */
   errored: boolean;
 }
 
@@ -38,28 +36,18 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 }
 
-/**
- * A square collectible preview. Media loads only through `<img>` or a
- * muted `<video>`: an NFT's media is untrusted, and an element that can
- * run script or navigate (iframe, object, embed) is never an option. The
- * empty tile pulses while the media loads. Without media, or once every
- * retry has failed, a plain neutral tile with a file icon stands in.
- */
+/** Media loads only through `<img>` or a muted `<video>`. NFT media is untrusted. No element that can run script or navigate is used. */
 export interface CollectibleThumbnailProps {
   name: string;
   imageUrl?: string;
   /** Used only when there is no `imageUrl`. */
   videoUrl?: string;
-  /** Loops the video, unless the system asks for reduced motion. Otherwise only its first frame shows. */
   play?: boolean;
-  /** Picks the icon when the tile has no preview; a plain file without it. */
   kind?: CollectibleKind;
-  /** Shown under the icon when the tile has no preview. */
   kindLabel?: string;
   className?: string;
-  /** Empty alt text where the name is already shown beside the image, as escaped untrusted text. */
   decorative?: boolean;
-  /** A Permaweb Name's label: the tile shows `@label` as type instead of media. */
+  /** A Permaweb Name's label. The tile shows `@label` instead of media. */
   nameLabel?: string;
 }
 
@@ -101,7 +89,6 @@ export function CollectibleThumbnail({
 
   const showMedia = typeof src === "string" && !load.errored;
   const pending = mediaUrl !== undefined && !load.loaded && !failed;
-  // A cached copy is already on the device, so it appears at once rather than fading in.
   const fade = typeof src === "string" && !src.startsWith("blob:");
   const mediaClass = cn(
     "h-full w-full object-cover",
@@ -111,7 +98,7 @@ export function CollectibleThumbnail({
   const loop = play && !prefersReducedMotion();
   const video = useRef<HTMLVideoElement>(null);
 
-  // `autoPlay` only counts at load, so a gallery neighbour that becomes the piece in view starts here.
+  // `autoPlay` only applies at load. A gallery item that comes into view loads fresh and plays.
   useEffect(() => {
     const element = video.current;
     if (!element) return;
@@ -128,7 +115,7 @@ export function CollectibleThumbnail({
         aria-hidden={decorative || undefined}
         className={cn("@container relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-mist p-[8%] text-foreground", className)}
       >
-        {/* Below 72px only the @ fits legibly; above it the label scales down as it grows. */}
+        {/* Below 72px only the @ fits. Above that the label shrinks as the tile grows. */}
         <span className="text-[45cqw] font-semibold leading-none @min-[72px]:hidden">@</span>
         <span
           className="hidden break-all text-center font-semibold leading-tight @min-[72px]:line-clamp-3"

@@ -6,14 +6,12 @@ import { useUiLabels } from "../../labels";
 export interface QrCodeProps {
   value: string;
   size?: number;
-  /** Accessible name for the code; English unless the caller passes its own. */
   label?: (value: string) => string;
   className?: string;
 }
 
-// Mirrors theme.css's --color-foreground/--color-background/--color-beam-purple; qr-code-styling paints its own SVG outside Tailwind's pipeline, so these can't be read live from CSS custom properties.
+// Copies `--color-foreground` and `--color-beam-purple` from theme.css. qr-code-styling paints outside Tailwind, so it can't read CSS variables live.
 const QR_FOREGROUND = "#111111";
-// Clear, so the plate's own fill shows through and can follow the theme.
 const QR_BACKGROUND = "transparent";
 const QR_ACCENT = "#8b12ff";
 
@@ -29,10 +27,9 @@ export function QrCode({ value, size = 176, label, className }: QrCodeProps) {
     const container = containerRef.current;
     if (!container) return;
 
-    // The logo is decoration: qr-code-styling draws nothing at all while an
-    // image it was given fails to load, so the code is only built once the
-    // logo is known to load, and without it otherwise (a shell that doesn't
-    // ship the asset, or answers its URL with a page).
+    // The logo is decoration. qr-code-styling draws nothing if its image fails to load.
+    // The code is built once the logo loads. If the logo can't load, the code is built without it.
+    // A shell may not ship the asset, or its URL may answer with a page.
     let cancelled = false;
     let built = false;
     const build = (withLogo: boolean) => {
@@ -45,7 +42,7 @@ export function QrCode({ value, size = 176, label, className }: QrCodeProps) {
         data: value,
         margin: 0,
         qrOptions: {
-          errorCorrectionLevel: "H", // highest tier, needed so the embedded logo doesn't break decoding
+          errorCorrectionLevel: "H", // highest level. The embedded logo would otherwise break decoding.
         },
         ...(withLogo
           ? {
@@ -54,8 +51,8 @@ export function QrCode({ value, size = 176, label, className }: QrCodeProps) {
                 imageSize: 0.16,
                 margin: 4,
                 hideBackgroundDots: true,
-                // The default re-reads the logo over XHR to inline it, which the app's CSP
-                // (`connect-src https:`) refuses on iOS's `capacitor://` origin; the draw then never finishes.
+                // The default re-reads the logo over XHR to inline it. On iOS's `capacitor://` origin, the app's CSP
+                // (`connect-src https:`) refuses that. The draw never finishes.
                 saveAsBlob: false,
               },
             }
@@ -86,7 +83,7 @@ export function QrCode({ value, size = 176, label, className }: QrCodeProps) {
     probe.onload = () => build(true);
     probe.onerror = () => build(false);
     probe.src = LOGO_SRC;
-    // A request that hangs fires neither event; the code must not wait on a decoration.
+    // A hung request fires neither event. The code can't wait on a decoration.
     const timer = window.setTimeout(() => build(false), LOGO_TIMEOUT_MS);
 
     return () => {
@@ -100,7 +97,7 @@ export function QrCode({ value, size = 176, label, className }: QrCodeProps) {
   }, [value, size]);
 
   return (
-    // The cut lands on the plate's padding, clear of the code, which is drawn with no margin of its own.
+    // The cut lands on the plate's padding, clear of the code. The code has no margin of its own.
     <div className={cn("gleam-crystal-cut inline-flex", className)}>
       <div className="inline-flex items-center justify-center bg-white p-3 dark:bg-[#d9d9dd]">
         <div

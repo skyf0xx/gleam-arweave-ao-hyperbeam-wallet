@@ -13,9 +13,8 @@ function areaOf(key: string): Area {
 }
 
 /**
- * A row that isn't JSON fails the load rather than reading as missing: if
- * it were the vault, the app would offer to create a wallet and the new
- * one would overwrite the sealed keys.
+ * Fails the load instead of reading a damaged row as missing. Otherwise the app
+ * would offer a new wallet and overwrite the sealed keys.
  */
 function parseRow(key: string, json: string): [string, unknown] {
   try {
@@ -26,26 +25,17 @@ function parseRow(key: string, json: string): [string, unknown] {
 }
 
 /**
- * `StoragePort` for the runtime worker. `session:` keys live only in this
- * worker's memory, the counterpart of `chrome.storage.session`, so they
- * never reach the UI thread or disk and are gone when the app is killed.
- * `local:` keys persist in SQLite through `store`.
- *
- * The worker is the database's only writer, so it holds every `local:` row
- * in memory and answers reads from there. A write commits to SQLite first
- * and changes the memory copy only once it has, all in one step, so a
- * reader sees a whole `setMany` batch or none of it. Writes run one at a
- * time, in the order they were made.
+ * `StoragePort` for the runtime worker. `session:` keys live only in memory.
+ * `local:` keys persist in SQLite through `store`. A write commits to SQLite
+ * before the memory copy changes. Readers see a whole `setMany` batch or none.
  */
 export class MobileStoragePort implements StoragePort {
   private readonly session = new Map<string, unknown>();
-  /** The `local:` rows, loaded once. A failed load is tried again on the next access. */
   private readonly local = retryingOnce(async () => new Map((await this.store.load()).map(([key, json]) => parseRow(key, json))));
   private readonly serializeWrites = createSerializer();
   private readonly watchers = new KeyWatchers();
 
   constructor(private readonly store: Pick<SqliteStore, "load" | "write">) {
-    // Starts loading at once; a failure surfaces through the next read or write.
     this.local().catch(() => {});
   }
 
@@ -76,8 +66,8 @@ export class MobileStoragePort implements StoragePort {
   }
 
   private async commit(area: Area, puts: Record<string, unknown>, deletes: string[]): Promise<void> {
-    // Cloned before the first await, so a caller editing the object after
-    // the call doesn't change what is written.
+    // Cloned before the first await. A caller who edits the object after the
+    // call does not change what is written.
     const values = Object.entries(puts).map(([key, value]) => [key, structuredClone(value)] as const);
     if (area === "session") return this.apply(this.session, values, deletes);
 
@@ -87,7 +77,7 @@ export class MobileStoragePort implements StoragePort {
       const removed = deletes.filter((key) => local.has(key));
       if (rows.length === 0 && removed.length === 0) return;
       await this.store.write(rows, removed);
-      // Read back from the JSON that was stored, so memory holds exactly what a restart would load.
+      // Read back from the stored JSON. Memory then matches what a restart loads.
       this.apply(
         local,
         rows.map(([key, json]) => [key, JSON.parse(json) as unknown]),
@@ -99,14 +89,14 @@ export class MobileStoragePort implements StoragePort {
   private apply(area: Map<string, unknown>, values: ReadonlyArray<readonly [string, unknown]>, deletes: string[]): void {
     const removed = deletes.filter((key) => area.delete(key));
     for (const [key, value] of values) area.set(key, value);
-    // Notified only once every entry is in place, so no watcher sees part of a batch.
+    // Watchers are notified only after every entry is in place. No watcher sees part of a batch.
     for (const [key, value] of values) this.notify(key, value);
     for (const key of removed) this.notify(key, null);
   }
 
   private notify(key: string, value: unknown): void {
     for (const listener of this.watchers.of(key)) {
-      // The write has committed; a failing watcher mustn't make it look as if it hadn't.
+      // The write has committed. A failing watcher must not make it look uncommitted.
       try {
         listener(structuredClone(value));
       } catch (error) {
@@ -116,7 +106,6 @@ export class MobileStoragePort implements StoragePort {
   }
 }
 
-/** Opens a channel to the UI thread's `serveSqliteStore` and returns the store on it. */
 export function connectSqliteStore(scope: WorkerScope): SqliteStore {
   return requestChannel<SqliteStore>(scope, STORE_REQUEST);
 }

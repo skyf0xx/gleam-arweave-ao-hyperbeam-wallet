@@ -3,12 +3,7 @@ import type { Collectible, RuntimePort } from "@gleam/core";
 import { walletQueryKeys } from "./queryKeys";
 import { retryWhileFailed } from "../../../query-cache/retry";
 
-/**
- * The wallet's AO NFTs. Its own query, apart from `useBalances`, so a slow
- * discovery never holds up the token list. The background caches per
- * wallet for 90 seconds. Past a minute the popup shows the list it has
- * while it asks again.
- */
+/** The background caches per wallet for 90 seconds; past a minute the popup shows the list it has while it asks again. */
 export function useCollectibles(runtime: RuntimePort, address: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: walletQueryKeys.collectibles(address),

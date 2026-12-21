@@ -12,18 +12,8 @@ import { useStackSettle } from "./useStackSettle";
 import { orderByKind } from "./orderByKind";
 import { useDisplaySettings } from "../../../display-settings";
 
-/**
- * The sheet opened from the main screen's account pill. Lists every stored
- * wallet from `getState()` as one card stack, by kind and then by name.
- * Tapping a card switches
- * via `switchWallet`; the active wallet's card is open in its place.
- *
- * "Add wallet" hands off to the add-wallet flow through `onAddWallet`. Each
- * card's chevron opens the wallet detail screen through `onManage`.
- */
 export interface WalletSwitcherViewProps {
   runtime: RuntimePort;
-  /** Shown at once, so the remount that follows a switch doesn't flash a skeleton. */
   initialWallets?: WalletSummary[];
   initialActiveWalletId?: string | null;
   onSwitched: (walletId: string) => void;
@@ -40,7 +30,6 @@ export function sortByName(wallets: WalletSummary[], locale: string): WalletSumm
 export function WalletSwitcherView({ runtime, initialWallets, initialActiveWalletId = null, onSwitched, onBack, onAddWallet, onManage }: WalletSwitcherViewProps) {
   const t = useT();
   const locale = useLocale();
-  // Shown at once, so the remount that follows a switch doesn't flash a skeleton.
   const walletsQuery = useWalletState(runtime, {
     recordActivity: true,
     ...(initialWallets?.length
@@ -54,7 +43,6 @@ export function WalletSwitcherView({ runtime, initialWallets, initialActiveWalle
   const [switchError, setSwitchError] = useState<string | null>(null);
   const error = switchError ?? (walletsQuery.isError ? errorText(walletsQuery.error) : null);
   const switchingId = switchMutation.isPending ? switchMutation.variables : null;
-  // The tapped card opens at once and closes again if the switch fails.
   const openId = switchingId ?? activeWalletId;
   const stackRef = useRef<HTMLDivElement>(null);
   useStackSettle(stackRef, openId);
@@ -89,8 +77,6 @@ export function WalletSwitcherView({ runtime, initialWallets, initialActiveWalle
               <SkeletonRow />
             </>
           ) : (
-            // By name, never active-first: a list that reshuffles on every switch loses people.
-            // One stack, by kind then name: the cards themselves say what each wallet is.
             orderByKind(sortByName(wallets, locale)).map((wallet, index) => (
               <WalletCard
                 key={wallet.id}
@@ -106,8 +92,6 @@ export function WalletSwitcherView({ runtime, initialWallets, initialActiveWalle
               />
             ))
           )}
-          {/* The stack ends on a whole card, so the ones above read as cards tucked over each other rather than rows.
-              It takes a bank card's proportions (ID-1, 85.60 × 53.98 mm), so it ends where a card would. */}
           <button
             type="button"
             data-stack-key="add-wallet"

@@ -9,26 +9,23 @@ type Bytes = Uint8Array<ArrayBuffer>;
 const FILES_URL = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files";
 /**
- * Drive's per-app folder: hidden from the user's Drive, readable only by
- * this OAuth client, and all the `drive.appdata` scope reaches.
+ * Drive's per-app folder. It's hidden from the user's own Drive view,
+ * readable only by this app, and it's all the `drive.appdata` scope can reach.
  */
 const APP_FOLDER = "appDataFolder";
 const FILE_NAME = "vault.bin";
 
-/** The only scope Gleam asks Google for. */
 export const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 
-/** Where a shell gets Google access tokens for `GOOGLE_DRIVE_SCOPE`. */
 export interface GoogleAuth {
   /**
-   * An access token, or null when there is none to be had: with
-   * `interactive` false it never shows UI; with it true, null means the
-   * person closed the sign-in.
+   * An access token, or null if there isn't one. With `interactive`
+   * false, this never shows UI. With it true, null means the person
+   * closed the sign-in window.
    */
   token(interactive: boolean): Promise<string | null>;
-  /** Drops a token Google refused, so the next `token` call fetches a new one. */
+  /** Drops a token Google refused. The next `token` call fetches a new one. */
   forget(token: string): Promise<void>;
-  /** Ends this install's access to the account. */
   revoke(): Promise<void>;
 }
 
@@ -44,8 +41,8 @@ function unreachable(): Error {
 
 /**
  * `CloudFilePort` over one file in the Google Drive app folder, through
- * Drive's REST API. Google sees the file's bytes and nothing else: no
- * request carries anything about the vault.
+ * Drive's REST API. Google only ever sees the file's raw bytes. No
+ * request carries anything else about the vault.
  */
 export function createGoogleDriveFile(auth: GoogleAuth, fetchImpl: typeof fetch = fetch): CloudFilePort {
   async function send(url: string, init: RequestInit, token: string): Promise<Response> {
@@ -56,7 +53,7 @@ export function createGoogleDriveFile(auth: GoogleAuth, fetchImpl: typeof fetch 
     }
   }
 
-  /** One Drive call. A refused token is replaced once, with no UI, before giving up. */
+  /** One Drive call. A refused token is replaced once, silently, before giving up. */
   async function call(url: string, init: RequestInit = {}): Promise<Response> {
     const token = await auth.token(false);
     if (token === null) throw new Error(userErrorMessage("backupSignInNeeded"));
@@ -71,7 +68,7 @@ export function createGoogleDriveFile(auth: GoogleAuth, fetchImpl: typeof fetch 
     return response;
   }
 
-  /** Every backup file in the app folder, newest first. Two can exist when two devices set up at once. */
+  /** Every backup file in the app folder, newest first. Two can exist if two devices set up at the same time. */
   async function list(): Promise<DriveFile[]> {
     const query = new URLSearchParams({
       spaces: APP_FOLDER,
@@ -84,7 +81,7 @@ export function createGoogleDriveFile(auth: GoogleAuth, fetchImpl: typeof fetch 
     if (!response.ok) throw unreachable();
     const body: unknown = await response.json().catch(() => ({}));
     const list = driveListSchema.safeParse(body);
-    // A `null` body has no `files` to read, and is no reason to think the folder is empty.
+    // A null body means the response failed to parse. It's not an empty folder.
     if (!list.success && body === null) throw unreachable();
     return (list.data?.files ?? []).flatMap((file) => {
       const parsed = driveFileSchema.safeParse(file);
@@ -107,7 +104,7 @@ export function createGoogleDriveFile(auth: GoogleAuth, fetchImpl: typeof fetch 
       const [file] = await list();
       if (!file) return null;
       const updatedAt = Date.parse(file.modifiedTime);
-      // Too large to be a backup: hand back bytes the caller reads as unreadable, without downloading them.
+      // Too large to be a backup. Return empty bytes without downloading; the caller treats that as unreadable.
       if (Number(file.size ?? 0) > MAX_BACKUP_FILE_BYTES) return { bytes: new Uint8Array(), updatedAt };
       const response = await call(fileUrl(file.id, "?alt=media"));
       if (response.status === 404) return null;
@@ -138,7 +135,7 @@ export function createGoogleDriveFile(auth: GoogleAuth, fetchImpl: typeof fetch 
   };
 }
 
-/** A `multipart/related` upload: the file's name and folder, then its bytes. */
+/** A multipart upload: the file's name and folder, then its bytes. */
 function multipart(bytes: Bytes): { headers: Record<string, string>; body: Bytes } {
   const boundary = `gleam-${crypto.randomUUID()}`;
   const encoder = new TextEncoder();

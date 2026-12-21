@@ -5,39 +5,17 @@ import { formatWinstonAsAr } from "../../main-screen/src/formatWinston";
 import type { WalletBalances } from "./useBalances";
 
 /**
- * Client-side "insufficient balance" gate, validated against the query
- * cache's current value. Pure so `SendView` can call it synchronously
- * against whatever `useBalances` currently holds, with no extra network
- * round-trip.
+ * Client-side "insufficient balance" gate; never throws, since an amount
+ * too high is expected user input, not an exceptional state. The actual
+ * send still goes through the backend, which is the authoritative check.
  *
- * `token === null` validates against `balances.arBalance`; a `TokenBalance`
- * validates against the matching `processId` entry in
- * `balances.tokenBalances`. Returns `null` (no problem) or a message
- * string ready to render inline — never throws, since "amount too high"
- * is an expected, always-possible user input, not an exceptional state.
+ * An unloaded balance or fee returns `null` (no error) rather than
+ * blocking, since blocking would misrepresent "unknown" as "insufficient".
  *
- * If `balances` hasn't loaded yet (still fetching, or the query errored),
- * this can't yet know whether the amount is affordable — it deliberately
- * returns `null` (no error shown) rather than blocking submission, since
- * blocking here would misrepresent "unknown" as "insufficient". The
- * actual send still goes through the backend, which is the authoritative
- * check; this is a pre-submission UX affordance only.
- *
- * `arFeeAtomic`: for the AR path (`token === null`), the estimated
- * network fee, added to `amountAtomic` before comparing against the
- * balance — an AR send that spends the whole balance still needs the fee
- * on top, or the gateway rejects it. `undefined` (fee not loaded yet)
- * skips the fee-inclusive check the same way an unloaded balance does,
- * for the same "unknown isn't insufficient" reason. Ignored for AO token
- * sends, which have no sender-side fee (see `TransferFeeQuote.fee`'s doc
- * comment).
- *
- * When the amount fits the balance but amount + fee doesn't, the message
- * names the fee and its size instead of the generic balance error, so the
- * user isn't told they're short on an amount they can see they have.
- * `feeIsNewAddress` (the recipient-aware fee exceeds the recipient-less
- * quote, i.e. the gateway added its new-wallet fee) says why the fee is
- * that large.
+ * `arFeeAtomic` (AR path only, since AO token sends have no sender-side
+ * fee) is added to `amountAtomic` before comparing: a send that spends
+ * the whole balance still needs the fee on top. `feeIsNewAddress` says
+ * the fee is large because the gateway added its new-wallet fee.
  */
 export function validateSendAmount(
   amountAtomic: string,

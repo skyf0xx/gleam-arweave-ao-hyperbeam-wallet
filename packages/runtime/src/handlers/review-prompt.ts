@@ -13,12 +13,7 @@ export interface ReviewPromptHandlerDeps {
   now?: () => number;
 }
 
-/**
- * Asks for a store review once, after a good moment. The moments are read
- * from what's already stored rather than recorded as they happen: the
- * local activity log holds only this wallet's own sends, so a
- * confirmed entry there is one the user made and saw land.
- */
+/** Moments are read from what's already stored rather than recorded as they happen: the local activity log holds only this wallet's own sends. */
 export class ReviewPromptHandler {
   private readonly now: () => number;
 

@@ -8,7 +8,6 @@ export type Step =
       submitting: boolean;
       recipientError?: string;
       amountError?: string;
-      /** Toggled by "Save this address" — reveals the name field below it. */
       showSaveAddress: boolean;
       saveAddressName: string;
     }

@@ -51,7 +51,6 @@ import {
   PointsSeen,
 } from "./points-seen";
 
-/** Per-install Gleam Points state. `registered` flips once any wallet registers. */
 export interface PointsDeviceState {
   registered: boolean;
   lastHeartbeatAt: number | null;
@@ -59,12 +58,9 @@ export interface PointsDeviceState {
 
 export const POINTS_DEVICE_STATE_KEY = "local:points:device";
 export const POINTS_MEMBERSHIPS_KEY = "local:points:memberships";
-/** An invite code the site handed over on install, kept until a wallet joins. */
 export const POINTS_PENDING_INVITE_KEY = "local:points:pendingInviteCode";
-/** The outcome of the install-time invite redemption; `ok` is the unlock. */
 export const POINTS_INVITE_UNLOCK_KEY = "local:points:inviteUnlock";
 
-/** Every per-install Points storage key, so a wipe can remove them all at once. */
 export const POINTS_STORAGE_KEYS = [
   POINTS_DEVICE_STATE_KEY,
   POINTS_MEMBERSHIPS_KEY,
@@ -76,11 +72,8 @@ export const POINTS_STORAGE_KEYS = [
   POINTS_SEATS_SEEN_KEY,
 ] as const;
 
-/**
- * A wallet earns only if its install sent a heartbeat in the 3 days before
- * a snapshot (POINTS.md § Rules). One every ~20 hours keeps a margin even
- * when Chrome only runs for part of the day.
- */
+// A wallet earns only if its install heartbeats in the 3 days before a snapshot;
+// ~20 hours keeps a margin even when Chrome only runs part of the day.
 const HEARTBEAT_INTERVAL_MS = 20 * 3_600_000;
 
 const ATTEST_TIMEOUT_MS = 30_000;
@@ -89,7 +82,6 @@ function failureOf(response: SiteAttestResponse): AttestationCheck {
   return { ok: false, error: response.ok ? userErrorMessage("attestationRefused") : response.error };
 }
 
-/** A wallet's signed proof that it owns its address, in the body shape `/register`, `/leave` and `/attestations` take. */
 export interface OwnershipProof {
   owner: string;
   address: string;
@@ -102,15 +94,8 @@ export interface PointsHandlerDeps {
   storage: StoragePort;
   deviceKey: DeviceKeyPort;
   apiUrl: string;
-  /** The unlocked wallet's signer, or null if it's locked. */
   signer: (walletId: string) => Promise<Signer | null>;
-  /** The stored wallet's method, or null when it is unknown. */
   walletMethod: (walletId: string) => Promise<WalletMethod | null>;
-  /**
-   * A hardware wallet's signature over the ownership transaction for the
-   * message built from its address, made on the device in the approval
-   * window.
-   */
   deviceProof?: (req: {
     walletId: string;
     message: (address: string) => string;
@@ -143,12 +128,8 @@ export class PointsHandler {
     return membershipsOf(await this.deps.storage.get<unknown>(POINTS_MEMBERSHIPS_KEY));
   }
 
-  /**
-   * Registers a wallet with the points API. A hand-typed `inviteCode`
-   * wins over one the site handed over. The server credits a code only on
-   * an install's first wallet, so the pending code is cleared after any
-   * successful join. Registering counts as a heartbeat.
-   */
+  // The server credits a code only on an install's first wallet, so the pending code
+  // is cleared after any successful join.
   async join(req: { walletId: string; inviteCode?: string }): Promise<PointsMembership> {
     await this.requirePointsCapability(req.walletId, JOIN);
     const typed = req.inviteCode?.trim() ? normalizeInviteCode(req.inviteCode) : null;
@@ -167,8 +148,7 @@ export class PointsHandler {
     if (!response.ok) {
       const body = errorBodySchema.parse(raw);
       if (body?.code === "invite_required") {
-        // A stored "ok" unlock would make the gate's redeem return early
-        // without a code the server accepts.
+        // Clears a stale "ok" unlock, which would make the gate's redeem return early.
         await this.deps.storage.remove(POINTS_INVITE_UNLOCK_KEY);
         await this.deps.storage.remove(POINTS_PENDING_INVITE_KEY);
         throw new Error(INVITE_REQUIRED_MESSAGE);
@@ -203,11 +183,7 @@ export class PointsHandler {
     if (refusal) throw new Error(refusal);
   }
 
-  /**
-   * A keyfile signs `message` with `signMessage`. A hardware wallet can't
-   * sign messages, so it signs the ownership transaction on the device
-   * instead (`core/points/ownership.ts`).
-   */
+  // A hardware wallet can't sign messages, so it signs the ownership transaction on the device instead.
   private async proveOwnership(
     walletId: string,
     action: PointsAction,
@@ -231,12 +207,8 @@ export class PointsHandler {
     };
   }
 
-  /**
-   * Signs a community scan attestation (SCANS.md § The attestation) the
-   * way registration is signed, and submits it. Refusals from the points
-   * API come back as a failed response rather than a throw, so the caller
-   * can tell the user which one it was; only a failure to sign throws.
-   */
+  // A refusal from the points API comes back as a failed response rather than a throw;
+  // only a failure to sign throws.
   async attest(req: { walletId: string; attestation: ParsedAttestation }): Promise<SiteAttestResponse> {
     await this.requirePointsCapability(req.walletId, ATTEST);
     const message = buildAttestMessage(req.attestation.release, await attestationId(req.attestation));
@@ -244,12 +216,8 @@ export class PointsHandler {
     return this.submitAttestation(req.attestation, proof);
   }
 
-  /**
-   * `POST /attestations/check`: the server's dry run of the local checks plus the
-   * latest release, the challenge's expiry and use, and (given the wallet's address) whether it already attested. Asked before a signature
-   * is requested, so a hardware wallet user isn't told it failed only after
-   * signing on the device.
-   */
+  // Asked before a signature is requested, so a hardware wallet user isn't told it
+  // failed only after signing on the device.
   async checkAttestation(attestation: ParsedAttestation, address?: string): Promise<AttestationCheck> {
     let response: Response;
     let raw: unknown;
@@ -265,7 +233,6 @@ export class PointsHandler {
     return { ok: true };
   }
 
-  /** `POST /attestations` with a proof already made, by `attest` or on a hardware wallet in the approval window. */
   async submitAttestation(attestation: ParsedAttestation, proof: OwnershipProof): Promise<SiteAttestResponse> {
     const id = await attestationId(attestation);
     if (proof.message !== buildAttestMessage(attestation.release, id)) {
@@ -274,7 +241,6 @@ export class PointsHandler {
     let response: Response;
     let raw: unknown;
     try {
-      // The approval window and the site's reply both wait on the timeout.
       response = await this.postJson("/attestations", { attestation, ...proofBody(proof) }, { signal: AbortSignal.timeout(ATTEST_TIMEOUT_MS) });
       raw = await response.json().catch(() => null);
     } catch {
@@ -330,13 +296,8 @@ export class PointsHandler {
     return this.deps.storage.get<InviteUnlock>(POINTS_INVITE_UNLOCK_KEY);
   }
 
-  /**
-   * Redeems `code` for this install with a device-signed `POST
-   * /invite/redeem` and stores the outcome. An already unlocked install
-   * returns its stored unlock without asking again. A request that gets no
-   * verdict (network error, 429, 5xx) is stored as `offline` so the gate
-   * can retry; the code is checked here only for format.
-   */
+  // A request that gets no verdict (network error, 429, 5xx) is stored as `offline`
+  // so the gate can retry.
   async redeemInvite(rawCode: string): Promise<InviteUnlock> {
     const code = normalizeInviteCode(rawCode);
     if (!isValidInviteCode(code)) throw new Error(userErrorMessage("inviteCodeInvalid"));
@@ -347,10 +308,7 @@ export class PointsHandler {
     const unlock: InviteUnlock = { code, result, at: this.now() };
     // eslint-disable-next-line gleam/no-storage-read-modify-write -- the server's verdict replaces the stored one
     await this.deps.storage.set(POINTS_INVITE_UNLOCK_KEY, unlock);
-    // The claim step applies this code when the first wallet joins. A drop
-    // code has no referrer, so it never becomes the pending code. A code
-    // whose kind is unknown (an older server, or no answer yet) is kept:
-    // `join` sends it and the server decides.
+    // A drop code has no referrer, so it never becomes the pending code.
     if ((result === "ok" || result === "offline") && kind !== "drop") {
       // eslint-disable-next-line gleam/no-storage-read-modify-write -- a whole-value write, not derived from the read
       await this.deps.storage.set(POINTS_PENDING_INVITE_KEY, code);
@@ -358,19 +316,14 @@ export class PointsHandler {
     return unlock;
   }
 
-  /**
-   * An install that has a vault never meets the gate, including after it
-   * resets or deletes its last wallet and has to import again. Such an
-   * install is stored as unlocked with an empty code, since it redeemed
-   * none.
-   */
+  // An install that has a vault never meets the gate, including after it resets or
+  // deletes its last wallet and has to import again.
   async markUnlockedForVault(): Promise<void> {
     if ((await this.getInviteUnlock())?.result === "ok") return;
     // eslint-disable-next-line gleam/no-storage-read-modify-write -- an "ok" written over "ok" changes nothing
     await this.deps.storage.set<InviteUnlock>(POINTS_INVITE_UNLOCK_KEY, { code: "", result: "ok", at: this.now() });
   }
 
-  /** The code the claim step will apply, or null if there is none. */
   async pendingInvite(): Promise<string | null> {
     const pending = await this.deps.storage.get<string>(POINTS_PENDING_INVITE_KEY);
     return typeof pending === "string" && isValidInviteCode(pending) ? pending : null;
@@ -395,12 +348,7 @@ export class PointsHandler {
     }
   }
 
-  /**
-   * Deletes the wallet's points data on the server, then forgets the
-   * membership. Once no wallet on this install is a member, heartbeats
-   * stop. The device key is kept: the server no longer knows it, and a
-   * later join reuses it.
-   */
+  // The device key is kept: the server no longer knows it, and a later join reuses it.
   async leave(req: { walletId: string }): Promise<void> {
     await this.requirePointsCapability(req.walletId, LEAVE);
     const issuedAt = Math.floor(this.now() / 1000);
@@ -420,17 +368,13 @@ export class PointsHandler {
     }
   }
 
-  /**
-   * Reads this install's standing with a device-signed `POST /me`. Returns
-   * null before any wallet has joined, or once the server has dropped this
-   * device, since it doesn't know the device then.
-   */
   async scores(): Promise<PointsScores | null> {
     if (!(await this.loadState()).registered) return null;
     const response = await this.postDeviceSigned("me");
     if (response.status === 404) {
-      // The server forgot this device (a leave on another install deletes the wallet everywhere), so the local memberships no longer mean anything.
-      // Queued like join's update, so a join in flight can't write the forgotten memberships back.
+      // A leave on another install deletes the wallet everywhere, so the local
+      // memberships no longer mean anything. Queued so a join in flight can't
+      // write the forgotten memberships back.
       await updateStored(this.deps.storage, POINTS_MEMBERSHIPS_KEY, () => ({}));
       await this.setDeviceState(false);
       return null;
@@ -443,21 +387,13 @@ export class PointsHandler {
     return body;
   }
 
-  /**
-   * Re-reads the seat counts from the points API (journey F) so the
-   * toolbar dot appears without the popup open. Does nothing before a
-   * wallet has joined.
-   */
+  // Re-reads seat counts so the toolbar dot appears without the popup open.
   async checkSeats(): Promise<void> {
     await this.scores();
   }
 
-  /**
-   * Sends a heartbeat if this install has registered a wallet and the last
-   * one is older than the interval. Returns whether one was sent. A 404
-   * means the server no longer knows this device, so the install is
-   * marked unregistered and the UI offers to join again.
-   */
+  // A 404 means the server no longer knows this device, so the install is marked
+  // unregistered and the UI offers to join again.
   async heartbeatIfDue(): Promise<boolean> {
     const state = await this.loadState();
     if (!state.registered) return false;
@@ -508,19 +444,15 @@ const JOIN = "join Gleam Points";
 const LEAVE = "leave Gleam Points";
 const ATTEST = "sign a scan attestation";
 
-/** A keyfile's body omits `proof`, which the server reads as `message`. */
+// A keyfile's body omits `proof`, which the server reads as `message`.
 function proofBody({ owner, message, signature, proof }: OwnershipProof): Record<string, string> {
   return proof === "message" ? { owner, message, signature } : { owner, message, signature, proof };
 }
 
 const POINTS_HEARTBEAT_ALARM_NAME = "points-heartbeat";
 
-/**
- * Checks every 6 hours, plus once whenever the service worker starts, so
- * a browser that was closed through the scheduled time still sends a
- * heartbeat soon after it opens. `heartbeatIfDue` decides whether to
- * actually send.
- */
+// Checks every 6 hours, plus once whenever the service worker starts, so a browser
+// closed through the scheduled time still sends a heartbeat soon after it opens.
 export function registerPointsHeartbeatAlarm(handler: PointsHandler, timer: TimerPort): void {
   timer.every(POINTS_HEARTBEAT_ALARM_NAME, 6 * 60, () => {
     void runHeartbeat(handler);
@@ -528,11 +460,9 @@ export function registerPointsHeartbeatAlarm(handler: PointsHandler, timer: Time
   void runHeartbeat(handler);
 }
 
-/**
- * The same tick refreshes seat counts, so the toolbar dot rides the
- * existing schedule instead of a polling loop of its own. It also
- * restores the dot after a browser restart, which clears badges.
- */
+// The same tick refreshes seat counts, so the toolbar dot rides the existing
+// schedule instead of its own polling loop, and is restored after a browser
+// restart, which clears badges.
 async function runHeartbeat(handler: PointsHandler): Promise<void> {
   try {
     await handler.heartbeatIfDue();

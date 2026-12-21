@@ -1,23 +1,24 @@
 /**
- * A small TypeScript/TSX tokenizer, just enough to match braces and find
- * function declarations. The extension bundles this module, so it can't
- * pull in the TypeScript compiler.
+ * A small TypeScript/TSX tokenizer, just enough to match braces and
+ * find function declarations. The extension bundles this module, so
+ * it can't pull in the full TypeScript compiler.
  *
- * It knows strings, template literals (with nested `${}`), comments, regex
- * literals and JSX, so a brace inside any of them never counts. Two parts
- * are heuristics:
+ * It knows strings, template literals with nested `${}`, comments,
+ * regex literals, and JSX, so a brace inside any of them is never
+ * mistaken for code structure. Two parts are heuristics:
  *
- * - A `/` starts a regex unless the previous token ends an expression (an
- *   identifier that isn't a keyword like `return`, a literal, `)`, `]`,
- *   `}`, or a postfix `++`/`--`). So `if (x) /re/.test(y)` reads as
- *   division; Prettier-formatted code doesn't write that.
- * - In TSX, a `<` starts an element when it is in expression position and
- *   isn't a generic arrow's `<T,>` or `<T extends …>`.
+ * - A `/` starts a regex unless the previous token ends an
+ *   expression: an identifier that isn't a keyword like `return`, a
+ *   literal, `)`, `]`, `}`, or a postfix `++`/`--`. So `if (x) /re/.test(y)`
+ *   reads as division. Prettier-formatted code doesn't write that.
+ * - In TSX, a `<` starts an element when it's in expression position
+ *   and isn't a generic arrow's `<T,>` or `<T extends …>`.
  *
- * Lines are numbered by `\n` only, as editors and `git blame` show them to
- * the agent citing them; CRLF is one break. A `//` comment still ends at
- * `\r`, U+2028 and U+2029 as it does in TypeScript, so code after one of
- * those on the same numbered line is read as code, not hidden as comment.
+ * Lines are numbered by `\n` only, matching how editors and `git
+ * blame` show them to whoever is citing them. CRLF counts as one
+ * break. A `//` comment still ends at `\r`, U+2028 and U+2029, same
+ * as in TypeScript, so code after one of those on the same numbered
+ * line is read as code, not hidden as part of the comment.
  *
  * It keeps an explicit stack of modes instead of recursing, so deeply
  * nested templates or JSX can't overflow the call stack.
@@ -28,27 +29,27 @@ export type TokenType = "ident" | "punct" | "string" | "template" | "number" | "
 export interface Token {
   type: TokenType;
   value: string;
-  /** 1-based line of the token's first character. */
+  /** Line of the token's first character, counting from 1. */
   line: number;
 }
 
 export interface LexedFile {
   tokens: Token[];
-  /** For each `(`, `[` or `{` token index, the index of its closer, and back; -1 if unmatched. */
+  /** For each `(`, `[` or `{` token, the index of its matching closer, and back. -1 if unmatched. */
   match: Int32Array;
   lineCount: number;
-  /** Indexed by 1-based line: holds code other than bare punctuation. */
+  /** Indexed by line (counting from 1): true where the line has code other than bare punctuation. */
   content: boolean[];
-  /** Indexed by 1-based line: holds punctuation such as `}` or `});`. */
+  /** Indexed by line (counting from 1): true where the line has punctuation such as `}` or `});`. */
   punctuation: boolean[];
-  /** Indexed by 1-based line: holds any part of a comment. */
+  /** Indexed by line (counting from 1): true where the line has any part of a comment. */
   comment: boolean[];
 }
 
-/** Lines made only of these tokens hold no check. */
+/** A line made only of these tokens has no check. */
 const BARE_PUNCTUATION = new Set(["{", "}", "(", ")", "[", "]", ";", ",", "=>"]);
 
-/** Keywords after which an expression starts, so `/` is a regex and `<` may be JSX. */
+/** Keywords after which an expression starts. After one of these, `/` reads as a regex and `<` may read as JSX. */
 const EXPRESSION_KEYWORDS = new Set([
   "return",
   "typeof",
@@ -134,7 +135,7 @@ export function lex(text: string, options: { jsx: boolean }): LexedFile {
         return !EXPRESSION_KEYWORDS.has(token.value);
       case "punct":
         if (token.value === "++" || token.value === "--") {
-          // Postfix (`i++ / 2`) ends an expression; prefix (`x = ++ /re/`) doesn't occur.
+          // Postfix (i++ / 2) ends an expression. Prefix (x = ++ /re/) doesn't occur in practice.
           const before = tokens[index - 1];
           return (
             before !== undefined &&

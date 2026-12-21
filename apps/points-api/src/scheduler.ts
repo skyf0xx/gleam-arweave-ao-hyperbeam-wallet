@@ -2,14 +2,9 @@ import type { Db } from "./db";
 import { runSnapshot, type SnapshotOptions } from "./points/snapshot";
 import { errorMessage } from "@gleam/core/src/models/error-message.ts";
 
-/** Arbitrary constant naming the snapshot's Postgres advisory lock. */
 const SNAPSHOT_LOCK_ID = 0x61e4_0001;
 
-/**
- * Checks for a missing daily snapshot on boot and then every
- * `intervalMs`. A run that a restart interrupts, or a day the service was
- * down at midnight, is picked up by the next check.
- */
+// An interrupted or missed run is picked up by the next check.
 export function startSnapshotScheduler(
   db: Db,
   options: SnapshotOptions & { intervalMs?: number },

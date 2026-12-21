@@ -1,11 +1,7 @@
-/** Past this many frames the segments get too thin to read, so the bar fills smoothly instead. */
+/** Past this many frames the segments get too thin to read. The bar fills smoothly instead. */
 const MAX_SEGMENTS = 12;
 
-/**
- * How far through an animated QR's frames a scan or a display is: `done` of
- * `total`. `captioned={false}` keeps `label` as the bar's name only, for a
- * display, where the frame number means nothing to the person holding it.
- */
+/** `captioned={false}` uses `label` only as the bar's accessible name, for a display where the frame number means nothing to the viewer. */
 export function FrameProgress({ done, total, label, captioned = true }: { done: number; total: number; label: string; captioned?: boolean }) {
   const segments = total <= MAX_SEGMENTS ? total : 0;
   return (

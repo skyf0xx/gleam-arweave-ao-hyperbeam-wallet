@@ -25,7 +25,6 @@ const CHALLENGE_IDS: Record<ScanAreaId, string> = {
   build: "U".repeat(22),
 };
 
-/** Each area gets its own challenge id, so two rounds never share an attestation id. */
 export function challengeFor(area: ScanAreaId) {
   return { challenge: CHALLENGE_IDS[area], release: "1.4.0", commit: COMMIT, area, functions: FUNCTIONS, expiresAt: "2026-10-19T00:00:00.000Z" };
 }
@@ -36,7 +35,6 @@ export const SURFACE = "# tiers\n1 pkg/\n";
 
 export const THREAT_MODEL = "# Threat model\n\n## Attackers\n\n| Attacker | What they try |\n| --- | --- |\n| Malicious website | Sign without consent |\n| Someone at an unlocked browser | Send funds |\n\n## Next\n";
 
-/** An advisory draft that passes every draft check against the default fake git. */
 export function goodAdvisory(title = "A site can read balances", overrides: Record<string, string> = {}): string {
   const fields: Record<string, string> = {
     Summary: "Short.",
@@ -53,7 +51,6 @@ export function goodAdvisory(title = "A site can read balances", overrides: Reco
   return [`Title: ${title}`, ...Object.entries(fields).flatMap(([key, value]) => ["", `### ${key}`, "", value])].join("\n");
 }
 
-/** `GET /scan/areas`: boundary is the least covered, build has too few functions to challenge. */
 export const AREAS = {
   release: "1.4.0",
   areas: [
@@ -73,7 +70,6 @@ export const REWARDS = {
   roundStepPercent: 10,
 };
 
-/** `files` are readable with `git show`; `ls-files` lists them plus `paths` (files the test never reads). */
 export function fakeGit(
   state: { head?: string; tags?: string[]; files?: Record<string, string>; paths?: string[] } = {},
 ): GitRunner {
@@ -109,7 +105,6 @@ export const UNKNOWN = {
 
 export type Handler = (url: URL, init?: RequestInit) => Response | Promise<Response>;
 
-/** Answers the check with the id of what it received, as the server does. */
 export const acceptCheck =
   (paidPlacesLeft = 90, paidScans = 100 - paidPlacesLeft): Handler =>
   async (_url, init) => {
@@ -119,7 +114,6 @@ export const acceptCheck =
     return json({ ok: true, attestationId: await attestationId(parsed.attestation), message: "m", paidPlacesLeft, paidScans, area: "keys" });
   };
 
-/** A points API keyed by path; `calls` collects each requested path and query. */
 export function fakeApi(handlers: Record<string, Handler> = {}, calls: string[] = []): typeof fetch {
   const all: Record<string, Handler> = {
     "/scan/challenge": (url) => json(challengeFor((url.searchParams.get("area") ?? "keys") as ScanAreaId)),
@@ -174,7 +168,6 @@ export function goodAttestation(overrides: Record<string, unknown> = {}, area: S
   };
 }
 
-/** What `finish` leaves: release and commit filled in. */
 export const finishedAttestation = (area: ScanAreaId, overrides: Record<string, unknown> = {}) =>
   goodAttestation({ release: "1.4.0", commit: COMMIT, ...overrides }, area);
 
@@ -184,7 +177,6 @@ export async function idOf(attestation: Record<string, unknown>): Promise<string
   return attestationId(parsed.attestation);
 }
 
-/** Writes a round folder as the commands would leave it, and makes it current. */
 export function writeRound(
   deps: Deps,
   area: ScanAreaId,

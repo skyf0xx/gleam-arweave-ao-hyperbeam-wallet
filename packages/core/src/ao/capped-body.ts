@@ -1,11 +1,10 @@
 /**
- * The response body as text, or null when it runs past `maxBytes`. Reads
- * the stream in chunks and cancels it as soon as the cap is passed, so an
- * oversized body is never buffered; a `Content-Length` over the cap is
- * refused without reading at all.
- *
- * Anyone can announce a HyperBEAM node, so a peer's reply is read through
- * this rather than `text()`/`json()`, which would buffer whatever it sends.
+ * The response body as text, or null if it's too big. Reads in small
+ * pieces and stops as soon as the limit is passed, so an oversized body
+ * never gets fully buffered. If the declared length is already over the
+ * limit, it skips reading entirely. This replaces `text()`/`json()`
+ * because anyone can run a HyperBEAM node, and those would buffer
+ * whatever a node sends, no matter the size.
  */
 export async function readCappedText(response: Response, maxBytes: number): Promise<string | null> {
   const declared = response.headers.get("content-length");
@@ -36,7 +35,6 @@ export async function readCappedText(response: Response, maxBytes: number): Prom
   return chunks.map((chunk) => decoder.decode(chunk, { stream: true })).join("") + decoder.decode();
 }
 
-/** The response body when it is nothing but digits (after trimming) and within `maxBytes`, else `null`. */
 export async function readCappedDigits(response: Response, maxBytes: number): Promise<string | null> {
   const text = ((await readCappedText(response, maxBytes)) ?? "").trim();
   return /^\d+$/.test(text) ? text : null;

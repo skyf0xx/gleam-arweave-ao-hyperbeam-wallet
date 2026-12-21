@@ -6,7 +6,6 @@ import { draftWarnings } from "./readability.ts";
 import { attestLink, listRounds, roundAttestation, signRequest, signedRoundBase, sumReports, type Round } from "./rounds.ts";
 import { closingJson, closingLines, declinesLine, fail, readDeclines, writeJson, type Deps, type Outcome, type Problem } from "./shared.ts";
 
-/** Re-checks every waiting round and prints one link that signs them all, in round order. */
 export async function runFile(deps: Deps): Promise<Outcome> {
   const rounds = await listRounds(deps);
   const waiting = rounds.filter((round) => round.status === "waiting");
@@ -26,7 +25,6 @@ export async function runFile(deps: Deps): Promise<Outcome> {
       ready.push({ round, id: checked.id, payload: encodeAttestationPayload(checked.attestation) });
       continue;
     }
-    // A used challenge usually means the user signed this round already; `next` would have recorded it.
     if (checked.issues.some((issue) => issue.code === "challenge_used") && (await recordIfSigned(deps, round))) {
       notes.push(`The ${round.label} round is signed already; \`pnpm scan next\` reports it.`);
       continue;

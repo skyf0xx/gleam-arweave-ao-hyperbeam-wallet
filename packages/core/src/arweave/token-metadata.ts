@@ -8,17 +8,14 @@ import { trimTrailingSlashes } from "../models/network";
 import { postGraphQL } from "./graphql";
 import { tagSchema, transactionsReply } from "./graphql-schema";
 
-/**
- * A process id is itself the spawning transaction's id, so this queries
- * by `ids` rather than `owners`/`recipients`.
- */
+/** A process id is the id of the transaction that spawned it, so this queries by id. */
 const transactionsByIdSchema = transactionsReply(z.object({ id: z.string(), tags: z.array(tagSchema) }));
 
 /**
- * Where to load a token's logo from: the `logo` tag is an Arweave
- * transaction id, served by the user's own https gateway. Anything else
- * (a URL, a data URI, a malformed id) is the token's attempt to point the
- * popup somewhere else, so it yields `null`.
+ * Where to load a token's logo from. The logo tag must be an Arweave
+ * transaction id, served through the user's own https gateway.
+ * Anything else, like a URL or a data URI, is an attempt to point the
+ * popup somewhere else, and returns null.
  */
 export function tokenLogoUrl(gatewayUrl: string, logo: string | null): string | null {
   if (logo === null || !isArweaveId(logo)) return null;
@@ -31,16 +28,16 @@ export function tokenLogoUrl(gatewayUrl: string, logo: string | null): string | 
 }
 
 /**
- * Token metadata read directly from an AO process's spawn tags via the
- * gateway's GraphQL endpoint — no dryrun/CU round-trip. Spawn tags are
- * immutable once a process exists, so a resolved result is cacheable
- * indefinitely by the caller.
+ * Token metadata read directly from an AO process's spawn tags through
+ * the gateway's GraphQL endpoint. No dry run or compute round trip
+ * needed. Spawn tags never change once a process exists, so a resolved
+ * result can be cached forever.
  *
  * Tag names are matched case-insensitively: live gateways return them
- * lower-cased, not the title-cased form AO's token-spec docs show as
- * examples. A field the spawn tags didn't carry is `null`, never a
- * fabricated default. Throws if the gateway request fails or no
- * transaction with that id exists.
+ * lowercased, not in the title case the spec examples show. A field
+ * the spawn tags didn't carry comes back null, never a made-up
+ * default. Throws if the gateway request fails or no transaction with
+ * that id exists.
  */
 export async function queryTokenMetadata(
   processId: string,
@@ -72,8 +69,6 @@ export async function queryTokenMetadata(
         : `Gateway GraphQL metadata query for process "${processId}" returned errors: ${detail}`,
   );
 
-  // Only the process's own spawn transaction describes it: another
-  // transaction's tags would give it another token's scale and ticker.
   const edge = body.data?.transactions?.edges.find((candidate) => candidate.node.id === processId);
 
   if (!edge) {
@@ -85,9 +80,10 @@ export async function queryTokenMetadata(
   return tokenMetadataFromTags(processId, edge.node.tags);
 }
 
-/** The gateways a token's decimals are checked against: two besides `gatewayUrl`. */
+/** The gateways a token's decimals are checked against: two besides the main one. */
 export function crossCheckGatewayUrls(gatewayUrl: string): string[] {
-  // `arweave.net.` names the same host as `arweave.net`, and must not check itself.
+  // A trailing dot names the same host, so "arweave.net." must not count
+  // as a different gateway to check against.
   const host = (url: string) => {
     try {
       const parsed = new URL(url);
@@ -102,20 +98,21 @@ export function crossCheckGatewayUrls(gatewayUrl: string): string[] {
 }
 
 /**
- * `agreed`: at least one other gateway answered, and every one that did
- * gave the same decimals. `disagreed`: one gave other decimals, so they
- * come back `null` and the amount shows unscaled. `unconfirmed`: no other
- * gateway answered, so the decimals come back `null` too: one gateway's
- * word alone is what the check exists to refuse.
+ * `agreed` means at least one other gateway answered and every one
+ * that did gave the same decimals. `disagreed` means one gave
+ * different decimals; the decimals then come back null and the amount
+ * shows unscaled. `unconfirmed` means no other gateway answered at
+ * all, so the decimals also come back null. Trusting one gateway's
+ * word alone is exactly what this check exists to refuse.
  */
 export type TokenMetadataCheck = "agreed" | "disagreed" | "unconfirmed";
 
 /**
- * `queryTokenMetadata` on `gatewayUrl`, with the decimals checked against
- * `checkUrls` in parallel. One gateway alone could report 12 decimals for
- * a 6-decimal token and make an amount read a million times smaller. A
- * gateway that fails to answer has no vote. Throws as `queryTokenMetadata`
- * does for `gatewayUrl`.
+ * Queries token metadata from the main gateway, with the decimals
+ * checked against other gateways in parallel. One gateway alone could
+ * report 12 decimals for a 6-decimal token and make an amount read a
+ * million times too small. A gateway that fails to answer gets no
+ * vote. Throws under the same conditions as the plain metadata query.
  */
 export async function queryCheckedTokenMetadata(
   processId: string,
@@ -135,7 +132,7 @@ export async function queryCheckedTokenMetadata(
   return { metadata, check: "agreed" };
 }
 
-/** `arweave-scheduler@1.0` is the one scheduler that takes messages as L1 transactions. */
+/** Only the L1 scheduler takes messages as plain L1 transactions. */
 export function transportFromTags(tags: Tag[]): TokenTransport {
   const scheduler = tagValue(tags, "scheduler-device", { anyCase: true });
   return scheduler === "arweave-scheduler@1.0" ? "l1" : "mu";
@@ -145,7 +142,7 @@ export function tokenMetadataFromTags(processId: string, tags: Tag[]): TokenMeta
   const read = (name: string): string | null => tagValue(tags, name, { anyCase: true }) ?? null;
 
   const rawDenomination = read("denomination");
-  // Two digits, like a legacy token's Info: anyone can tag a token, and 10 ** 2e9 throws while it renders.
+  // Capped at two digits. Anyone can tag a token, and a huge exponent would throw while rendering.
   const denomination =
     rawDenomination !== null && /^\d{1,2}$/.test(rawDenomination) ? Number(rawDenomination) : null;
 

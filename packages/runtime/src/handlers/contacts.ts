@@ -9,18 +9,7 @@ function contactsOf(raw: unknown): Contact[] {
   return Array.isArray(raw) ? raw.filter(isValidContact) : [];
 }
 
-/**
- * Background-side implementation of `ProtocolMap`'s `listContacts`/
- * `saveContact`/`deleteContact` — same constructor-injected-`StoragePort`
- * shape as `ReadsHandler`/`WalletLifecycleHandler`, for the same
- * hexagonal reason: this file knows `StoragePort`'s shape, never
- * `wxt/utils/storage`.
- *
- * Storage schema this handler owns:
- * - `local:contacts` — `Contact[]`, one list for the whole vault (not
- *   per-wallet), most-recently-saved first. An address a user has saved
- *   is meaningful regardless of which of their own wallets is active.
- */
+/** One contact list for the whole vault, not per wallet. A saved address stays meaningful no matter which wallet is active. */
 export class ContactsHandler {
   constructor(private readonly storage: StoragePort) {}
 

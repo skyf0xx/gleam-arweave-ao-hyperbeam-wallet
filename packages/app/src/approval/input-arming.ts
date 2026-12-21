@@ -40,6 +40,5 @@ export function useInputArmed(screenKey: string, delayMs: number = INPUT_ARM_DEL
       doc.removeEventListener("visibilitychange", restart);
     };
   }, [screenKey, delayMs, win]);
-  // A delay of 0 turns the guard off, for tests that click straight away.
   return delayMs <= 0 || armed;
 }

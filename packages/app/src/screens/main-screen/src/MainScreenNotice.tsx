@@ -13,14 +13,13 @@ import { CloseIcon } from "@gleam/ui/src/primitives/icons.tsx";
 export interface MainScreenNoticeProps {
   runtime: RuntimePort;
   wallet: WalletSummary;
-  /** Opens Points for `walletId`, switching to it first when it isn't the active wallet. */
   onOpenInvites: (walletId: string) => void;
 }
 
 /**
- * The slot above the balance: at most one dismissible notice, nothing
- * when there is none. Warning red marks a `critical` announcement only;
- * the beam is identity and never a severity signal.
+ * The slot above the balance. Shows at most one dismissible notice, or
+ * nothing. Warning red marks a critical announcement only. The beam is
+ * identity, never a severity signal.
  */
 export function MainScreenNotice({ runtime, wallet, onOpenInvites }: MainScreenNoticeProps) {
   const t = useT();
@@ -34,7 +33,6 @@ export function MainScreenNotice({ runtime, wallet, onOpenInvites }: MainScreenN
   let body: ReactNode;
   if (notice.kind === "invites") {
     const { walletId, address } = notice.invites;
-    // The address stands in until the wallet list loads.
     const name = otherWallets.data?.find((other) => other.id === walletId)?.name ?? truncateAddress(address);
     const title = walletId === wallet.id ? t("mainScreen.invitesTitle") : t("mainScreen.invitesTitleFor", { name });
     body = (
@@ -45,7 +43,6 @@ export function MainScreenNotice({ runtime, wallet, onOpenInvites }: MainScreenN
   } else if (notice.kind === "review") {
     body = <ReviewPrompt onAnswer={dismiss} className={bodyClass} />;
   } else if (notice.kind === "update") {
-    // The download page picks the build for the device it's opened on.
     body = (
       <a href={new URL("download", SITE_URL).toString()} target="_blank" rel="noreferrer" className={bodyClass}>
         <NoticeContent title={t("mainScreen.updateTitle", { version: notice.version })} text={t("mainScreen.updateText")} />
@@ -87,8 +84,9 @@ export function MainScreenNotice({ runtime, wallet, onOpenInvites }: MainScreenN
 
 /**
  * The one-time store review ask, shown after a good moment. Every user
- * gets the same two actions whatever they'd answer, and nothing is offered
- * for a review: the stores' policies forbid filtering and incentives. Feedback sits beside it for anyone with a
+ * gets the same two actions, whatever they'd answer. Nothing is offered
+ * for leaving a review, since store policies forbid filtering and
+ * incentives. A feedback link sits beside it, for anyone with a
  * complaint rather than praise.
  */
 function ReviewPrompt({ onAnswer, className }: { onAnswer: () => void; className: string }) {
@@ -105,8 +103,8 @@ function ReviewPrompt({ onAnswer, className }: { onAnswer: () => void; className
           variant="secondary"
           size="sm"
           onClick={() => {
-            // Called before anything awaits, so the click's user gesture still opens the tab.
-            // The OS prompt may show nothing and never reports back, so the ask is answered either way.
+            // Called synchronously, so the click's user gesture still opens the tab. The OS prompt
+            // may never report back, and the ask is answered either way.
             storeReview.request().catch(() => {});
             onAnswer();
           }}
@@ -134,7 +132,6 @@ interface NoticeContentProps {
   critical?: boolean;
 }
 
-/** A bold title over muted text; without a title the text takes the foreground. */
 function NoticeContent({ title, text, critical = false }: NoticeContentProps) {
   return (
     <>

@@ -46,7 +46,7 @@ export interface TokenMetadata {
  * check for the calling origin, never the signing-approval window.
  */
 export interface TokenBalanceRequest {
-  /** The AO token's process id (matches Wander's `tokenBalance(id)` param name). */
+  /** Matches Wander's `tokenBalance(id)` param name. */
   id: string;
 }
 

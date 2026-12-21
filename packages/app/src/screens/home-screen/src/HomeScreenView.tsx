@@ -23,12 +23,6 @@ const TOKEN_ROW_KEYS = [
   { value: "simple", key: "homeScreen.tokenRowsSimple", hint: "homeScreen.tokenRowsSimpleHint" },
 ] as const satisfies readonly { value: TokenRowDetail; key: MessageKey; hint: MessageKey }[];
 
-/**
- * How the home screen looks: which balance leads, how much header, how
- * much on each token row, and whether token logos show. Settings keeps
- * these a level down because most people set them once, if ever. Each
- * change saves as it's made.
- */
 export interface HomeScreenViewProps {
   runtime: RuntimePort;
   onBack: () => void;

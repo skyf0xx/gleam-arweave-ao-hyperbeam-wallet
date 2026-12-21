@@ -6,13 +6,9 @@ import type { ScanIssue } from "./issues";
 export type ScanResult = "pass" | "scanned";
 
 export interface AttestationAnswer {
-  /** Repo-relative path of a surface file. */
   file: string;
-  /** The function's symbol, exactly as the challenge names it. */
   symbol: string;
-  /** 1-based line of a security check inside the function. */
   line: number;
-  /** One sentence: what that check prevents. */
   check: string;
 }
 
@@ -40,9 +36,8 @@ export const ATTESTATION_LIMITS = {
 } as const;
 
 const COMMIT_PATTERN = /^[0-9a-f]{40}$/;
-/** The server's challenge id: 16 to 32 random bytes in base64url. */
 const CHALLENGE_ID_PATTERN = /^[A-Za-z0-9_-]{22,43}$/;
-/** Printable ASCII only, so a label can't hide characters or mimic another with look-alikes. */
+/** Printable ASCII only. This stops a label from hiding characters or mimicking another with look-alikes. */
 const MODEL_PATTERN = /^[\x21-\x7e]([\x20-\x7e]*[\x21-\x7e])?$/;
 const PATH_SEGMENT_PATTERN = /^[A-Za-z0-9_.@-]+$/;
 const SYMBOL_PATTERN = /^[A-Za-z_$#][\w$]*(\.[A-Za-z_$#][\w$]*)?$/;
@@ -51,11 +46,11 @@ const CONTROL_CHARACTERS = /[\x00-\x1f\x7f]/;
 // eslint-disable-next-line no-control-regex
 const REPORT_FORBIDDEN = /[\x00-\x08\x0b-\x1f\x7f]/;
 
-/** Unpaired UTF-16 surrogates: no valid UTF-8 form, so Postgres jsonb and other tools mangle or refuse them. */
+/** Unpaired UTF-16 surrogates. They have no valid UTF-8 form, and Postgres jsonb and other tools mangle or refuse them. */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-/** Line separators and bidi controls, which can make public text on review-results.html read differently from what was signed. */
+/** Line separators and bidi controls. These can make public text on review-results.html read differently from what was signed. */
 const DECEPTIVE_CHARACTERS = /[\u0085\u2028\u2029\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
-/** Characters that render as nothing, so shown text can hide content or differ from what was signed. */
+/** Characters that render as nothing. Shown text with one of these can hide content or differ from what was signed. */
 const INVISIBLE_CHARACTERS = /[\u00AD\u200B-\u200D\u2060\uFEFF\u{E0000}-\u{E007F}]/u;
 
 const ATTESTATION_KEYS = ["release", "commit", "model", "challenge", "answers", "result", "report"] as const;
@@ -75,7 +70,7 @@ export function isAttestationId(value: string): boolean {
 
 declare const parsed: unique symbol;
 
-/** An attestation `parseAttestation` accepted. Only it can make one, so only checked input is hashed. */
+/** Only `parseAttestation` can produce this type. Only checked input ever gets hashed. */
 export type ParsedAttestation = Attestation & { readonly [parsed]: true };
 
 /** The attestation id: lowercase hex SHA-256 of its canonical JSON. */
@@ -85,11 +80,7 @@ export function attestationId(attestation: ParsedAttestation): Promise<string> {
 
 export type ParseAttestationResult = { ok: true; attestation: ParsedAttestation } | { ok: false; issues: ScanIssue[] };
 
-/**
- * Validates an attestation that arrived as untrusted JSON. It reports every
- * problem rather than the first, and returns a copy holding only the known
- * keys, so what gets hashed is exactly what was checked.
- */
+/** Reports every problem, not just the first. Returns a copy with only the known keys, so what gets hashed is exactly what was checked. */
 export function parseAttestation(value: unknown): ParseAttestationResult {
   const issues: ScanIssue[] = [];
   if (!isPlainObject(value)) {
@@ -225,11 +216,7 @@ function parseAnswer(entry: unknown, at: string, issues: ScanIssue[]): Attestati
   return { file: file as string, symbol: symbol as string, line: line as number, check: check as string };
 }
 
-/**
- * Reports string fields holding an unpaired surrogate, and the `shown`
- * fields holding a line separator, bidi control or invisible character. Returns the fields it
- * reported, so their other rules aren't reported on top.
- */
+/** Returns the fields it flagged, to skip their other rules so they aren't reported twice. */
 function unsafeStrings(
   object: Record<string, unknown>,
   fields: readonly string[],

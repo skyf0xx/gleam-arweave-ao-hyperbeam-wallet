@@ -13,14 +13,7 @@ import { readAoTransferMessage } from "@gleam/core/src/ao/transfer-message.ts";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { dappError } from "../dapp-error";
 
-/*
- * Reads prepared bytes back against what the user approved, before any
- * signer runs. The approval window and the wallet's own keyfile sends
- * share these checks, so both sign only what the review showed.
- */
-
-// A leading byte order mark is signed like any other character, so the
-// device step keeps it, as the approval screen does.
+// A leading byte order mark is signed like any other character, so the device step keeps it, as the approval screen does.
 const textDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
 const strictTextDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -48,13 +41,7 @@ export function decodeTransactionTag(tag: { name: string; value: string }): { na
   return { name: textDecoder.decode(base64UrlToBytes(tag.name)), value: textDecoder.decode(base64UrlToBytes(tag.value)) };
 }
 
-/**
- * `collectibleId` is the collectible the approved preview named, if any. A
- * transfer of 1 is shown as a collectible only for that asset: for a
- * fungible token it is 1 atomic unit, and the device step must read it the
- * way the first review did. That holds for a data item too: an AO Transfer
- * of 1 to the named asset summarizes as the collectible, with no AR fee.
- */
+/** `collectibleId` is the collectible the approved preview named, if any. A transfer of 1 shows as a collectible only for that asset, never for a fungible token. */
 export function summarize(payload: UnsignedPayload, collectibleId?: string | null): DeviceSigningSummary {
   if (payload.kind === "message") {
     return { kind: "message", text: messageText(payload.data), size: payload.data.byteLength };
@@ -62,8 +49,7 @@ export function summarize(payload: UnsignedPayload, collectibleId?: string | nul
   if (payload.kind === "transaction") {
     const { target, quantity, reward, data_size } = payload.transaction;
     const tags = payload.transaction.tags.map(decodeTransactionTag);
-    // The activation winston a token transfer may carry counts in its fee,
-    // as the review showed it (`estimateL1TransferFee`).
+    // The activation winston a token transfer may carry counts in its fee, as the review showed it.
     const withValue = (value: string) => (BigInt(reward) + BigInt(value)).toString();
     const name = readNameTarget({ target, quantity, data_size, tags });
     if (name) return { kind: "nameTarget", carrier: name.carrier, target: name.target, fee: withValue(quantity) };
@@ -174,11 +160,7 @@ export interface ApprovedTransfer {
   collectible?: Pick<CollectibleRef, "id"> | null;
 }
 
-/**
- * The reward and value an L1 token transfer must carry to cost exactly the
- * approved fee: a value of 0, or `L1_ACTIVATION_WINSTON` taken out of the
- * fee for a process with no AR. Any other value fails as the amount.
- */
+/** The value must be 0, or `L1_ACTIVATION_WINSTON` taken out of the fee for a process with no AR; any other value fails as the amount. */
 function l1FeeSplit(payload: UnsignedPayload | undefined, fee: string): { quantity: string; reward: string } {
   const value = normalizedQuantity(transactionOf(payload).transaction.quantity);
   if (value !== "0" && value !== L1_ACTIVATION_WINSTON) mismatch("amount");

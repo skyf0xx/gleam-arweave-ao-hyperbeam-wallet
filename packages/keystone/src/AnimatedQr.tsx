@@ -2,21 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 import type { UREncoder } from "@ngraveio/bc-ur";
 
-/** The QR card's width, for anything that should span it. */
 export const QR_WIDTH = "max-w-[min(18rem,45dvh)]";
 export interface AnimatedQrProps {
   encoder: UREncoder;
   intervalMs?: number;
-  /** Called on each new frame, with its place in the cycle of `total` frames (from 1). */
+  /** Called on each new frame with its position, from 1 to `total`. */
   onFrame?: (frame: { index: number; total: number }) => void;
   label: string;
 }
 
-/**
- * One dark-module path for a QR of `text`. UR parts are upper-cased so
- * they fit QR's alphanumeric mode, which packs them much more densely
- * than bytes; the decoder on the other side lower-cases them again.
- */
+/** Upper-cases the UR text to fit QR's alphanumeric mode, which packs far more densely than raw bytes. The decoder on the other side lower-cases it again. */
 function qrPath(text: string): { path: string; size: number } {
   const qr = qrcode(0, "L");
   qr.addData(text.toUpperCase(), "Alphanumeric");
@@ -31,11 +26,7 @@ function qrPath(text: string): { path: string; size: number } {
   return { path, size: count };
 }
 
-/**
- * Cycles through the encoder's fountain-coded parts, one QR every
- * `intervalMs`. A single-part UR stays still. Remount it (with a `key`)
- * to show a different encoder.
- */
+/** A single-part UR stays still. Remount with a `key` to show a different encoder. */
 export function AnimatedQr({ encoder, intervalMs = 300, onFrame, label }: AnimatedQrProps) {
   const [frame, setFrame] = useState(() => qrPath(encoder.nextPart()));
   const shown = useRef(1);
@@ -55,8 +46,7 @@ export function AnimatedQr({ encoder, intervalMs = 300, onFrame, label }: Animat
 
   return (
     // White in both themes: a QR needs dark modules on a light ground to scan.
-    // The padding is its quiet zone, fixed rather than in modules so a bar below can inset by the same 1rem (`AirgapQr`).
-    // Width is capped by the height too: the QR is square, so on a short sheet a width-only cap pushes it off-screen.
+    // The padding is a fixed 1rem quiet zone, not sized in modules, so a bar below can match its inset (`AirgapQr`).
     <div className={`mx-auto w-full ${QR_WIDTH} rounded-lg bg-white p-4`}>
       <svg
         role="img"

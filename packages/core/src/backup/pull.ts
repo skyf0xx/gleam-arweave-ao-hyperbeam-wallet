@@ -11,15 +11,14 @@ import {
 import { isPlainRecord } from "../models/guards";
 
 /**
- * What a sync adds to this install and what it records as removed here.
- * `add` holds, by storage key, only items this install lacks.
+ * What a sync adds to this install, and what it records as removed
+ * here. `add` holds, by storage key, only the items this install lacks.
  */
 export interface PullPlan {
   add: BackupData;
   removed: BackupRemoved;
 }
 
-/** The id an item of a pulled key is known by, or null for an item no guard would pass. */
 export function pulledItemId(key: string, item: unknown): string | null {
   if (key === WALLETS_BACKUP_KEY || key === CONTACTS_BACKUP_KEY) {
     const address = (item as { address?: unknown } | null)?.address;
@@ -37,7 +36,7 @@ function idsOf(data: BackupData | undefined, key: string): Set<string> {
   return new Set(itemsOf(data, key).flatMap((item) => pulledItemId(key, item) ?? []));
 }
 
-/** A device's removals, keeping only well-formed lists: the field is not checked when a body is read. */
+/** A device's removals, keeping only well-formed lists. This field isn't checked when a body is read. */
 export function removedOf(device: BackupDevice | undefined): BackupRemoved {
   const removed: unknown = device?.removed;
   if (!isPlainRecord(removed)) return {};
@@ -49,16 +48,16 @@ export function removedOf(device: BackupDevice | undefined): BackupRemoved {
 }
 
 /**
- * The items other installs hold that this one lacks. Only lists that grow
- * by adding are pulled (wallets, contacts, added tokens and saved sites);
- * settings, the active wallet and the passkey stay this device's own. An
- * item already here is left as it is, so a pull never replaces a wallet's
- * keyfile with one under another password.
+ * The items other installs hold that this one lacks. Only lists that
+ * grow by adding get pulled: wallets, contacts, added tokens and saved
+ * sites. Settings, the active wallet and the passkey stay this
+ * device's own. An item already here is left alone. A pull never
+ * replaces a wallet's keyfile with one under another password.
  *
- * An item that was in `own` (this install's copy at its last write) and is
- * gone from `local` was removed here, so it is recorded and not pulled
- * back. A removal is kept while another copy still holds the item, and
- * dropped once none does or once it is back here.
+ * An item that was in this install's last write and is now gone from
+ * local storage was removed on purpose here. It gets recorded instead
+ * of pulled back. A removal record is kept while another copy still
+ * holds the item, and dropped once none does, or once the item is back here.
  */
 export function planPull(local: BackupData, own: BackupDevice | undefined, others: readonly BackupDevice[]): PullPlan {
   const newestFirst = [...others].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -85,7 +84,7 @@ export function planPull(local: BackupData, own: BackupDevice | undefined, other
     if (items.length > 0) add[key] = items;
   };
 
-  // Wallets are matched by address, and by id so two copies of one wallet never both land here.
+  // Wallets are matched by address, and by id so one wallet never ends up here twice.
   const localWalletIds = new Set(walletsOf(local).map((wallet) => wallet.id));
   plan(WALLETS_BACKUP_KEY);
   const pulledWallets = walletsOf(add).filter((wallet) => !localWalletIds.has(wallet.id));
@@ -94,7 +93,7 @@ export function planPull(local: BackupData, own: BackupDevice | undefined, other
 
   plan(CONTACTS_BACKUP_KEY);
   plan(SAVED_SITES_BACKUP_KEY);
-  // Added tokens follow the wallets this install will hold.
+  // Added tokens follow whichever wallets this install ends up with.
   for (const wallet of [...walletsOf(local), ...pulledWallets]) plan(watchedTokensBackupKey(wallet.address));
   return { add, removed };
 }

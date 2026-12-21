@@ -3,12 +3,10 @@ import { useAddressIdentity } from "../../../address-identity";
 import { useT } from "../../../i18n";
 
 /**
- * One address row with a dicebear identicon (`useAddressIdentity().avatarSvg`,
- * same generator as `WalletSwitcherView`) — shared between `SendView`'s
- * "Saved contacts" picker and Settings' Contacts screen so an address
- * looks the same everywhere it's shown. Originally private to
- * `SendView.tsx`; moved here (rather than duplicated) once Contacts needed
- * the same row.
+ * One address row with an identicon, using the same generator as
+ * `WalletSwitcherView`. Shared between the saved-contacts picker in
+ * `SendView` and the Contacts screen in Settings, so an address looks
+ * the same everywhere it's shown.
  */
 export function AddressRow({
   address,

@@ -2,21 +2,14 @@ import { useEffect, useState } from "react";
 import { cn } from "../../primitives/cn";
 import { useUiLabels } from "../../labels";
 
-/** A retry that fails faster than this would bring the banner straight back, as if the tap did nothing. */
+/** A retry that fails faster than this brings the banner straight back. The tap then looks ignored. */
 export const NETWORK_RETRY_MIN_MS = 700;
 
-/**
- * The shared network-unreachable banner — direct, specific,
- * next-step-first copy, no apology theater. Caller supplies `onRetry`;
- * this component never retries on its own.
- */
 export interface NetworkErrorBannerProps {
   onRetry: () => void;
-  /** True while the caller's retry is in flight; the button shows it's working instead of going quiet. */
   retrying?: boolean;
-  /** Message and button text; English unless the caller passes its own. */
   labels?: { message: string; retry: string; retrying: string };
-  /** On the phone the banner insets itself to the gutter; `phone:mx-0` where the parent already does. */
+  /** The phone insets the banner to the gutter itself. Where the parent already does, use `phone:mx-0`. */
   className?: string;
 }
 

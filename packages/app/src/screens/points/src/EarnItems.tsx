@@ -6,7 +6,6 @@ import { scanUrl } from "./JoinNote";
 import { formatPoints } from "./formatPoints";
 import { useScanStats } from "./useScanStats";
 
-/** One way to earn: what it pays, then its action, which names it. */
 export function EarnItem({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section aria-label={label} className="flex flex-col gap-1">
@@ -15,14 +14,13 @@ export function EarnItem({ label, children }: { label: string; children: ReactNo
   );
 }
 
-/** Earn actions are text, not buttons, so nothing competes with the place above. */
 export const ACTION_LINK =
   "self-start text-body font-medium text-foreground hover:underline phone:min-h-11";
 
 /**
- * Reviews need a registered wallet, so only members see this. The button
- * stays once the paid places are gone: an unpaid review is still published
- * and a confirmed vulnerability still earns from the bounty pool.
+ * The button stays once the paid places are gone: an unpaid review is
+ * still published and a confirmed vulnerability still earns from the
+ * bounty pool.
  */
 export function ReviewItem({ runtime }: { runtime: RuntimePort }) {
   const t = useT();
@@ -55,5 +53,4 @@ export function ReviewItem({ runtime }: { runtime: RuntimePort }) {
   );
 }
 
-/** Sized and aligned to sit after an earn action's text, like the scan link's ↗. */
 export const ACTION_ICON = "ml-1.5 inline-block align-[-0.125em]";

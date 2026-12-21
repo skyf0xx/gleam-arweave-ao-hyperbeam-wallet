@@ -2,38 +2,20 @@ import { cn } from "../../primitives/cn";
 import { useUiLabels } from "../../labels";
 import { CollectibleThumbnail } from "./CollectibleThumbnail";
 
-/**
- * An activity-feed row, reused verbatim on the "all activity" list.
- * `title`/`subtitle`/`amountLabel` are pre-formatted strings — truncated
- * addresses are acceptable here (a low-stakes, glanceable list); full
- * addresses belong on the detail screen and confirmation screens only.
- *
- * In silica, a pending row is fogged and clears once it settles
- * (`.gleam-pending-row` in theme.css).
- *
- * `activityType` is a locally declared string union, not an import of
- * `@gleam/core`'s `ActivityType` — `packages/ui` has no `@gleam/core`
- * dependency declared (it's presentational-only, matching every other
- * component in this directory). The two unions are kept structurally
- * identical by hand; a caller passing a `core` `ActivityType` value
- * satisfies this prop without a cast.
- */
+/** Declared here, not imported from `@gleam/core`, which `packages/ui` does not depend on. Keep its shape the same as `ActivityType` by hand. */
 export type ActivityRowType = "send" | "receive" | "upload" | "swap";
 
 export interface ActivityRowProps {
   activityType: ActivityRowType;
   title: string;
   subtitle: string;
-  /** Absent when the entry moved no amount it can state, such as an upload. */
   amountLabel?: string;
-  /** The entry's result isn't known from its own transaction (a swap order), shown as a hollow circle where the amount would be. */
+  /** Shows a hollow circle instead of the amount when the entry's own transaction doesn't give the result, as with a swap order. */
   outcomeUnknown?: boolean;
   amountTone?: "positive" | "negative" | "neutral";
-  /** A collectible transfer shows the collectible's thumbnail where the amount would be. */
   collectible?: { name: string; imageUrl?: string };
   pending?: boolean;
   onClick?: () => void;
-  /** Accessible name of the pending bar; English unless the caller passes its own. */
   pendingLabel?: string;
   className?: string;
 }
@@ -89,7 +71,6 @@ export function ActivityRow({
           <CollectibleThumbnail
             name={collectible.name}
             imageUrl={collectible.imageUrl}
-            // Only a Permaweb Name is named `@<label>` (core `permawebNameLabel`; ui can't import core).
             nameLabel={collectible.name.startsWith("@") && collectible.name.length > 1 ? collectible.name.slice(1) : undefined}
             className="w-[30px] flex-shrink-0 rounded-md"
           />

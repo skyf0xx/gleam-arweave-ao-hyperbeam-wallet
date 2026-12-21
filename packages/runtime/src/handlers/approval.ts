@@ -106,66 +106,33 @@ import {
 } from "./approval-preview";
 
 /**
- * Background-side implementation of `ProtocolMap`'s `getApproval`/
- * `resolveApproval`, plus the internal (non-`ProtocolMap`) API the
- * `background.ts` dispatcher uses to actually create an `ApprovalRequest`,
- * show its approval UI, and await the user's decision before letting a
- * page-originated provider call resume. `connect()` requests show the
- * origin and requested permission scopes and open in their own approval UI (a window, or a sheet on a phone); a
- * signing approval shows recipient, amount, fee, a decoded-data preview,
- * tags, and a SHA-256 hash.
+ * Background-side implementation of `ProtocolMap`'s `getApproval` and
+ * `resolveApproval`, plus the API `background.ts` uses to create an
+ * `ApprovalRequest`, show its approval UI, and wait for the user's decision.
  *
- * Storage schema this handler owns:
- * - `local:grants` — `Grant[]`, one per approved `connect()` origin. This
- *   handler's own `getConnectedApps` is a straight read of this key
- *   (filtered through `isValidGrant`), since a Grant already carries every
- *   field `connected-apps.html` renders (origin, permissions, expiresAt,
- *   createdAt). Revoking removes the origin's entry from this same array;
- *   `getConnectedApps` needs no separate change to see a revoke take
- *   effect.
- * - `session:pendingApprovals` — `ApprovalRequest[]`, ephemeral
- *   (`chrome.storage.session`, memory-only) rather than `local:`: an
- *   in-flight connection/signing request has no reason to survive a full
- *   browser restart — if the browser closes mid-approval, the dApp's
- *   original call is gone too. Session-scoped storage still survives an
- *   MV3 service-worker idle-kill/restart while the approval UI stays
- *   open, which is the restart this needs to survive.
+ * Pending requests live in `chrome.storage.session`, memory-only storage.
+ * They don't survive a full browser restart, but they do survive an MV3
+ * service-worker idle-kill while the approval UI stays open.
+ * `resolveApproval` writes its outcome onto the pending record before
+ * removing it. `requestApproval`'s storage watcher then reads that outcome
+ * back off the emitted value. No in-memory result map would survive a
+ * service-worker restart.
  *
- * Waiting for resolution: the dispatcher's `requestApproval()` call
- * resolves only once `resolveApproval` is called for that `requestId`.
- * Rather than a service-worker-local `Map<requestId, deferred>` result
- * store (which cannot survive an SW restart while the approval UI is
- * still open), `resolveApproval` writes its outcome (`approved`/`result`/
- * `error`) directly onto the pending record in `session:pendingApprovals`
- * *before* removing it, and `requestApproval`'s `StoragePort.watch`
- * callback reads that outcome back off the emitted value itself — no
- * separate in-memory map. This still cannot make the *original* page
- * caller's in-flight promise survive an SW restart (an inherent MV3
- * limitation: a page's provider call has no way to survive its own
- * originating dispatcher call context dying either), but it does mean the
- * resolution data itself is never only-in-memory.
+ * Closing the approval UI counts as a rejection. The dApp hears back at
+ * once instead of after the review timeout.
  *
- * Closing the approval UI (a window's close button, a sheet swiped away)
- * counts as a rejection: `ApprovalPresenterPort.onDismissed` writes a rejected outcome
- * the same way `resolveApproval` does, so the dApp hears back at once
- * instead of after the review timeout (`reviewTimeoutMs`).
- *
- * Hardware wallets: the service worker can't reach the camera or WebHID,
- * so every hardware signature is made in the approval UI. Approving
- * a hardware wallet's request builds the unsigned payloads from the
- * wallet's stored public key and moves the record to "awaiting device"
- * (`PendingApprovalRecord.device`) instead of finishing it. The UI
+ * Hardware wallets: the service worker can't reach the camera or WebHID.
+ * Every hardware signature is made in the approval UI instead. Approving
+ * moves the record to "awaiting device" rather than finishing it. The UI
  * then sends `submitDeviceSignature`, which verifies each signature
- * against that key before anything is returned or posted. A signature
- * that fails verification leaves the request waiting so the user can
- * sign again. While waiting, the timeout follows `device.deadline`,
- * which `deviceActivity` pushes back up to `deviceDeadline`'s cap
- * (`APPROVAL_MAX_MS` from creation for a dApp request).
+ * against the wallet's stored key before anything is returned or posted.
+ * A failed verification leaves the request waiting so the user can sign
+ * again. The device deadline extends on activity up to `deviceDeadline`'s
+ * cap.
  *
- * Deadlines are also enforced on read, since an evicted service worker
- * loses its timers: a record past its deadline (`device.deadline`, or
- * `reviewTimeoutMs(kind)` after creation while in review) is hidden from
- * every read and pruned on the next write, unless it is being resolved.
+ * Deadlines are also enforced on read, because an evicted service worker
+ * loses its timers. A record past its deadline is hidden from every read
+ * and pruned on the next write, unless it is being resolved.
  */
 interface HardwareWalletInfo {
   method: HardwareWalletMethod;
@@ -175,13 +142,10 @@ interface HardwareWalletInfo {
 }
 
 export class ApprovalHandler {
-  /**
-   * Requests `resolveApproval` is finishing. Dismissing the approval UI while an
-   * approved request signs or posts must not also report it as rejected.
-   */
+  /** Requests `resolveApproval` is finishing. Dismissing the UI then must not also report a rejection. */
   private readonly resolving = new Set<string>();
 
-  /** Set while a scan attestation is being opened or awaited, so two can't race past the pending check. */
+  /** Set while a scan attestation is being opened or awaited. Keeps two from racing past the pending check. */
   private attesting = false;
 
   private readonly grants: GrantStore;
@@ -202,7 +166,6 @@ export class ApprovalHandler {
     });
   }
 
-  /** Past its deadline with nothing settling it. A request being resolved runs to completion. */
   private pastDeadline(entry: PendingApprovalRecord): boolean {
     if (entry.outcome) return false;
     const deadline = entry.device?.deadline ?? entry.request.createdAt + reviewTimeoutMs(entry.request.kind);
@@ -213,7 +176,6 @@ export class ApprovalHandler {
     return !this.resolving.has(entry.request.requestId) && this.pastDeadline(entry);
   }
 
-  /** Live records only; see the class comment on deadlines. */
   private async loadPending(): Promise<PendingApprovalRecord[]> {
     return (await this.loadAllPending()).filter((entry) => !this.isStale(entry));
   }
@@ -223,10 +185,9 @@ export class ApprovalHandler {
   }
 
   /**
-   * The only way to write pending approvals. `update` sees the current
-   * records, stale ones included so a timeout can attach its outcome, and
-   * returns the new ones, or `null` to leave storage untouched. Stale
-   * records are pruned from what is written.
+   * The only way to write pending approvals. `update` sees stale records
+   * too, so a timeout can attach its outcome. Stale records are then
+   * pruned from what gets written.
    */
   private async updatePending(
     update: (pending: PendingApprovalRecord[]) => PendingApprovalRecord[] | null,
@@ -237,24 +198,10 @@ export class ApprovalHandler {
     });
   }
 
-  /**
-   * Origin -> wallet permission lookup. A connected origin's Grant must
-   * still be present and unexpired for a `PROVIDER_METHODS` call to
-   * proceed without a fresh approval prompt — revoking a Grant (or
-   * letting it expire) ends all access it covered, including requests
-   * still waiting in an approval window (`revokeGrant`, `grantLapsed`).
-   */
   async findActiveGrant(origin: string): Promise<Grant | null> {
     return this.grants.findActive(origin);
   }
 
-  /**
-   * Creates a pending `ApprovalRequest`, shows its own approval UI
-   * (never inline in the popup), and resolves once `resolveApproval` has
-   * been called for it. Rejects on
-   * explicit rejection or on timeout (a hung/abandoned approval UI
-   * must not hang the calling dApp forever).
-   */
   async requestApproval(input: CreateApprovalInput): Promise<unknown> {
     const requestId = crypto.randomUUID();
     const preview: ApprovalPreview =
@@ -282,8 +229,6 @@ export class ApprovalHandler {
         ? { siteIcon: safeSiteIconUrl(input.appInfo?.logo) ?? safeSiteIconUrl(input.favIconUrl) }
         : {}),
     };
-    // Gleam's own requests sit outside the dApp pool, so sites filling it
-    // can't block a hardware send or a scan attestation.
     const fromSite = input.origin !== WALLET_APPROVAL_ORIGIN;
     const size = fromSite ? storedSize(record) : 0;
     if (size > PENDING_BYTES_PER_ORIGIN) {
@@ -301,11 +246,8 @@ export class ApprovalHandler {
       }
       return [...pending, record];
     });
-    // The preview is built after the caller read the active wallet, so a
-    // switch can land in between. `switchWallet` sets the new wallet before
-    // `rejectSwitchedApprovals` scans, so a record stored too late for that
-    // scan sees the new wallet here. No active wallet means none is left,
-    // which already rejects every pending request.
+    // `switchWallet` sets the new wallet before `rejectSwitchedApprovals` scans.
+    // This re-check catches a record stored too late for that scan to see.
     if (signsForActiveWallet(record)) {
       let active: string | null;
       try {
@@ -320,8 +262,8 @@ export class ApprovalHandler {
       }
     }
 
-    // Watch before presenting: a switch landing while the window opens
-    // writes its rejection then, and a later watcher would miss it.
+    // Watch before presenting: a rejection written while the window opens
+    // would be missed by a watcher started later.
     const resolution = this.awaitResolution(requestId, input.kind);
     try {
       await this.presenter.present(requestId);
@@ -333,20 +275,12 @@ export class ApprovalHandler {
     return resolution;
   }
 
-  /**
-   * Resolves once `resolveApproval` has written an `outcome` onto this
-   * request's pending record (observed via `StoragePort.watch`, which
-   * fires with the full new array on every write — including the
-   * one-tick write `resolveApproval` makes just before removing the
-   * record), or rejects on timeout.
-   */
   private async awaitResolution(requestId: string, kind: ApprovalRequest["kind"]): Promise<unknown> {
     return new Promise((resolve, reject) => {
       let timeout: ReturnType<typeof setTimeout>;
       const expireAt = (at: number) => {
         timeout = setTimeout(() => void expire(), Math.max(0, at - Date.now()));
       };
-      // A request waiting on a device runs to its own, extendable deadline.
       const expire = async () => {
         if (this.resolving.has(requestId)) {
           expireAt(Date.now() + RESOLVING_RECHECK_MS);
@@ -384,10 +318,6 @@ export class ApprovalHandler {
     });
   }
 
-  /**
-   * Also drops a record left behind by a service worker that restarted
-   * while its approval UI was up, even though nothing is awaiting it.
-   */
   private async rejectDismissed(requestId: string): Promise<void> {
     const outcome: ApprovalOutcome = { approved: false, error: "The approval was dismissed." };
     let rejected = false;
@@ -407,19 +337,13 @@ export class ApprovalHandler {
   private async findPending(requestId: string): Promise<PendingApprovalRecord> {
     const pending = await this.loadPending();
     const entry = pending.find((candidate) => candidate.request.requestId === requestId);
-    // Like `findLive`: a record that already carries an outcome is settled,
-    // not pending, so it must not be read or resolved again.
     if (!entry || entry.outcome) {
       throw new Error(userErrorMessage("approvalNotPending", { id: requestId }));
     }
     return entry;
   }
 
-  /**
-   * Like `findPending`, but a record past its deadline is timed out here,
-   * rejecting whoever still awaits it, rather than just hidden. `owned`
-   * is set when the caller has already claimed the request in `resolving`.
-   */
+  /** `owned` is set when the caller has already claimed the request in `resolving`. */
   private async findLive(requestId: string, owned: boolean): Promise<PendingApprovalRecord> {
     const entry = (await this.loadAllPending()).find((candidate) => candidate.request.requestId === requestId);
     if (!entry || entry.outcome) {
@@ -443,17 +367,11 @@ export class ApprovalHandler {
     throw new Error(TIMED_OUT);
   }
 
-  /** `ProtocolMap.getApproval` — read-only, called by the approval UI on mount. */
   async getApproval(req: { requestId: string }): Promise<ApprovalRequest> {
     return this.requestView(await this.findPending(req.requestId));
   }
 
-  /**
-   * `ProtocolMap.getApprovalData`: the whole text of the data a request
-   * signs, for a preview that shows only its start. `index` picks a data
-   * item; without it, the request's own payload. `null` where the bytes
-   * aren't text or nothing is signed there.
-   */
+  /** `index` picks a data item; without it, the request's own payload. `null` where the bytes aren't text. */
   async getApprovalData(req: { requestId: string; index?: number }): Promise<{ text: string | null }> {
     const entry = await this.findPending(req.requestId);
     if (entry.request.kind === "connect" || entry.request.kind === "addToken" || entry.signingInput === null) return { text: null };
@@ -466,20 +384,13 @@ export class ApprovalHandler {
     return { text: item ? decodeText(base64ToBytes(item.data)) : null };
   }
 
-  /** The request as the approval UI sees it: with the device's payloads once it waits on one. */
   private async requestView(entry: PendingApprovalRecord): Promise<ApprovalRequest> {
     const { origin, kind } = entry.request;
     const siteIcon =
       origin === WALLET_APPROVAL_ORIGIN || kind === "connect" ? null : ((await this.findActiveGrant(origin))?.icon ?? null);
     const request = siteIcon ? { ...entry.request, siteIcon } : entry.request;
-    // The wallet this request signs or sends from, pinned when the request
-    // was made. The approval shows it as From: the active wallet can be a
-    // different one by the time the window loads — a wallet-origin transfer
-    // survives a switch (`signsForActiveWallet` excludes Gleam's own
-    // requests from cancel-on-switch), so deriving From from the active
-    // wallet shows the wrong sender. Connect and addToken sign nothing,
-    // so they carry none; a pinned wallet that no longer exists leaves the
-    // view without one, and the UI then shows no From.
+    // Pinned to the wallet the request was made for, not the active wallet.
+    // A wallet-origin transfer survives a later switch.
     const signs = kind !== "connect" && kind !== "addToken";
     const source = signs && entry.walletId ? await this.keySession.getStoredWallet(entry.walletId) : null;
     const view = source ? { ...request, signingWallet: { id: source.id, address: source.address } } : request;
@@ -498,16 +409,6 @@ export class ApprovalHandler {
   }
 
   /**
-   * `ProtocolMap.resolveApproval` — called only from the approval UI
-   * (`APPROVAL_METHODS`, enforced by the dispatcher choke point, not by
-   * this handler). On a `connect` approval, creates and persists a real
-   * `Grant`. On a signing approval, performs the actual signing operation
-   * using the signing key `key-session.ts` cached at unlock (no password
-   * staging step needed any more — see this class's doc comment on why
-   * `unlockApprovalWallet` existed and `wallet-lifecycle.ts`'s doc comment
-   * for the superseding session-cache decision) and returns the result to
-   * the original caller, then takes the approval UI down.
-   *
    * If an approved request fails (locked wallet, network error), the dApp
    * is rejected with that error and this call throws it too. The window
    * stays open so the user sees why instead of a success message.
@@ -529,8 +430,7 @@ export class ApprovalHandler {
       } else {
         if (await this.grantLapsed(entry)) return await this.complete(entry, DISCONNECTED_OUTCOME, undefined);
         try {
-          // A window opened while unlocked stays open across a lock, so
-          // approving re-checks the lock instead of trusting the window.
+          // A window opened while unlocked stays open across a lock. Approving re-checks the lock.
           if (await this.keySession.isVaultLocked()) throw new Error(userErrorMessage("keyringLocked"));
           if (await this.signsOnDevice(entry)) {
             const view = await this.startDeviceSigning(entry);
@@ -554,27 +454,19 @@ export class ApprovalHandler {
     }
   }
 
-  /**
-   * Hands the outcome to whoever awaits the request, drops it, and closes
-   * its window. A failed outcome throws instead, leaving the window open
-   * to show why. A scan attestation keeps its window open too, and its
-   * result is returned for the window to show.
-   */
   private async complete(
     entry: PendingApprovalRecord,
     outcome: ApprovalOutcome,
     result: unknown,
   ): Promise<ApprovalShown | void> {
     const { requestId } = entry.request;
-    // Written in two steps (outcome attached, then removed) so a watcher
-    // observing this key sees the outcome at least once before the record
-    // disappears — see this class's doc comment.
+    // Outcome attached, then removed. A watcher on this key sees the
+    // outcome at least once before the record disappears.
     await this.updatePending((current) =>
       current.map((candidate) => (candidate.request.requestId === requestId ? { ...candidate, outcome } : candidate)),
     );
     await this.dropPending(requestId);
     if (outcome.error !== undefined) {
-      // Ended for the user rather than failed: nothing is left to show.
       if (!outcome.approved) await this.presenter.dismiss(requestId);
       throw new Error(outcome.error);
     }
@@ -584,16 +476,11 @@ export class ApprovalHandler {
     await this.presenter.dismiss(requestId);
   }
 
-  /** The site's grant was revoked or expired after it made this request. */
   private async grantLapsed(entry: PendingApprovalRecord): Promise<boolean> {
     return needsGrant(entry) && (await this.findActiveGrant(entry.request.origin)) === null;
   }
 
-  /**
-   * `grantLapsed` once the request's work is done. A revoke landing during
-   * it skipped the record, since it was resolving. A failed read keeps
-   * what was done rather than leave the request without an outcome.
-   */
+  /** A failed read keeps what was done rather than leave the request without an outcome. */
   private async lapsedSince(entry: PendingApprovalRecord): Promise<boolean> {
     try {
       return await this.grantLapsed(entry);
@@ -602,11 +489,7 @@ export class ApprovalHandler {
     }
   }
 
-  /**
-   * Withholds a signature or plaintext from a site that lost its grant
-   * while it was made. A request that already posted or stored something
-   * keeps its real outcome, so the site doesn't retry and send twice.
-   */
+  /** A request that already posted or stored something keeps its real outcome. The site then won't retry and send twice. */
   private async withheldIfLapsed(entry: PendingApprovalRecord, outcome: ApprovalOutcome): Promise<ApprovalOutcome> {
     if (!RESULT_ONLY_KINDS.has(entry.request.kind)) return outcome;
     return (await this.lapsedSince(entry)) ? DISCONNECTED_OUTCOME : outcome;
@@ -618,14 +501,7 @@ export class ApprovalHandler {
     return method !== null && isHardwareWalletMethod(method);
   }
 
-  /**
-   * The earliest of another idle window from now and the request's hard
-   * cap. The cap gives the device the same time past the kind's own
-   * review timeout that a dApp request gets past `APPROVAL_TIMEOUT_MS`,
-   * so a scan attestation approved late in its longer review still gets
-   * that time. For a dApp request it stays `APPROVAL_MAX_MS` from
-   * creation, which the page's own timeout is sized to.
-   */
+  /** Earliest of another idle window from now and the request's hard cap past its own review timeout. */
   private deviceDeadline(request: ApprovalRequest): number {
     const cap = reviewTimeoutMs(request.kind) + DEVICE_GRACE_MS;
     return Math.min(Date.now() + APPROVAL_TIMEOUT_MS, request.createdAt + cap);
@@ -654,7 +530,6 @@ export class ApprovalHandler {
     return this.requestView({ ...entry, device });
   }
 
-  /** `ProtocolMap.checkScanAttestation`. */
   async checkScanAttestation(req: { requestId: string }): Promise<AttestationCheck> {
     const entry = await this.findLive(req.requestId, false);
     if (entry.request.kind !== "scanAttestation") {
@@ -664,7 +539,6 @@ export class ApprovalHandler {
     return this.attestationSubmitter().check(parsedAttestationOf(this.signingInputOf(entry)), wallet?.address);
   }
 
-  /** `ProtocolMap.deviceActivity`. */
   async deviceActivity(req: { requestId: string }): Promise<{ deadline: number }> {
     const entry = await this.findLive(req.requestId, false);
     if (!entry.device) {
@@ -681,13 +555,7 @@ export class ApprovalHandler {
     return { deadline };
   }
 
-  /**
-   * `ProtocolMap.submitDeviceSignature`. Every signature is verified
-   * before any is applied, so a wrong one throws with nothing posted and
-   * the request still waiting. Once they verify, the request completes:
-   * a later failure (a gateway refusing the transaction) rejects the
-   * dApp, as it does for a keyfile wallet.
-   */
+  /** Every signature is verified before any is applied. A wrong one throws, with nothing posted and the request still waiting. */
   async submitDeviceSignature(req: { requestId: string; signatures: string[] }): Promise<ApprovalShown | void> {
     if (this.resolving.has(req.requestId)) {
       throw new Error(userErrorMessage("approvalResolving", { id: req.requestId }));
@@ -707,8 +575,7 @@ export class ApprovalHandler {
       let outcome: ApprovalOutcome;
       let result: unknown;
       try {
-        // Marked once the signatures check out, so a wrong one can be
-        // retried but a run a restart or failed save cut short never posts twice.
+        // `attempted` guards against a restart or failed save re-posting the same signature.
         if (entry.attempted) throw new Error(userErrorMessage("approvalResolving", { id: req.requestId }));
         await this.updatePending((current) =>
           current.map((candidate) => (candidate.request.requestId === req.requestId ? { ...candidate, attempted: true as const } : candidate)),
@@ -756,11 +623,7 @@ export class ApprovalHandler {
     return input;
   }
 
-  /**
-   * The hardware wallet's public fields. Its stored key must hash to its
-   * address, so a tampered record can't make the device sign as, or
-   * verify against, some other owner.
-   */
+  /** Its stored key must hash to its address. A tampered record can't make the device sign as another owner. */
   private async hardwareWallet(walletId: string): Promise<HardwareWalletInfo> {
     const wallet = await this.keySession.getStoredWallet(walletId);
     if (!wallet || !isHardwareWalletMethod(wallet.method) || wallet.publicKey.length === 0) {
@@ -772,10 +635,6 @@ export class ApprovalHandler {
     return { method: wallet.method, device: wallet.device ?? null, address: wallet.address, publicKey: wallet.publicKey };
   }
 
-  /**
-   * What a dApp's sign, dispatch or data-item request will sign, for any
-   * wallet kind. `method` decides whether a large dispatch can bundle.
-   */
   private async prepareDappPayloads(
     owner: string,
     method: WalletMethod,
@@ -808,7 +667,6 @@ export class ApprovalHandler {
     }
   }
 
-  /** Applies the signatures to `prepareDappPayloads`' result and returns what the dApp gets. */
   private async finishDappPayloads(
     owner: string,
     input: SigningRequestInput,
@@ -823,8 +681,7 @@ export class ApprovalHandler {
       case "dispatch":
         return finishDispatch(this.requireGatewayUrl(input), input.bundlerUrl ?? this.bundlerUrl, payload!, signature!, owner);
       case "signDataItem":
-        // Wander resolves to the raw signed item as an ArrayBuffer, which
-        // aoconnect's createDataItemSigner parses directly.
+        // Matches Wander: aoconnect's createDataItemSigner expects the raw signed item as an ArrayBuffer.
         return toArrayBuffer(await finishDataItem(dataItemOf(payload), signature!, owner));
       case "batchSignDataItem":
         return (await finishDataItems(payloads.map(dataItemOf), signatures, owner)).map(toArrayBuffer);
@@ -889,7 +746,6 @@ export class ApprovalHandler {
           signature!,
           owner,
         );
-        // A dApp's transferAoTokens resolves to `{ id }`; a wallet send to `submitTransfer`'s `{ txId }`.
         return input.kind === "transfer" ? { txId } : { id: txId };
       }
       case "setNameTarget":
@@ -927,7 +783,6 @@ export class ApprovalHandler {
     return transfers as DeviceNameTargetSubmitter;
   }
 
-  /** Built from the stored request the user approved, never from its preview. */
   private nameTargetRequestOf(walletId: string, input: SigningRequestInput): NameTargetRequest {
     const name = input.nameTarget;
     if (!name) throw new Error(dappError("A setNameTarget approval is missing its name."));
@@ -951,11 +806,6 @@ export class ApprovalHandler {
     };
   }
 
-  /**
-   * A send from the popup by a hardware wallet: reviewed and signed in the
-   * approval window like a dApp's request, with Gleam as the origin.
-   * Resolves to `submitTransfer`'s `{ txId }` once the transfer is posted.
-   */
   async requestWalletTransfer(req: WalletTransferRequest): Promise<{ txId: string }> {
     return this.requestWalletApproval<{ txId: string }>({
       kind: "transfer",
@@ -971,11 +821,6 @@ export class ApprovalHandler {
     });
   }
 
-  /**
-   * A name change from the popup by a hardware wallet: reviewed and signed
-   * in the approval window, with Gleam as the origin. Resolves to the
-   * posted `set`'s `{ txId }`.
-   */
   async requestNameTarget(req: NameTargetRequest): Promise<{ txId: string }> {
     return this.requestWalletApproval<{ txId: string }>({
       kind: "setNameTarget",
@@ -985,11 +830,6 @@ export class ApprovalHandler {
     });
   }
 
-  /**
-   * Has a hardware wallet sign the Gleam Points ownership transaction for
-   * `message` (`core/points/ownership.ts`) in the approval window. Resolves
-   * once the device's signature has verified against the wallet's key.
-   */
   async requestPointsProof(req: { walletId: string; message: string }): Promise<PointsDeviceProof> {
     return this.requestWalletApproval<PointsDeviceProof>({
       kind: "pointsProof",
@@ -998,7 +838,6 @@ export class ApprovalHandler {
     });
   }
 
-  /** An approval the wallet itself asks for, with Gleam as the origin and no dApp payload or tags. */
   private async requestWalletApproval<T>(input: WalletApprovalInput): Promise<T> {
     const result = await this.requestApproval({
       ...input,
@@ -1009,20 +848,12 @@ export class ApprovalHandler {
     return result as T;
   }
 
-  /**
-   * Asks the user to sign a community scan attestation the Gleam site
-   * handed over, then submits it to the points API. Resolves to the
-   * server's verdict, which the window also shows; rejects with
-   * `ApprovalDeclinedError` if the user doesn't approve.
-   */
   async requestScanAttestation(req: {
     origin: string;
     walletId: string;
     address: string;
     attestation: ParsedAttestation;
   }): Promise<SiteAttestResponse> {
-    // One at a time: a second link, or the same one sent twice, focuses
-    // the window already open instead of stacking signing prompts.
     if (this.attesting) {
       await this.focusPendingAttestation();
       return attestFailure("busy", req.attestation.release);
@@ -1046,7 +877,6 @@ export class ApprovalHandler {
     }
   }
 
-  /** Focuses a scan attestation's window if one is pending; says whether there was one. */
   private async focusPendingAttestation(): Promise<boolean> {
     const pending = (await this.loadPending()).find((entry) => entry.request.kind === "scanAttestation");
     if (!pending) return false;
@@ -1071,19 +901,10 @@ export class ApprovalHandler {
     return this.performSigning(entry);
   }
 
-  /**
-   * Grants `origin` from the popup's "Use Gleam here", where the user
-   * picked the permissions themselves, so no approval window opens.
-   */
   grantSite(req: { origin: string; permissions: PermissionType[]; favIconUrl?: string | null }): Promise<Grant> {
     return this.grants.grantSite(req);
   }
 
-  /**
-   * Adds to the address the request was made for, even if the user has
-   * switched wallets since: that is the address the window showed.
-   * Resolves to `undefined`, as Wander's `addToken` does.
-   */
   private async addToken(entry: PendingApprovalRecord): Promise<undefined> {
     if (!this.tokens) {
       throw new Error(dappError("addToken is not wired to a token list. ApprovalHandler was constructed without one."));
@@ -1097,14 +918,9 @@ export class ApprovalHandler {
   }
 
   /**
-   * Reads the already-unlocked signing key and performs the real
-   * cryptographic operation the approved preview described — everything
-   * `buildSigningPreview` computed (recipient/amount/payload hash/tags)
-   * is display-only; the actual operation is re-derived here from
-   * `signingInput`'s typed fields, never from the decoded preview.
-   * Throws if the wallet isn't currently unlocked (`key-session.ts` has
-   * no cached key for it). The approval window unlocks before it shows
-   * the request, so this only fires if the wallet locks in between.
+   * The operation is re-derived from `signingInput`'s typed fields, never
+   * from the preview `buildSigningPreview` computed. The preview is
+   * display-only.
    */
   private async performSigning(entry: PendingApprovalRecord): Promise<unknown> {
     const input = this.signingInputOf(entry);
@@ -1113,8 +929,6 @@ export class ApprovalHandler {
     if (!walletId) {
       throw new Error(dappError(`Approval request "${entry.request.requestId}" has no wallet to sign with.`));
     }
-    // Encryption needs only the public key, which every wallet kind
-    // stores, so it never touches the key cache.
     if (input.kind === "encrypt") {
       if (!input.encryptAlgorithm) {
         throw new Error(dappError("encrypt requires an algorithm."));
@@ -1137,7 +951,6 @@ export class ApprovalHandler {
       case "dispatch":
       case "signDataItem":
       case "batchSignDataItem": {
-        // A cached key means a keyfile wallet even if its record can't be read.
         const method = (await this.keySession.getWalletMethod(walletId)) ?? "jwk";
         const payloads = await this.prepareDappPayloads(signer.owner, method, input);
         assertPreparedMatches(input, payloads, signer.address);
@@ -1157,11 +970,11 @@ export class ApprovalHandler {
         return new Uint8Array(await vaultSignMessage(signer, toArrayBuffer(input.payload), input.hashAlgorithm));
       }
 
-      // A keyfile proves ownership with signMessage in PointsHandler and never reaches here.
+      // A keyfile proves ownership via PointsHandler.signMessage and never reaches here.
       case "pointsProof":
         throw new Error(dappError("Only a hardware wallet proves ownership through the approval window."));
 
-      // A keyfile signs a name change in TransferHandler.setNameTarget, after the popup's review.
+      // A keyfile signs via TransferHandler.setNameTarget and never reaches here.
       case "setNameTarget":
         throw new Error(dappError("Only a hardware wallet changes a name through the approval window."));
 
@@ -1182,15 +995,7 @@ export class ApprovalHandler {
     return input.gatewayUrl;
   }
 
-  /**
-   * Finalizes an approved `transferAoTokens` request by reusing the exact
-   * same `TransferHandler.submitTransfer` path the popup's `SendView`
-   * already goes through (`token`/`recipient`/`amount`/`fee`, plus
-   * the `walletId` this Grant resolved) — no new signing path, no
-   * duplicate AO-messaging client wiring. Returns `AoTokenTransferResult`
-   * shape (`{ id }`), mirroring `submitTransfer`'s `{ txId }` under the
-   * ArConnect-compatible `dispatch()`-style field name the dApp expects.
-   */
+  /** Mirrors `submitTransfer`'s `{ txId }`, under the field name a dApp's ArConnect-compatible `dispatch()` expects. */
   private async performTransfer(walletId: string, input: SigningRequestInput): Promise<{ id: string } | { txId: string }> {
     if (!this.transfers) {
       throw new Error(
@@ -1202,11 +1007,7 @@ export class ApprovalHandler {
     return input.kind === "transfer" ? { txId } : { id: txId };
   }
 
-  /**
-   * The wallet's stored public key (`owner`). It must hash to the
-   * wallet's address, so a tampered or corrupted record can't redirect
-   * what a dApp encrypts.
-   */
+  /** Must hash to the wallet's address. A tampered or corrupted record can't redirect what a dApp encrypts. */
   private async storedOwner(walletId: string): Promise<string> {
     const wallet = await this.keySession.getStoredWallet(walletId);
     if (!wallet || wallet.publicKey.length === 0) {
@@ -1218,36 +1019,21 @@ export class ApprovalHandler {
     return wallet.publicKey;
   }
 
-  /**
-   * Rejects the approvals still waiting on a wallet that is being removed.
-   * Grants are left alone: they belong to the site and follow whichever
-   * wallet is active, so removing one of several wallets disconnects nobody.
-   */
+  /** Grants are left alone. They follow whichever wallet is active, so removing one of several wallets disconnects nobody. */
   async rejectWalletApprovals(walletId: string): Promise<void> {
     await this.rejectPendingWhere((entry) => entry.walletId === walletId, "The wallet was removed.");
   }
 
-  /** Rejects the dApp signing requests made for another wallet than `walletId`, which just became active. */
   async rejectSwitchedApprovals(walletId: string): Promise<void> {
     await this.rejectPendingWhere((entry) => signsForActiveWallet(entry) && entry.walletId !== walletId, WALLET_SWITCHED);
   }
 
-  /**
-   * Revokes every Grant and rejects every pending approval, for when no
-   * wallet is left (a reset, or removing the last one). Returns the revoked
-   * origins, which should be told they're disconnected.
-   */
   async revokeAllAccess(reason = "The wallet was reset."): Promise<string[]> {
     const origins = await this.grants.revokeAll();
     await this.rejectPendingWhere(() => true, reason);
     return origins;
   }
 
-  /**
-   * Skips requests `resolveApproval` is already finishing: it re-reads the
-   * record to attach its outcome, and signing fails on its own once the
-   * wallet's key is gone.
-   */
   private async rejectPendingWhere(
     matches: (entry: PendingApprovalRecord) => boolean,
     error: string,
@@ -1269,19 +1055,12 @@ export class ApprovalHandler {
     await Promise.all([...rejected].map((requestId) => this.presenter.dismiss(requestId)));
   }
 
-  /**
-   * Revokes a Grant — ends all access it covered immediately: the site's
-   * requests still waiting for approval are rejected and their windows
-   * closed. A pending connect stays, since approving it is a fresh grant.
-   * One already being resolved is caught by `lapsedSince` once its work
-   * is done (`withheldIfLapsed`).
-   */
+  /** A pending connect stays, since approving it is a fresh grant. */
   async revokeGrant(req: { origin: string }): Promise<void> {
     await this.grants.revoke(req.origin);
     await this.rejectPendingWhere((entry) => needsGrant(entry) && entry.request.origin === req.origin, SITE_DISCONNECTED);
   }
 
-  /** Read-only list of connected origins, for the `connected-apps` popup view. */
   async getConnectedApps(): Promise<Grant[]> {
     return this.grants.load();
   }

@@ -3,9 +3,7 @@ import type { BadgePort } from "@gleam/core";
 import type { LockIndicatorPort } from "@gleam/runtime/src/platform.ts";
 import type { PriceTickerPort } from "@gleam/runtime/src/price-ticker.ts";
 
-// The toolbar icon has one badge. The attention dot, which asks the person to
-// do something, takes it over from the price ticker until it clears.
-// White on a deep purple is about 11.6:1, which keeps the tiny badge text legible.
+// The attention dot replaces the price ticker on the toolbar badge until it clears.
 const BADGE_BACKGROUND = "#4a0d9a";
 const BADGE_TEXT = "#ffffff";
 let dotVisible = false;
@@ -19,7 +17,6 @@ async function renderBadge(): Promise<void> {
   await browser.action.setBadgeTextColor({ color: BADGE_TEXT });
 }
 
-/** Implements `BadgePort` over `browser.action`: a single bullet. */
 export const actionBadge: BadgePort = {
   async setDot(visible) {
     dotVisible = visible;
@@ -27,7 +24,6 @@ export const actionBadge: BadgePort = {
   },
 };
 
-/** Implements `PriceTickerPort` on the same badge as the dot. */
 export const actionPriceTicker: PriceTickerPort = {
   async setText(text) {
     tickerText = text;
@@ -35,7 +31,6 @@ export const actionPriceTicker: PriceTickerPort = {
   },
 };
 
-/** Implements `LockIndicatorPort` by swapping the toolbar icon for its locked variant. */
 export const actionLockIcon: LockIndicatorPort = {
   async setLocked(locked) {
     const suffix = locked ? "-locked" : "";

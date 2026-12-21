@@ -1,19 +1,10 @@
 import { cn } from "./cn";
 
-/**
- * A single transient bar pinned to the bottom of the current screen, for a
- * lightweight confirmation that offers one reversing action — e.g. "Contact
- * deleted" + "Undo" after Settings' Contacts screen removes a row with no
- * confirmation dialog. Deliberately not a stack/queue: callers hold at most
- * one toast in local state (`message: string | null`) and replace it
- * outright on the next dismissal-worthy action, matching how sparingly
- * DESIGN.md wants transient UI used.
- */
+/** Not a stack or queue. Callers hold at most one toast in local state and replace it on the next one. */
 export interface ToastProps {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
-  /** Wraps a sentence that doesn't fit on one line instead of cutting it off. */
   multiline?: boolean;
   className?: string;
 }

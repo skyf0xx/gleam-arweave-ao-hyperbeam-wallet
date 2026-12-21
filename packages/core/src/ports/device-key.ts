@@ -1,10 +1,9 @@
 import type { DevicePublicJwk } from "../points/identity";
 
 export interface DeviceKey {
-  /** RFC 7638 thumbprint of `publicKey`; the server's device id. */
+  /** The standard thumbprint of the public key. Used as the server's device id. */
   id: string;
   publicKey: DevicePublicJwk;
-  /** Non-extractable: it can sign but its bytes can never be read back. */
   privateKey: CryptoKey;
 }
 

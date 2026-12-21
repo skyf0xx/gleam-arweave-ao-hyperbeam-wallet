@@ -5,7 +5,6 @@ import { errorText } from "@gleam/app/src/i18n/errors.ts";
 import { t, useT } from "@gleam/app/src/i18n/index.tsx";
 import { errorMessage } from "@gleam/core";
 
-/** Rewrites the background's refusals into copy for the connect page. */
 export function backgroundErrorText(error: unknown): string {
   const message = errorMessage(error);
   if (/unlock/i.test(message)) {
@@ -14,7 +13,6 @@ export function backgroundErrorText(error: unknown): string {
   return errorText(error);
 }
 
-/** Calls `onClose` `ms` after `done` turns true, so the tab closes itself once the device is connected. */
 export function useAutoClose(done: boolean, onClose: () => void, ms: number): void {
   useEffect(() => {
     if (!done) return;

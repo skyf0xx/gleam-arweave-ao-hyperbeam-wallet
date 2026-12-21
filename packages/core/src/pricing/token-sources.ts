@@ -3,21 +3,18 @@ import type { TokenMetadata } from "../models/token-metadata";
 
 /**
  * The single source of truth for every token this wallet knows how to
- * identify and price. One entry per token: `processId` is `null` for AR
- * (it isn't an AO process), and set for every AO token. `packages/ui`'s
- * `DEFAULT_AO_TOKEN`/`DEFAULT_AR_TOKEN` import `DEFAULT_TOKEN_REGISTRY`
- * from here rather than redefining the AO process id, so it exists in
- * exactly one place.
+ * identify and price. One entry per token. `processId` is null for AR,
+ * since it isn't an AO process, and set for every AO token.
+ * `packages/ui` imports this registry rather than redefining the AO
+ * process id, so it exists in exactly one place.
  *
- * `priceSource` is `null` for any token with no confirmed CoinGecko/
- * CoinPaprika listing — there is no reliable way to discover a price-
- * provider id for an arbitrary AO process at runtime, so an unmapped
- * token's price is "unavailable", never guessed.
+ * `priceSource` is null for any token with no confirmed listing on a
+ * price provider. There's no reliable way to find a price-provider id
+ * for an arbitrary AO process at runtime. An unmapped token's price
+ * stays "unavailable" rather than guessed.
  */
-/** CoinGecko's own id strings, not our token tickers. */
 export type CoinGeckoId = "arweave" | "ao-computer" | (string & {});
 
-/** CoinPaprika's own id strings (e.g. "ar-arweave"), not our tickers. */
 export type CoinPaprikaId = "ar-arweave" | (string & {});
 
 export interface TokenPriceSource {
@@ -28,7 +25,7 @@ export interface TokenPriceSource {
 export interface RegisteredToken {
   ticker: string;
   name: string;
-  /** `null` for AR; the AO process id (or another token's process id) otherwise. */
+  /** Null for AR. Otherwise the token's AO process id. */
   processId: string | null;
   priceSource: TokenPriceSource | null;
 }
@@ -51,27 +48,23 @@ export const DEFAULT_TOKEN_REGISTRY: readonly RegisteredToken[] = [
 export const AR_TOKEN = DEFAULT_TOKEN_REGISTRY[0] as RegisteredToken;
 export const AO_TOKEN = DEFAULT_TOKEN_REGISTRY[1] as RegisteredToken;
 
-/** Looks up a registered token's price source by AO `processId`, or `null` if unmapped. */
 export function priceSourceForProcessId(processId: string): TokenPriceSource | null {
   return DEFAULT_TOKEN_REGISTRY.find((token) => token.processId === processId)?.priceSource ?? null;
 }
 
-/** `true` if `processId` has a hardcoded entry in `DEFAULT_TOKEN_REGISTRY`. */
 export function isRegisteredProcessId(processId: string): boolean {
   return DEFAULT_TOKEN_REGISTRY.some((token) => token.processId === processId);
 }
 
 /**
- * Identifies an AO token not present in `DEFAULT_TOKEN_REGISTRY` by
- * reading its process-spawn tags via the gateway's GraphQL endpoint
- * (`queryTokenMetadata`) — a fallback for tokens the registry doesn't
- * know about, with no dryrun/CU round-trip of its own.
+ * Identifies an AO token not in the registry, by reading its spawn
+ * tags from the gateway. It's a fallback for unknown tokens, with no
+ * extra network round-trip of its own.
  *
- * A registered `processId` is never looked up this way — callers should
- * check `isRegisteredProcessId`/`priceSourceForProcessId` first. On any
- * lookup failure, returns `null` rather than throwing; a caller that
- * needs to distinguish "no metadata" from "gateway error" should call
- * `queryTokenMetadata` directly instead.
+ * A registered process id is never looked up this way: callers should
+ * check the registry first. On any lookup failure this returns null
+ * instead of throwing. A caller that needs to tell "no metadata" apart
+ * from "gateway error" should call `queryTokenMetadata` directly instead.
  */
 export async function resolveUnregisteredTokenMetadata(
   processId: string,
@@ -86,15 +79,14 @@ export async function resolveUnregisteredTokenMetadata(
 }
 
 /**
- * Current spot price of one registered token in the currency the request
- * named, keyed the same way `TokenBalance`/`DEFAULT_TOKEN_REGISTRY`
- * entries are (`processId: null` for AR). `price: null` means it couldn't
- * be computed (both providers, or the exchange rate, unavailable) — never
- * a fabricated `0`.
+ * Current spot price of one registered token, in the currency the
+ * request named. Keyed like the token registry, with a null process id
+ * for AR. A null price means it couldn't be computed: both providers,
+ * or the exchange rate, were unavailable. It's never a fake 0.
  */
 export interface TokenPrice {
   processId: string | null;
   price: number | null;
-  /** Fractional price move over 24 hours, in the same currency. `null` when unknown, or when the token is the currency itself. */
+  /** Fractional price move over 24 hours, in the same currency. Null when unknown, or when the token is the currency itself. */
   change24h: number | null;
 }

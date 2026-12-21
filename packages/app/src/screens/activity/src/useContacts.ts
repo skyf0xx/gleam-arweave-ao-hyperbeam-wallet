@@ -3,10 +3,10 @@ import type { Contact, RuntimePort } from "@gleam/core";
 import { walletQueryKeys } from "./queryKeys";
 
 /**
- * Shared, cached source of truth for the address book — one list for the
- * whole vault, not scoped to `wallet.address` (see `walletQueryKeys.contacts`).
- * `SendView`'s recipient list and (part 2) Settings' contacts screen both
- * read through this one query.
+ * Shared, cached source of truth for the address book. One list for the
+ * whole vault, not scoped to a single wallet address. `SendView`'s
+ * recipient list and Settings' contacts screen both read through this
+ * one query.
  */
 export function useContacts(runtime: RuntimePort) {
   return useQuery({
@@ -33,10 +33,9 @@ export function useSaveContact(runtime: RuntimePort) {
 }
 
 /**
- * Settings' Contacts screen deletes with no confirmation dialog beyond an
- * undo toast (per `todo.md`'s "Address book, part 2" spec: "a contact is
- * only a label") — undo is just calling `useSaveContact` again with the
- * same address/name, not a separate "undelete" wire message.
+ * Settings' Contacts screen deletes with no confirmation dialog beyond
+ * an undo toast. Undo just calls `useSaveContact` again with the same
+ * address and name. There's no separate "undelete" message.
  */
 export function useDeleteContact(runtime: RuntimePort) {
   const queryClient = useQueryClient();

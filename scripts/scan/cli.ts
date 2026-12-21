@@ -27,7 +27,6 @@ export function renderJson(outcome: Outcome): string {
 export async function main(argv: string[], deps: Deps, io: { out: (text: string) => void; tty: boolean }): Promise<number> {
   const { values, positionals: positional } = parseArgs({ args: argv, options: { area: { type: "string" }, json: { type: "boolean" } }, allowPositionals: true, strict: false });
   const json = values.json === true;
-  // A bare `--area` names no area: the commands report it, so it stays an empty string.
   const area = values.area === undefined ? undefined : typeof values.area === "string" ? values.area : "";
   const command = COMMANDS.find((c) => c === positional[0]);
   let outcome: Outcome;

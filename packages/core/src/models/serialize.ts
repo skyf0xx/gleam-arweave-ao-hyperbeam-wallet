@@ -32,7 +32,6 @@ export class KeyedQueue<K> {
     return run;
   }
 
-  /** Keys with a task queued or running. */
   get size(): number {
     return this.tails.size;
   }

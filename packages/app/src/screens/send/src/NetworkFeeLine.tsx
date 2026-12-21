@@ -3,10 +3,7 @@ import type { TransferFeeQuote } from "@gleam/core";
 import { useLocale, useT } from "../../../i18n";
 import { feeText } from "../../../transfer-review/model";
 
-/**
- * The fee on compose, fetched while the user types. A failed quote shows
- * nothing here: Continue fetches it again and shows the error.
- */
+// A failed quote shows nothing here: Continue fetches it again and shows the error.
 export function NetworkFeeLine({ quote, fiat }: { quote: UseQueryResult<TransferFeeQuote>; fiat?: string }) {
   const t = useT();
   const locale = useLocale();

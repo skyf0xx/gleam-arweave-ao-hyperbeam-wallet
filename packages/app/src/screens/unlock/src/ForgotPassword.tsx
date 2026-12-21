@@ -3,14 +3,6 @@ import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { useT } from "../../../i18n";
 
-/**
- * Explicit, plainly-worded destructive reset, never a silent delete.
- * Requires an extra confirmation tap before `onReset` fires, on top of the
- * screen's own explicit copy, since wiping every locally stored vault
- * cannot be undone. The reset action uses the shared
- * `Button variant="destructive"` (the only place the warning-red accent
- * is allowed to render) rather than a hand-rolled red button.
- */
 export interface ForgotPasswordProps {
   onReset: () => void;
   onCancel: () => void;

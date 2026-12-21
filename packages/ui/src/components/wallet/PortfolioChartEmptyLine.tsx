@@ -1,12 +1,7 @@
 import { useUiLabels } from "../../labels";
 import { buildLinePath, CHART_HEIGHT, CHART_WIDTH, type ChartPoint } from "./chart-path";
 
-/**
- * Fed through the same `buildLinePath` used for real data — a gentle
- * hand-authored wave rather than a flat line, so the shimmer has a line
- * worth traveling along. Only for a zero-balance wallet; never alongside
- * real values.
- */
+/** A soft hand-drawn wave, not a flat line. The shimmer has a shape to travel along. */
 const EMPTY_STATE_POINTS: ChartPoint[] = [
   { timestamp: 0, value: 0.3 },
   { timestamp: 1, value: 0.55 },
@@ -19,7 +14,6 @@ const EMPTY_STATE_POINTS: ChartPoint[] = [
 
 const EMPTY_LINE = buildLinePath(EMPTY_STATE_POINTS);
 
-/** The empty chart: a faint beam-tinted wave with a light traveling along it. */
 export function PortfolioChartEmptyLine() {
   const labels = useUiLabels();
   return (

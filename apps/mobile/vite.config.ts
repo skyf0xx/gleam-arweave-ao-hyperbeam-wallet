@@ -4,8 +4,7 @@ import { fileURLToPath } from "node:url";
 import { build, defineConfig, type Plugin } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 
-// The page's CSP blocks Vite's HMR websocket, which the browser preview
-// (`pnpm --filter @gleam/mobile dev`) needs. Dev server only: builds keep it.
+// The page's CSP blocks Vite's HMR websocket. Dev server only.
 const devCsp = {
   name: "gleam-dev-csp",
   apply: "serve" as const,
@@ -15,11 +14,9 @@ const devCsp = {
 const PROVIDER_SCRIPT_ID = "virtual:gleam-provider-script";
 
 /**
- * Builds `src/provider/index.ts` into one IIFE and hands it to the app as a
- * string, which native injects into dApp pages. It is a separate build
- * because the page needs a single classic script with nothing to load, and
- * Android wraps it in a block (`if (window === window.top) { … }`), where
- * an IIFE is still valid.
+ * Builds `src/provider/index.ts` into one IIFE that native injects into dApp
+ * pages. Android wraps it in a block, `if (window === window.top) { … }`.
+ * An IIFE is still valid there.
  */
 const providerScript: Plugin = {
   name: "gleam-provider-script",
@@ -36,7 +33,6 @@ const providerScript: Plugin = {
       build: {
         write: false,
         minify: true,
-        // Each page gets the provider inline; a source map would only add bytes.
         sourcemap: false,
         rolldownOptions: { input: entry, output: { format: "iife", codeSplitting: false } },
       },
@@ -54,15 +50,11 @@ export default defineConfig({
     tailwindcss(),
     devCsp,
     providerScript,
-    // The Keystone UR registry subclasses `stream.Transform` at import time
-    // and, like `@gleam/keystone`, uses `Buffer`, which the plugin's default
-    // globals supply.
+    // The Keystone UR registry subclasses `stream.Transform` at import time and uses `Buffer`.
     nodePolyfills({ include: ["stream", "events"] }),
   ],
-  // Capacitor serves `dist/` from its own origin root on iOS and Android,
-  // but relative URLs keep the bundle loadable from any path.
+  // Relative URLs keep the bundle loadable from any path.
   base: "./",
   build: { outDir: "dist", emptyOutDir: true },
-  // Matches the `type: "module"` the runtime worker is constructed with.
   worker: { format: "es" },
 });

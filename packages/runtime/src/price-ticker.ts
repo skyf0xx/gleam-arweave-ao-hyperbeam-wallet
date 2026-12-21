@@ -30,11 +30,7 @@ export interface PriceTickerReads {
   getPortfolioHistory(req: { range: "24H"; scope: "all"; currency: DisplayCurrency }): Promise<PortfolioHistory>;
 }
 
-/**
- * The price on the toolbar icon: AO's or AR's, or the value of every wallet
- * together, in the display currency, which the badge leaves unmarked. It reads the same prices the main
- * screen does, so the two agree. With the ticker off it makes no request.
- */
+/** Reads the same prices the main screen does, so the two agree. With the ticker off it makes no request. */
 export class PriceTickerHandler {
   constructor(
     private readonly storage: StoragePort,
@@ -54,12 +50,7 @@ export class PriceTickerHandler {
     await this.refresh();
   }
 
-  /**
-   * Puts the current price on the icon. A price that can't be read leaves
-   * the last one up, since a stale figure for a few minutes beats a blank
-   * icon that flickers on every dropped request. Never throws: it runs on a
-   * timer, and the setting's save must not fail over a network error.
-   */
+  /** A price that can't be read leaves the last one up: a stale figure beats a blank icon flickering on every dropped request. */
   async refresh(): Promise<void> {
     try {
       const ticker = await this.get();
@@ -84,11 +75,7 @@ export class PriceTickerHandler {
   }
 }
 
-/**
- * Refreshes the icon on a timer and once at startup, which also puts it
- * back after a browser restart clears badges. Register it while the
- * background script loads (`TimerPort.every`).
- */
+/** The startup refresh also puts the icon back after a browser restart clears badges. */
 export function registerPriceTickerAlarm(handler: PriceTickerHandler, timer: TimerPort): void {
   timer.every(PRICE_TICKER_ALARM_NAME, REFRESH_PERIOD_MINUTES, () => {
     void handler.refresh();

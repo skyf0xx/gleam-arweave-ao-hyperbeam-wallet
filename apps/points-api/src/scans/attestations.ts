@@ -34,12 +34,10 @@ import { paidPlaces } from "./places";
 import { AttestationListCache, type UnpaidReason } from "./attestation-listing";
 import { LIVENESS_WINDOW_MS } from "../points/snapshot";
 
-// JSON has no undefined, so this only refuses a body without the key.
 const attestation = z.unknown().refine((value) => value !== undefined);
 
 export const checkRequest = z.object({
   attestation,
-  /** The wallet that will sign. With it the dry run also reports `already_attested`, which is wallet-specific. */
   address: owner.optional(),
 });
 export type CheckRequest = z.infer<typeof checkRequest>;
@@ -49,28 +47,20 @@ export type SubmitRequest = z.infer<typeof submitRequest>;
 
 export interface CheckResult {
   attestationId: string;
-  /** What the wallet signs. */
   message: string;
   paidPlacesLeft: number;
-  /** Paid scans the release has taken; the places it opened are this plus `paidPlacesLeft`. */
   paidScans: number;
-  /** The area the challenge was drawn from. */
   area: ScanAreaId;
 }
 
 export interface SubmitResult {
   attestationId: string;
-  /** Atomic points credited now; "0" once the paid places are taken. */
   points: string;
   paid: boolean;
-  /** Null when `paid`, and for a scan recorded before the reason was kept. */
   unpaidReason: UnpaidReason | null;
   paidPlacesLeft: number;
-  /** Paid scans the release has taken, this one included. */
   paidScans: number;
-  /** Null only when retrying a scan recorded before areas. */
   area: ScanAreaId | null;
-  /** 1 for the wallet's first scan of the release; null only when retrying a scan recorded before rounds. */
   round: number | null;
 }
 
@@ -89,11 +79,6 @@ interface Checked {
   area: ScanAreaId;
 }
 
-/**
- * The checks that don't need the signer (SCANS.md checks 2 and 3), shared
- * by the dry run and the real submission so an agent sees the same issues
- * before the user is asked to sign. It collects every issue it can.
- */
 async function checkAgainstRelease(
   db: Queryable,
   github: GithubClient,
@@ -156,7 +141,6 @@ function invalidAttestation(issues: ScanIssue[]): ScanFailure {
   return { ok: false, status: 400, code: "invalid_attestation", error: issues[0]!.message, issues };
 }
 
-/** Everything `POST /attestations` checks except the signature, wallet liveness and registration; the one-per-area rule only when the request names the wallet. */
 export async function checkAttestation(
   db: Queryable,
   github: GithubClient,
@@ -187,13 +171,7 @@ export async function checkAttestation(
   });
 }
 
-/**
- * Accepts a signed attestation and credits its points, in the order
- * SCANS.md lists the checks. Everything that changes state happens in one
- * transaction under a per-release lock, so two scans can't both take the
- * last paid place or the same round, and a challenge or a wallet's scan of
- * an area can't be used twice.
- */
+// Runs in one transaction under a per-release lock. Two scans cannot claim the same paid place or round.
 export async function submitAttestation(
   db: Db,
   github: GithubClient,
@@ -206,7 +184,6 @@ export async function submitAttestation(
   const attestation = parsed.attestation;
   const id = await attestationId(attestation);
 
-  // 1. Signature, then wallet.
   const expected = buildAttestMessage(attestation.release, id);
   if (request.message !== expected) {
     return failure(
@@ -237,7 +214,6 @@ export async function submitAttestation(
     );
   }
 
-  // A retry after a lost response gets the original answer back.
   const earlier = await db.query<{ paid: boolean; unpaid_reason: UnpaidReason | null; points: string; area: string | null; round: number | null }>(
     `SELECT a.paid, a.unpaid_reason, a.area, a.round,
             coalesce((SELECT sum(amount_atomic) FROM scan_points WHERE attestation_id = a.id AND kind = 'scan'), 0)::text AS points
@@ -262,13 +238,11 @@ export async function submitAttestation(
     };
   }
 
-  // 2 and 3. Release, commit, challenge and answers.
   const checked = await withGithub(() => checkAgainstRelease(db, github, attestation, now));
   if (!checked.ok) return checked;
 
   const outcome = await db.transaction(async (tx): Promise<{ ok: true; result: SubmitResult } | ScanFailure> => {
     await tx.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`attest:${attestation.release}`]);
-    // Leave deletes the wallet under this row lock's conflict, so the points below can't point at a gone wallet.
     const held = await tx.query("SELECT 1 FROM wallets WHERE address = $1 FOR SHARE", [address]);
     if (held.rows.length === 0) return notRegistered();
 
@@ -280,13 +254,9 @@ export async function submitAttestation(
       return failure(409, "challenge_used", "challenge", "This challenge was already used; run `pnpm scan start` for a new one.");
     }
 
-    // 4. One scan per wallet per area of a release.
     const refused = await refuseScannedArea(tx, address, attestation.release, checked);
     if (refused) return refused;
 
-    // 5. Paid places, shared by every round. A scan past them is still
-    // recorded. A scan that earns nothing (no snapshot day yet) doesn't use
-    // one up. Each further round pays ROUND_STEP_PERCENT more of the place.
     const round = (await walletRoundsDone(tx, address, attestation.release)) + 1;
     const { left, taken } = await paidPlaces(tx, github, attestation.release);
     const points = left > 0 ? roundReward(await scanReward(tx, now), round) : 0n;
@@ -334,7 +304,6 @@ export async function submitAttestation(
   return outcome;
 }
 
-/** The wallet's non-voided scans of the release; the next one is this plus one. */
 export async function walletRoundsDone(db: Queryable, address: string, release: string): Promise<number> {
   return queryNumber(
     db,
@@ -344,7 +313,6 @@ export async function walletRoundsDone(db: Queryable, address: string, release: 
   );
 }
 
-/** `already_attested` when the wallet has scanned the challenge's area, naming the least-covered area it can scan instead. */
 async function refuseScannedArea(db: Queryable, address: string, release: string, checked: Checked): Promise<ScanFailure | null> {
   const scanned = await walletAreas(db, address, release);
   if (!scanned.has(checked.area)) return null;
@@ -369,15 +337,11 @@ function notRegistered(): ScanFailure {
 }
 
 export interface ScanRewardBasis {
-  /** The latest completed snapshot day before today's (UTC), or null before there is one. */
   day: string | null;
-  /** Total holding points issued on `day`; 0 when it is null. */
   issuedAtomic: bigint;
-  /** What a paid scan earns if submitted now: 0.1% of `issuedAtomic`, truncated. */
   rewardAtomic: bigint;
 }
 
-/** The snapshot day a scan submitted at `now` is paid from, and what it pays. */
 export async function scanRewardBasis(db: Queryable, now: Date): Promise<ScanRewardBasis> {
   const { rows } = await db.query<{ day: string | null; total: string }>(
     `SELECT to_char(d.day, 'YYYY-MM-DD') AS day, coalesce(sum(p.holding_atomic), 0)::text AS total
@@ -390,7 +354,6 @@ export async function scanRewardBasis(db: Queryable, now: Date): Promise<ScanRew
   return { day: rows[0]!.day, issuedAtomic, rewardAtomic: scanRewardOf(issuedAtomic) };
 }
 
-/** What a paid place earns before its round's step. */
 export async function scanReward(tx: Queryable, now: Date): Promise<bigint> {
   return (await scanRewardBasis(tx, now)).rewardAtomic;
 }

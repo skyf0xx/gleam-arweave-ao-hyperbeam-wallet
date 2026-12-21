@@ -10,15 +10,13 @@ export interface DiscoverTokensOptions {
   address: string;
   gatewayUrl: string;
   fetchImpl?: typeof fetch;
-  /** Pages (100 each) read per source. */
   maxPages?: number;
-  /** Distinct processes kept, newest first. */
   maxCandidates?: number;
   concurrency?: number;
   budgetMs?: number;
   /**
-   * Called with the `arweave-scheduler@1.0` tokens as soon as their scans
-   * finish, ahead of the Credit-Notice scan, which can take 20s.
+   * Called with the L1-scheduled tokens as soon as their scan finishes,
+   * ahead of the Credit-Notice scan, which can take up to 20 seconds.
    */
   onL1Tokens?: (tokens: TokenMetadata[]) => Promise<void>;
 }
@@ -27,17 +25,17 @@ const DEFAULTS = { maxPages: 2, maxCandidates: 50, concurrency: 4, budgetMs: 20_
 const DESCRIPTOR_BUDGET_MS = 15_000;
 
 /**
- * The fungible tokens `address` has on-chain history with, from the
- * gateway alone (no balance reads):
+ * The fungible tokens an address has on-chain history with, from the
+ * gateway alone. This never reads a balance.
  *
- * - `arweave-scheduler@1.0` tokens: L1 transfers naming `address` as
- *   recipient, market orders it placed, and tokens it was the initial
- *   holder of. Each candidate's spawn tags must classify it as a fungible
- *   `token@1.0` process, so collectibles and unrelated processes drop out.
- * - Legacy tokens: the `From-Process` of every `Credit-Notice` an
- *   `AO_MU_SIGNERS` wallet pushed to `address`. The MU signature only
- *   proves some process emitted the notice, not that it is a real token:
- *   the MU forwards whatever a process sends.
+ * - L1-scheduled tokens: transfers naming the address as recipient,
+ *   market orders it placed, and tokens it was the initial holder of.
+ *   Each candidate's spawn tags must classify it as a fungible token
+ *   process, so collectibles and unrelated processes drop out.
+ * - Legacy tokens: the source process of every Credit-Notice a known MU
+ *   wallet pushed to the address. The MU's signature only proves some
+ *   process sent the notice, not that it's a real token. The MU
+ *   forwards whatever a process gives it.
  *
  * Nothing here is trusted. Ticker, name, denomination and balance all
  * come from the process itself, so anyone can spawn one that credits
@@ -45,11 +43,11 @@ const DESCRIPTOR_BUDGET_MS = 15_000;
  * unverified, never price them, and drop any that impersonate a
  * registry token.
  *
- * Returns spawn-tag metadata for each, so the caller can cache it. A
- * legacy token's ticker and denomination are usually set in Lua rather
- * than tagged, so they may still be `null` here. Whether the wallet still
- * holds anything is the caller's balance read to decide. Throws when the
- * gateway can't be queried at all.
+ * Returns the spawn-tag metadata for each, for the caller to cache. A
+ * legacy token's ticker and denomination are usually set in code
+ * rather than tagged, so they may still come back null here. Whether
+ * the wallet still holds anything is left to the caller's own balance
+ * read. Throws only if the gateway can't be queried at all.
  */
 export async function discoverTokens(options: DiscoverTokensOptions): Promise<TokenMetadata[]> {
   const { address, gatewayUrl } = options;
@@ -66,8 +64,8 @@ export async function discoverTokens(options: DiscoverTokensOptions): Promise<To
   const { scan, scanMany } = scanner(options.budgetMs ?? DEFAULTS.budgetMs);
 
   const classify = async (ids: string[], legacyIds: ReadonlySet<string>): Promise<TokenMetadata[]> => {
-    // Its own budget: a slow Credit-Notice scan (arweave.net can take
-    // 15s+) must not leave the candidates it did find unclassified.
+    // Runs on its own budget. A slow Credit-Notice scan can take 15
+    // seconds or more, and shouldn't leave found candidates unclassified.
     const descriptors = await scanner(DESCRIPTOR_BUDGET_MS).fetchTags(ids);
     const found: TokenMetadata[] = [];
     for (const id of ids) {
@@ -91,8 +89,8 @@ export async function discoverTokens(options: DiscoverTokensOptions): Promise<To
         owners: [...AO_MU_SIGNERS],
         recipients: [address],
       },
-      // Checked again: a gateway that ignored `owners` would let a
-      // notice no MU signed through.
+      // Checked again here: a gateway that ignored the owner filter
+      // could let through a notice no MU actually signed.
       (node) =>
         node.owner && AO_MU_SIGNERS.includes(node.owner.address)
           ? tagValue(node.tags, "From-Process")
@@ -119,7 +117,7 @@ export async function discoverTokens(options: DiscoverTokensOptions): Promise<To
     try {
       await options.onL1Tokens(await classify(l1Ids.slice(0, maxCandidates), new Set()));
     } catch {
-      // Early results only; the full pass below classifies these again.
+      // These are early results. The full pass below classifies them again.
     }
   }
 

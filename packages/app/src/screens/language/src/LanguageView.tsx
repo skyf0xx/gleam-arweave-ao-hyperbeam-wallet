@@ -28,7 +28,6 @@ const FLAGS: Record<Language, string> = {
   "zh-TW": twFlag,
 };
 
-/** Picks the language the wallet is shown in; the choice applies at once and stays on this device. */
 export interface LanguageViewProps {
   onBack: () => void;
 }

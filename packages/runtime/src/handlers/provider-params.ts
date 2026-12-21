@@ -2,14 +2,6 @@ import { base64UrlToBytes, normalizeEncryptAlgorithm, type EncryptAlgorithm, err
 import { decodeTaggedBinary, encodeTaggedBinary, isArrayBuffer } from "@gleam/messaging/src/page-protocol.ts";
 import { dappError } from "../dapp-error";
 
-/**
- * Decodes what `window.arweaveWallet` sends for each provider method. The
- * provider posts named arguments (`{ data, options }`, `{ data, signature,
- * publicKey, options }`, …) with binary values as `TaggedBinary`, so this
- * is the one place those arguments become typed values the background can
- * act on.
- */
-
 export type HashAlgorithm = "SHA-256" | "SHA-384" | "SHA-512";
 
 const HASH_ALGORITHMS: readonly HashAlgorithm[] = ["SHA-256", "SHA-384", "SHA-512"];
@@ -30,17 +22,12 @@ export function encodeProviderResult(result: unknown): unknown {
   return encodeTaggedBinary(result);
 }
 
-/**
- * Reads a binary argument. `strings` says how a string is accepted, if at
- * all: Wander's `encrypt` takes UTF-8 text, and `verifyMessage` takes a
- * base64url signature.
- */
+/** `strings` says how a string is accepted, if at all: Wander's `encrypt` takes UTF-8 text, `verifyMessage` a base64url signature. */
 export function readBytes(
   value: unknown,
   name: string,
   strings: "reject" | "utf8" | "base64url" = "reject",
 ): Uint8Array<ArrayBuffer> {
-  // Nothing larger can be approved, so it isn't copied or hashed either.
   const tooLarge = (bytes: number) => {
     if (bytes > REQUEST_BYTES_LIMIT) {
       throw new Error(dappError("Gleam refused this request because it is too large to hold for approval."));
@@ -87,14 +74,7 @@ export function readHashAlgorithm(options: unknown, method: string): HashAlgorit
   return hashAlgorithm as HashAlgorithm;
 }
 
-/**
- * Accepts `{ name: "RSA-OAEP", label? }`, rebuilt with only the fields
- * that are set so a `null` or `{}` from the page is dropped or rejected
- * before an approval window opens. AES params are refused, since Wander
- * only ever fails on them. Wander's deprecated `{ algorithm, hash, salt }`
- * form uses a hybrid RSA+AES construction this wallet does not implement,
- * so it is rejected rather than silently encrypted some other way.
- */
+/** Wander's deprecated `{ algorithm, hash, salt }` form uses a hybrid RSA+AES construction this wallet doesn't implement, and is rejected rather than silently encrypted some other way. */
 export function readEncryptAlgorithm(options: unknown, method: "encrypt" | "decrypt"): EncryptAlgorithm {
   const algorithm = readOptions(options, method);
   if (!algorithm) {
@@ -124,14 +104,7 @@ export interface ProviderTransaction {
   last_tx?: string;
 }
 
-/**
- * A site's request is held for approval only up to 2 MiB once stored, as
- * base64 with field overhead (`PENDING_BYTES_PER_ORIGIN` in `approval.ts`),
- * so more raw bytes than this can never be approved. Counting them as they
- * are read refuses such a request before the background decodes, hashes
- * and encodes all of it. Each tag and item also counts a byte, so a long
- * list of empty ones is bounded too.
- */
+/** Matches `PENDING_BYTES_PER_ORIGIN` in `approval.ts`; counted as bytes are read, so an oversized request is refused before decoding all of it. */
 const REQUEST_BYTES_LIMIT = 2 * 1024 * 1024;
 
 type SpendBytes = (bytes: number) => void;
@@ -191,11 +164,7 @@ function readAtomicAmount(value: unknown, field: string, method: string): string
   return amount;
 }
 
-/**
- * Reads the transaction `sign` and `dispatch` receive. The provider sends
- * arweave-js's `Transaction.toJSON()`, where `data` and each tag name and
- * value are base64url. A plain object may carry `data` as bytes instead.
- */
+/** The provider sends arweave-js's `Transaction.toJSON()`, where `data` and each tag are base64url; a plain object may carry `data` as bytes instead. */
 export function readTransaction(value: unknown, method: "sign" | "dispatch"): ProviderTransaction {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(dappError(`${method} requires a transaction.`));
@@ -234,19 +203,15 @@ export function readTransaction(value: unknown, method: "sign" | "dispatch"): Pr
     throw new Error(dappError(`${method}: transaction target must be an Arweave address.`));
   }
 
-  // A reward of "0" is what a default-constructed arweave-js Transaction
-  // carries, and the network never accepts it, so the gateway's price is
-  // fetched instead.
+  // "0" is a default-constructed arweave-js Transaction's reward, never accepted by the network; the gateway's price is fetched instead.
   const reward = readAtomicAmount(transaction.reward, "reward", method);
 
-  // arweave-js decodes last_tx strictly and would otherwise throw a bare
-  // "Invalid character" DOMException while signing.
+  // arweave-js decodes last_tx strictly and would otherwise throw a bare "Invalid character" DOMException while signing.
   const lastTx = readOptionalString(transaction.last_tx, "last_tx", method);
   if (lastTx !== undefined) decodeBase64Url(lastTx, "transaction last_tx", method);
 
-  // AR moved to no one: the approval preview has no recipient to show it
-  // against, and the Ledger app refuses the same shape.
   const quantity = readAtomicAmount(transaction.quantity, "quantity", method);
+  // AR moved to no one has no recipient for the approval preview to show, and the Ledger app refuses the same shape.
   if (target === undefined && quantity !== undefined && BigInt(quantity) > 0n) {
     throw new Error(dappError(`${method}: a transaction with a quantity needs a target.`));
   }
@@ -272,11 +237,7 @@ export interface ProviderDataItem {
 /** ANS-104 stores the anchor as its raw 32 bytes, and arbundles encodes the string as UTF-8. */
 const ANCHOR_BYTES = 32;
 
-/**
- * Reads one data item the way Wander's `signDataItem` takes it: `data` is
- * UTF-8 text or bytes, and tags are plain `{ name, value }` text (not
- * base64url like a transaction's).
- */
+/** `data` is UTF-8 text or bytes; tags are plain `{ name, value }` text, not base64url like a transaction's. */
 export function readDataItem(
   value: unknown,
   method: "signDataItem" | "batchSignDataItem",

@@ -3,13 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 const COUNT_MS = 800;
 const HIGHLIGHT_MS = 1600;
 
-/**
- * Counts `value` (an atomic-integer string) up from the last shown value
- * when `trigger` changes between two loaded states, such as a refreshed
- * settled total after an invited friend joins. The total also ticks every
- * second, so a plain change in `value` is never animated. A null trigger
- * means nothing is loaded yet, and the first load never animates.
- */
+// Counts up only when `trigger` changes between two loaded states; a plain
+// change in `value` (the per-second tick) is never animated. A null trigger
+// means nothing is loaded yet, so the first load never animates.
 export function useCountUp(value: string, trigger: string | null): { shown: string; highlighted: boolean } {
   const [counting, setCounting] = useState<string | null>(null);
   const [highlighted, setHighlighted] = useState(false);
@@ -20,8 +16,6 @@ export function useCountUp(value: string, trigger: string | null): { shown: stri
   const highlightTimerRef = useRef(0);
   valueRef.current = value;
 
-  // A layout effect, so the count starts from the old number before the
-  // new total is ever painted.
   useLayoutEffect(() => {
     const previousTrigger = lastTriggerRef.current;
     lastTriggerRef.current = trigger;

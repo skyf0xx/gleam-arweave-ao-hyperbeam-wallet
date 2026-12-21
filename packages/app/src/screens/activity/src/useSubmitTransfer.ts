@@ -14,18 +14,7 @@ export interface SubmitTransferResult {
   txId: string;
 }
 
-/**
- * Wraps the existing `submitTransfer` `runtime.send` call as a mutationFn
- * and, on success, invalidates both the balances and activity queries
- * for `address`. Both `SendView` and `MainScreenView` read through
- * `useBalances`/`useActivity` keyed on the same `walletQueryKeys`
- * builders, so invalidating here is sufficient; neither screen needs its
- * own invalidation call.
- *
- * `address` is the sender's own address (not the recipient) — it's the
- * wallet whose balance/activity actually changed as a result of this
- * send.
- */
+/** `address` is the sender's own address, not the recipient. */
 export function useSubmitTransfer(runtime: RuntimePort, address: string) {
   const queryClient = useQueryClient();
 

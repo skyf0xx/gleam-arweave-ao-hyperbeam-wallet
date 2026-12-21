@@ -13,59 +13,12 @@ import { CHART_HEIGHT, CHART_WIDTH, chartCoordinates, downsample, toPolyline, to
 import { useUiLabels, useUiLocale } from "../../labels";
 
 /**
- * The main screen's total-portfolio-value chart — a hand-rolled SVG
- * line/area chart rather than a charting library, given extension
- * bundle-size sensitivity. No charting library appears anywhere in this
- * workspace's `pnpm-lock.yaml`.
+ * Hand-rolled SVG, not a charting library, to keep the extension bundle small.
  *
- * Purely presentational: `points` is the already-fetched, already-priced
- * series (`PortfolioHistory.series`, via `@gleam/core`'s barrel), and
- * the caller (`MainScreenView`) owns fetching per range and the
- * loading/error states. Switching `activeRange` is the caller's
- * responsibility too — this component only renders the 5 tabs and
- * reports clicks via `onRangeChange`, so range/chart/%-change/
- * period-label always update together from one fetch.
- *
- * `onRetry` (set by the caller when the active range's fetch failed)
- * swaps just the value/chart area for `NetworkErrorBanner` — the range
- * tabs always render regardless, so a failed range never strands the
- * user without a way to click back to a previously-cached range.
- *
- * Scope toggle: when the caller passes `onToggleScope` (only worth it with
- * more than one wallet), the chart area itself is the switch between the
- * active wallet's total and every wallet's. Nothing marks it at rest
- * beyond a pointer cursor. A click briefly crossfades the %-change to the
- * view now showing, so the note sits beside the figure it describes
- * rather than floating over the chart like a tooltip.
- *
- * Headline: the large figure is the total value unless the caller passes
- * `headline` (a token balance), which demotes the total to a smaller line
- * beside the %-change. `onToggleMasked` makes that figure a button that
- * hides or shows balances; `masked` swaps both figures for dots.
- *
- * `layout="compact"` moves the chart beside the figures as a small sparkline,
- * which leaves more of the popup for the token list. `layout="minimal"` drops
- * the chart and the range tabs, so the %-change names its range beside it.
- * Tapping that range steps to the next one, and the empty space beside the
- * figures takes over the chart's scope toggle. Neither is marked beyond a
- * pointer cursor; they're there for people who go looking.
- *
- * `loading` has nothing to show yet, so the chart and figures shimmer.
- * `cached` shows restored figures at full strength while they are read
- * again; they settle once when fresh ones land. Figures never dim.
- *
- * Color rule: the %-change uses `--color-positive`/`--color-negative`,
- * never `--color-beam-red`/`--color-beam-green` (identity-only). The line
- * and area use `--color-chart-up`/`--color-chart-down`, which light maps to
- * those same two and dark maps to the foreground, so in dark only the
- * figure says which way it went. Referenced as raw CSS custom properties
- * since `isPositive` picks per render and SVG attributes need a color
- * value, not a class name.
- *
- * Dark also smooths the line and fades the area out toward the bottom.
- * Silica does the same but
- * drops the area and colours the line (`--color-chart-line-up`/`-down`).
- * These are `layered:` classes so light renders as before.
+ * The % change always uses `--color-positive` and `--color-negative`, never `--color-beam-red` or `--color-beam-green`, which are for identity only.
+ * The line and area use `--color-chart-up` and `--color-chart-down` as raw CSS values. SVG attributes need a color value, not a class name.
+ * `isPositive` picks them per render.
+ * Dark mode maps both to the foreground, so only the figure shows which way it went.
  */
 export interface PortfolioChartPoint {
   timestamp: number;
@@ -85,48 +38,26 @@ export interface PortfolioChartProps {
   activeRange: PortfolioChartRange;
   onRangeChange: (range: PortfolioChartRange) => void;
   loading?: boolean;
-  /**
-   * The figures show restored data that fresh data hasn't replaced yet. They
-   * render as-is, settle once when this goes false, and the totals tick once
-   * at that switch. Keep it true until every input feeding the total is fresh.
-   */
   cached?: boolean;
-  /** Tells this chart's figures apart across wallets; the range, scope and currency are added here. */
   walletKey?: string;
-  /**
-   * Set when the active range's fetch failed (thrown query error, or a
-   * resolved-but-empty series). Replaces just the value/chart area with
-   * `NetworkErrorBanner`; the range tabs below stay rendered regardless.
-   */
   onRetry?: () => void;
-  /** With `onRetry`: the retry is in flight, so the banner shows it's working. */
   retrying?: boolean;
   scope?: PortfolioScope;
-  /** Makes the chart area toggle `scope`. Leave unset when there's only one wallet. */
   onToggleScope?: () => void;
-  /**
-   * Shown as the large figure in place of the total value, e.g.
-   * `{ amount: "12.5", unit: "AR", value: 12.5 }`. `value` lets a change tick
-   * over; without it the figure swaps.
-   */
   headline?: CurrencyValueParts & { value?: number };
   masked?: boolean;
   onToggleMasked?: () => void;
   layout?: HeaderStyle;
-  /** Extra classes for the chart box, e.g. to bleed it past the caller's padding. */
   chartClassName?: string;
   className?: string;
 }
 
 const SCOPE_FLASH_MS = 2500;
 
-/** Enough to keep the trend's shape without packing several points into each pixel, which reads as a thick, jagged line. */
 const SPARKLINE_POINTS = 32;
 const CHART_POINTS = 90;
-/** The lowest point sits this far up the chart's 40 units, so the shading shows beneath it. */
 const CHART_BOTTOM_INSET = 8;
 
-/** A chart's range tab, shared by every chart so the pickers can't drift apart. */
 export function rangeTabClass(selected: boolean): string {
   return cn(
     "rounded-md px-2.5 py-1 text-caption font-semibold phone:hit-target",
@@ -164,7 +95,6 @@ export function PortfolioChart({
   const locale = useUiLocale();
   const [flash, setFlash] = useState<string | null>(null);
   const flashTimerRef = useRef<number | null>(null);
-  // Keeps the scope text through its fade-out instead of blanking first.
   const lastFlashRef = useRef("");
   useEffect(() => () => {
     if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
@@ -182,7 +112,6 @@ export function PortfolioChart({
   if (flash) lastFlashRef.current = flash;
   const isPositive = change >= 0;
   const isEmpty = currentValue === 0 && points.every((point) => point.value === 0);
-  // A wallet holding nothing over this range has no change to show, so the % and range tabs give way to the placeholder.
   const showsHistory = loading || !isEmpty;
   const coords = chartCoordinates(downsample(points, compact ? SPARKLINE_POINTS : CHART_POINTS), compact ? undefined : CHART_BOTTOM_INSET);
   const linePoints = toPolyline(coords);
@@ -194,9 +123,7 @@ export function PortfolioChart({
   const lineColorVar = isPositive ? "var(--color-chart-up)" : "var(--color-chart-down)";
   const chartLineColorVar = isPositive ? "var(--color-chart-line-up)" : "var(--color-chart-line-down)";
   const totalText = masked ? HIDDEN_AMOUNT : formatCurrencyValue(currentValue, currency, locale);
-  // Both run on every render so hook order holds; masked figures never show a frame.
   const totalParts = formatCurrencyParts(currentValue, currency, locale);
-  // While loading, `currentValue` is a stand-in, so the first real figure swaps in rather than ticking up from it.
   const figureIdentity = `${walletKey}|${activeRange}|${scope}|${currency}`;
   const total = useAnimatedNumber({
     value: loading ? Number.NaN : currentValue,
@@ -220,8 +147,6 @@ export function PortfolioChart({
       ? { amount: headlineFigure.text, unit: headline.unit }
       : { amount: total.text, unit: totalParts.unit };
   const headlineTrend = masked ? null : headline ? headlineFigure.trend : total.trend;
-  // The range tabs already name the period, so the scope note briefly takes the %-change's place instead.
-  // The note is out of flow: sized into the badge, it would keep the badge as wide as itself after fading.
   const changeBadge = (
     <span className="relative text-label font-semibold tabular-nums">
       <span
@@ -279,7 +204,6 @@ export function PortfolioChart({
   const chart = (
     <ChartArea onToggle={onToggleScope ? toggleScope : undefined} scope={scope} compact={compact} className={chartClassName} actionLabel={scope === "all" ? labels.chart.showThisWallet : labels.chart.showAllWallets}>
       {loading ? (
-        // Faded: a chart is mostly white, so a full-strength block is heavier than what replaces it.
         <div className="h-full w-full gleam-shimmer rounded-md opacity-60" />
       ) : points.length === 0 ? (
         <div className="flex h-full w-full items-center justify-center text-caption text-faint">
@@ -288,8 +212,6 @@ export function PortfolioChart({
       ) : isEmpty ? (
         <PortfolioChartEmptyLine />
       ) : (
-        // The dot is positioned against this box, so padding on the chart area insets both together.
-        // Light's shading ends on the box's edge, so rounding the box's bottom corners rounds the shading.
         <div className="relative h-full w-full overflow-hidden rounded-b-[5px] layered:overflow-visible layered:rounded-none">
         <svg
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
@@ -399,7 +321,6 @@ interface ChartAreaProps {
   children: ReactNode;
 }
 
-/** The chart slot, full width or a sparkline beside the figures: a plain box, or a button over it when the scope toggle is enabled. */
 function ChartArea({ onToggle, scope, compact, actionLabel, className, children }: ChartAreaProps) {
   const size = cn(compact ? "h-8 w-32 flex-shrink-0" : cn("h-16 w-full phone:[@media(max-height:700px)]:h-12", className));
   if (!onToggle) return <div className={size}>{children}</div>;

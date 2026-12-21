@@ -2,12 +2,7 @@ import * as React from "react";
 import { cn } from "./cn";
 import { useUiLabels } from "../labels";
 
-/**
- * File drop target. Presentational and content-agnostic: hands the
- * dropped/selected `File` up via `onFile` and lets the caller own the
- * read (text parse, size validation, etc.) — this primitive never
- * assumes the file is JSON/a keyfile specifically.
- */
+/** Works with any content. It passes the dropped or picked `File` to `onFile`. The caller reads the file. */
 export interface FileDropzoneProps {
   label?: string;
   hint?: string;

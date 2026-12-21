@@ -5,35 +5,28 @@ const RETENTION_DAYS = 28;
 
 export interface CodeKindCounts {
   redemptions: number;
-  /** Redeemed installs that registered at least one wallet. */
   claims: number;
-  /** claims / redemptions, or null with no redemptions. */
   claimRate: number | null;
 }
 
 export interface DropCodeStats {
   code: string;
   label: string;
-  /** null is unlimited. */
   seats: number | null;
   used: number;
   left: number | null;
   firstRedeemedAt: Date | null;
   lastRedeemedAt: Date | null;
-  /** First to last redemption, in milliseconds. */
   drainMs: number | null;
 }
 
 export interface Funnel {
   member: CodeKindCounts;
   drop: CodeKindCounts;
-  /** Member-code redemptions whose install has registered, each giving seats back. */
   seatsRefilled: number;
-  /** Seats left across all member codes under the Phase 1 rule. */
   memberSeatsUnused: number;
   dropCodes: DropCodeStats[];
   retention: {
-    /** Claimed redemptions at least 28 days old. */
     eligible: number;
     retained: number;
     rate: number | null;
@@ -46,13 +39,7 @@ function counts(redemptions: number, claims: number): CodeKindCounts {
 
 const CLAIMED_SQL = "EXISTS (SELECT 1 FROM wallet_devices w WHERE w.device_id = ir.device_id)";
 
-/**
- * Leaving deletes the device and, by cascade, its redemption, so installs
- * that left are absent from every number here.
- */
 export async function readFunnel(db: Queryable, now: Date): Promise<Funnel> {
-  // A redemption belongs to a drop code if it is in `drop_codes`, otherwise
-  // it is a member code.
   const split = await db.query<{ is_drop: boolean; redemptions: string; claims: string }>(
     `SELECT (dc.code IS NOT NULL) AS is_drop,
             count(*)::text AS redemptions,

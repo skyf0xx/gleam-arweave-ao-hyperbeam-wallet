@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 // @ts-check
-// Release gate: a version may be tagged only when security/audits/v<version>.md
-// exists and no security-surface file changed after the commit it audited.
-// Plain .mjs with JSDoc so it runs on bare Node with no build step.
+// A plain .mjs file with JSDoc. It runs on bare Node with no build step.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -34,7 +32,6 @@ function unquote(raw) {
 }
 
 /**
- * Parses a `[a, "b, c"]` list; commas inside quotes stay in the item.
  * @param {string} raw
  * @returns {string[]}
  */
@@ -45,8 +42,6 @@ export function parseList(raw) {
 }
 
 /**
- * Reads the `---`-fenced frontmatter at the top of an audit file. Only the
- * flat `key: value` and `key: [list]` forms the template uses are supported.
  * @param {string} text
  * @returns {{ meta: AuditMeta, body: string }}
  * @throws {Error} when the fence or a required key is missing
@@ -83,8 +78,6 @@ export function parseFrontmatter(text) {
 }
 
 /**
- * Reads the markdown table under the `## Findings` heading. Columns are found
- * by header name, so their order doesn't matter.
  * @param {string} body
  * @returns {Finding[]}
  * @throws {Error} on a missing column or an unknown severity or status
@@ -122,7 +115,6 @@ export function parseFindings(body) {
         summary: c[cols.summary] ?? "",
         status: (c[cols.status] ?? "").toLowerCase(),
       };
-      // An unknown value fails loudly, so a typo can't hide an open finding.
       if (!SEVERITIES.includes(finding.severity)) {
         throw new Error(`finding ${finding.id || "(no id)"} has unknown severity "${finding.severity}"`);
       }
@@ -157,7 +149,6 @@ export function git(cwd, args) {
 }
 
 /**
- * The root of the git repository holding `cwd`, or null outside one.
  * @param {string} cwd
  * @returns {string | null}
  */
@@ -167,9 +158,6 @@ export function repoRoot(cwd) {
 }
 
 /**
- * Calls `refuse` unless `root` is on `branch` with no uncommitted changes to
- * tracked files. Untracked files can't end up in a tagged commit, so they
- * don't count, nor do changes to the repo-relative paths in `allowDirty`.
  * @param {string} root
  * @param {string} branch
  * @param {string} wrongBranchHint what follows `on "<branch>"` in the reason when the branch is wrong
@@ -194,18 +182,9 @@ export function readVersion(root) {
   return pkg.version;
 }
 
-/**
- * The app package.json files whose "version" the release bump rewrites on
- * every release (`scripts/app-versions.mjs`). The root package.json needs
- * no carve-out: its version stays 0.0.0, so the bump never touches it.
- */
 export const VERSION_ONLY_FILES = ["apps/extension/package.json", "apps/mobile/package.json"];
 
 /**
- * True when `file` differs between `commit` and the working tree only in
- * its top-level "version" field. Any other difference — a script, a
- * dependency, a reordered file, unparseable JSON — returns false, so the
- * gate still fails on it.
  * @param {string} root
  * @param {string} commit
  * @param {string} file
@@ -227,7 +206,6 @@ export function isVersionOnlyChange(root, commit, file) {
 }
 
 /**
- * Runs every check against the repo at `cwd` and stops at the first failure.
  * @param {{ cwd?: string }} [options]
  * @returns {GateResult}
  */
@@ -272,8 +250,6 @@ export function runGate({ cwd = process.cwd() } = {}) {
     return { ok: false, reason: `audited commit ${meta.commit} is not an ancestor of HEAD` };
   }
 
-  // The union of the audited and current lists, so dropping a path from
-  // surface.txt doesn't take that path's changes out of the comparison.
   let paths;
   try {
     const current = surfacePaths(readFileSync(join(root, SURFACE_FILE), "utf8"));
@@ -286,9 +262,6 @@ export function runGate({ cwd = process.cwd() } = {}) {
 
   const diff = git(root, ["diff", "--name-only", meta.commit, "HEAD", "--", ...paths]);
   if (!diff.ok) return { ok: false, reason: `git diff failed: ${diff.out}` };
-  // The release bump rewrites the version in the two app package.json
-  // files on every release, so a change to nothing but that field is not
-  // a surface change. Anything else in those files still fails the gate.
   const changed =
     diff.out === "" ? [] : diff.out.split("\n").filter((file) => !isVersionOnlyChange(root, meta.commit, file));
   if (changed.length > 0) {

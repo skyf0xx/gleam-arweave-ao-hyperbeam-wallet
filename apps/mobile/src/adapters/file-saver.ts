@@ -4,7 +4,6 @@ import { bytesToBase64, type FileDownloadResult } from "@gleam/core";
 import { serveOnce } from "./comlink-guard";
 import { SAVER_REQUEST, type FileSaver } from "./download-channel";
 
-/** The parts of the two plugins this saver uses. */
 export interface SaverPlugins {
   writeFile(options: { path: string; data: string; directory: Directory; recursive: boolean }): Promise<{ uri: string }>;
   rmdir(options: { path: string; directory: Directory; recursive: boolean }): Promise<void>;
@@ -12,24 +11,20 @@ export interface SaverPlugins {
   share(options: { files: string[] }): Promise<unknown>;
 }
 
-/**
- * The one cache folder Android's `FileProvider` shares
- * (`res/xml/file_paths.xml`), so a share can't reach the rest of the cache.
- */
+/** On Android, `FileProvider` shares only this cache folder (`res/xml/file_paths.xml`). */
 export const EXPORTS_DIR = "gleam-exports";
 const FOLDER_PREFIX = "gleam-export-";
 
-// Folders this page session has made, which a sweep must not delete under a save.
+// A sweep never deletes a folder that a save in this session is using.
 const live = new Set<string>();
 
-// Both platforms reject with this exact message when the user closes the
-// sheet without choosing a target (SharePlugin.swift, SharePlugin.java).
+// Both platforms reject with this message when the share sheet closes without an answer.
 const SHARE_CANCELLED = "Share canceled";
 
 /**
- * Writes the file to the app's cache (never backed up), shares it, and
- * deletes it once the sheet closes. The file sits in its own folder so the
- * share sheet shows the name the runtime chose without a clash.
+ * Shares the file from the app's cache. The cache is never backed up. The file
+ * is deleted when the sheet closes. Each save gets its own folder. The share
+ * sheet then shows the chosen name.
  */
 export function createFileSaver(plugins: SaverPlugins): FileSaver {
   return {
@@ -59,10 +54,6 @@ export function createFileSaver(plugins: SaverPlugins): FileSaver {
   };
 }
 
-/**
- * Removes export folders an earlier run left in the cache, such as when the
- * app was killed while the share sheet was open. Errors are ignored.
- */
 export async function sweepExports(plugins: SaverPlugins): Promise<void> {
   try {
     const { files } = await plugins.readdir({ path: EXPORTS_DIR, directory: Directory.Cache });
@@ -85,20 +76,14 @@ const capacitorPlugins: SaverPlugins = {
   share: (options) => Share.share(options),
 };
 
-/** Sweeps leftovers with the real plugins. */
 export function sweepCapacitorExports(): Promise<void> {
   return sweepExports(capacitorPlugins);
 }
 
-/** The saver on the real plugins. */
 export function createCapacitorFileSaver(): FileSaver {
   return createFileSaver(capacitorPlugins);
 }
 
-/**
- * Serves `saver` to the worker on the channel it opens in
- * `createWorkerDownloads`. Only the first request is served.
- */
 export function serveFileSaver(worker: Worker, saver: FileSaver): void {
   serveOnce(worker, SAVER_REQUEST, saver, ["save"]);
 }

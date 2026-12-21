@@ -133,11 +133,7 @@ export class SiteWalletHandler {
     });
   }
 
-  /**
-   * For when the last wallet goes: with no wallet, every site goes back to
-   * the other one. Resolves to the sites that were on Gleam, so their open
-   * tabs can be told.
-   */
+  /** Resolves to the sites that were on Gleam, so their open tabs can be told. */
   async forgetGleamSites(): Promise<string[]> {
     const sites = await this.loadOrigins(GLEAM_SITES_KEY);
     await this.deps.storage.remove(GLEAM_SITES_KEY);

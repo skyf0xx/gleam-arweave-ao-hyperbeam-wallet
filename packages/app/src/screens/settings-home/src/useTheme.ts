@@ -4,11 +4,11 @@ import { applyDocumentTheme, loadStoredTheme, useSharedTheme } from "../../../th
 
 const THEME_QUERY_KEY = ["themePreference"] as const;
 
-/** The stored theme, changed at once on screen and put back if saving fails. */
 export function useTheme(runtime: RuntimePort) {
   const shared = useSharedTheme();
   const queryClient = useQueryClient();
-  // A shared theme already holds the stored value; this copy serves a host without one.
+  // A shared theme already holds the stored value; this local query only
+  // serves a host without one.
   const local = useQuery({
     queryKey: THEME_QUERY_KEY,
     queryFn: () => loadStoredTheme(runtime),

@@ -6,10 +6,9 @@ type Handler = { postMessage?: unknown };
 type BridgeWindow = { webkit?: { messageHandlers?: Record<string, Handler | undefined> } } & Record<string, unknown>;
 
 /**
- * The native handler's send, bound now. The script runs at document start,
- * before any page script, so a page that later replaces the handler,
- * `postMessage`, `Function.prototype.call` or `JSON` can't intercept or
- * rewrite what the provider sends.
+ * Runs at document start, before any page script. A page that later
+ * replaces the handler, `postMessage`, `Function.prototype.call` or
+ * `JSON` can't intercept or rewrite what the provider sends.
  */
 function captureSend(): ((text: string) => void) | null {
   const bridgeWindow = window as unknown as BridgeWindow;
@@ -24,17 +23,12 @@ function captureSend(): ((text: string) => void) | null {
 }
 
 /**
- * The page half of the mobile dApp view's bridge. Each envelope goes to
- * native as JSON text, and the wallet's replies come back as a
- * `NATIVE_BRIDGE_EVENT` on this window. The transport sends no origin:
- * native attaches the frame's own, and delivers a reply only while this
- * frame is still on the origin the request came from.
- *
- * Any script in this document can also dispatch that event, so a page can
- * forge replies to its own provider, as it can with the extension's
- * same-window `postMessage`. That fools only the page itself.
- *
- * `signal` removes the event listener; tests use it to tear down.
+ * The transport sends no origin. Native attaches the frame's own, and
+ * delivers a reply only while this frame is still on the origin the
+ * request came from. Any script in this document can also dispatch the
+ * bridge event, so a page can forge replies to its own provider, the
+ * same as with the extension's same-window `postMessage`. That fools
+ * only the page itself.
  */
 export function createNativeBridgeTransport(signal?: AbortSignal): ProviderTransport {
   const send = captureSend();

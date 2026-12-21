@@ -6,17 +6,14 @@ import type { ProviderTransport } from "./transport";
 type WalletWindow = { arweaveWallet?: unknown };
 
 /**
- * How long a call to the other wallet waits to learn whether the site uses
- * Gleam instead. The extension's content script answers "not Gleam"
- * straight away when it can't reach the background, so this only covers a
- * reply that never comes, and is long enough for a service worker's cold
- * start.
+ * The content script answers "not Gleam" straight away when it can't reach
+ * the background. This timeout only covers a reply that never comes. It
+ * is long enough for a service worker's cold start.
  */
 const SITE_MODE_WAIT_MS = 5_000;
 /**
- * How long after DOMContentLoaded another wallet's injected script may
- * still run. Extensions inject a `<script src>` with `async = false`,
- * which can run after DOMContentLoaded on a short page. Until then, a call
+ * Extensions inject a `<script src>` with `async = false`. That script
+ * can run after DOMContentLoaded on a short page. Until then, a call
  * made with no other wallet in sight waits instead of going to Gleam.
  */
 const OTHER_WALLET_SETTLE_MS = 150;
@@ -34,31 +31,27 @@ function claimSlot(router: unknown, onAssign: (value: unknown) => void): boolean
   try {
     Object.defineProperty(window, "arweaveWallet", {
       get: () => router,
-      // A wallet that installs by plain assignment is captured rather than
-      // dropped, and its strict-mode script doesn't throw.
+      // A wallet that installs by plain assignment is captured, not dropped.
+      // Its strict-mode script doesn't throw either.
       set: onAssign,
       configurable: true,
       enumerable: true,
     });
     return true;
   } catch {
-    // Another script made the slot non-configurable first. Nothing can
-    // replace it, and throwing here would only break the page.
     return false;
   }
 }
 
 export interface InstallProviderOptions {
   transport: ProviderTransport;
-  /** The wallet's release version, which dApps compare against Wander's. */
   walletVersion: string;
   /**
    * The `walletName` `window.arweaveWallet` gives while Gleam answers it,
    * in place of "Gleam" when no other wallet is on the page. The app's
-   * browser, where no other wallet can be, passes Wander's ("ArConnect")
-   * so a site's Wander button reaches Gleam. With another wallet on the
-   * page, the slot gives that wallet's name. `window.gleam` always says
-   * "Gleam".
+   * own browser, where no other wallet can exist, passes Wander's name
+   * ("ArConnect") so a site's Wander button reaches Gleam instead.
+   * `window.gleam` always says "Gleam".
    */
   arweaveWalletName?: string;
 }
@@ -67,28 +60,25 @@ export interface InstallProviderOptions {
  * Installs Gleam in the page: `window.arweaveWallet`, `window.gleam` and
  * `window.permawebConnect`.
  *
- * 1. Owns the `window.arweaveWallet` slot but doesn't always answer
- *    through it. When another wallet extension (Wander, PermawebOS) is
- *    on the page, the slot holds a router that forwards each call to
- *    that wallet unless the user chose Gleam for the site (the site mode,
- *    asked for through the transport only once another wallet shows up).
- *    The router reports the other wallet through the transport, so
- *    Gleam's popup can offer to take over on sites that actually use a
- *    wallet. Extension content scripts run in no guaranteed order, so the
- *    router captures a wallet that got there first, one that assigns the
- *    slot later, and one that redefines it and announces
- *    `arweaveWalletLoaded`. PermawebOS skips installing when the slot is
- *    taken, so it is also found behind `window.permawebConnect`, and
- *    Gleam announces it. Since another wallet may still be on its way, a
- *    call made before `OTHER_WALLET_SETTLE_MS` past DOMContentLoaded
- *    waits, and so does Gleam's own `arweaveWalletLoaded`.
- * 2. Also exposes Gleam itself at `window.gleam`, which never forwards,
- *    so a dApp can offer its own "Connect with Gleam" button (README.md
- *    § For dApp developers). It is announced at once with
- *    `gleamWalletLoaded`.
- * 3. Holds `window.permawebConnect` the same way (`installPermawebSlot`),
- *    so a dApp's PermawebOS button reaches Gleam on a site the user
- *    picked Gleam for, and PermawebOS, when installed, everywhere else.
+ * The `window.arweaveWallet` slot holds a router rather than Gleam
+ * directly. When another wallet extension (Wander, PermawebOS) is on the
+ * page, the router forwards each call to that wallet, unless the user
+ * chose Gleam for the site. That choice is asked for through the
+ * transport only once another wallet shows up. The router also reports
+ * the other wallet through the transport, so Gleam's popup can offer to
+ * take over. Extension content scripts run in no guaranteed order. The
+ * router captures a wallet that got there first, one that assigns the
+ * slot later, and one that redefines it and announces
+ * `arweaveWalletLoaded`. PermawebOS skips installing when the slot is
+ * taken, so it ends up behind `window.permawebConnect` instead, and
+ * Gleam announces it. Since another wallet may still be on its way, a
+ * call made before `OTHER_WALLET_SETTLE_MS` past DOMContentLoaded waits,
+ * and so does Gleam's own `arweaveWalletLoaded`.
+ *
+ * `window.gleam` never forwards. A dApp can offer its own "Connect with
+ * Gleam" button (README.md § For dApp developers), announced at once
+ * with `gleamWalletLoaded`. `window.permawebConnect` works the same way
+ * as the router (`installPermawebSlot`).
  *
  * Returns a teardown that stops listening and reclaiming the slot, for
  * tests.
@@ -99,14 +89,11 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
   const gleam = gleamProvider as unknown as WalletLike;
   const walletWindow = window as unknown as WalletWindow;
   try {
-    // Read-only, so a page script or another wallet can't swap it out by
-    // assignment.
+    // Read-only. A page script or another wallet can't swap it out by assignment.
     Object.defineProperty(window, "gleam", { value: gleamProvider, configurable: true, enumerable: true, writable: false });
   } catch {
     // Something made `window.gleam` non-configurable first; leave it alone.
   }
-  // The callbacks run only once a call or event arrives, after everything
-  // below is defined.
   const permaweb = installPermawebSlot({
     gleam: gleamProvider,
     walletVersion,
@@ -117,14 +104,12 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
     likelyTarget: () => (decided() ? permawebTarget() : (permaweb?.permawebOS() ?? gleam)),
   });
   let captured: WalletLike | null = null;
-  // Null until the content script says whether this site holds a grant.
+  /** Null until the content script says whether this site has a grant. */
   let useGleam: boolean | null = null;
-  // False until every wallet extension's injected script has had the chance
-  // to run. Before then, no other wallet in sight doesn't mean there is none.
+  /** False until every wallet extension's injected script has had the chance to run. */
   let settled = false;
   let waiters: Array<() => void> = [];
-  // The wallet the last `arweaveWalletLoaded` was for, so each wallet that
-  // ends up behind the slot is announced once. Undefined until the first.
+  /** The wallet the last `arweaveWalletLoaded` was for. Each wallet that ends up behind the slot is announced once. Undefined until the first. */
   let announced: WalletLike | null | undefined;
   let dispatching = false;
   const reported = createOtherWalletDedup();
@@ -195,8 +180,7 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
 
   const target = (): WalletLike => (useGleam === true ? gleam : (other() ?? gleam));
 
-  // The same choice the router makes, except that a site left on Wander gets
-  // no Gleam prompt from its PermawebOS button when PermawebOS is missing.
+  /** A site left on Wander gets no Gleam prompt from its PermawebOS button if PermawebOS is missing. */
   const permawebTarget = (): WalletLike | null => {
     if (useGleam === true) return gleam;
     return permaweb?.permawebOS() ?? (other() ? null : gleam);
@@ -208,9 +192,7 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
     if (typeof method !== "function") {
       throw new TypeError(`window.arweaveWallet.${String(prop)} is not a function.`);
     }
-    // Only a wallet API call counts as the site using the wallet. Any script
-    // can call `toString` or poke the other wallet's own helpers, and the
-    // popup would then offer Gleam on pages that never touch a wallet.
+    // Only a wallet API call counts as the site using the wallet. Any script can call `toString` or poke the other wallet's own helpers.
     const forwarded = wallet !== gleam && isSurfaceMethod(prop);
     if (forwarded) report(true);
     if (forwarded && prop === "connect") reportPermissions(args[0]);
@@ -221,8 +203,7 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
     return result;
   };
 
-  // One function per name, so a dApp that cached `arweaveWallet.connect`
-  // still reaches whichever wallet the site uses at call time.
+  /** One function per name. A dApp that cached `arweaveWallet.connect` still reaches whichever wallet the site uses at call time. */
   const methods = new Map<PropertyKey, (...args: unknown[]) => unknown>();
   const methodFor = (prop: PropertyKey) => {
     let method = methods.get(prop);
@@ -236,19 +217,20 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
     return method;
   };
 
-  // Until the site's wallet is known, a feature check such as
-  // `"signMessage" in arweaveWallet` sees every method either wallet has,
-  // and the method waits to call the right one. A sync value such as
-  // `walletName` can't wait, so it comes from the likelier wallet: the
-  // other one when it is on the page, since a site uses Gleam only once
-  // the user picks it there.
+  /**
+   * Until the site's wallet is known, a feature check such as
+   * `"signMessage" in arweaveWallet` sees every method either wallet has.
+   * A sync value such as `walletName` can't wait for that. It comes from
+   * the likelier wallet instead.
+   */
   const eitherHasMethod = (prop: PropertyKey): boolean => isSurfaceMethod(prop) || typeof other()?.[prop] === "function";
 
-  // While Gleam answers in another wallet's slot, the slot keeps that
-  // wallet's name. A site that saved "Wander" as its choice looks for
-  // Wander's name and skips anything named Gleam, so after "Use Gleam
-  // here" it would find no wallet to sign with. `window.gleam` still says
-  // "Gleam".
+  /**
+   * While Gleam answers in another wallet's slot, the slot keeps that
+   * wallet's name. A site that saved "Wander" as its choice looks for
+   * Wander's name. Without this it would find no wallet to sign with.
+   * `window.gleam` still says "Gleam".
+   */
   const slotName = (): string | undefined => {
     if (target() !== gleam) return undefined;
     if (arweaveWalletName !== undefined) return arweaveWalletName;
@@ -278,8 +260,7 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
     ownKeys() {
       return Reflect.ownKeys(target());
     },
-    // The shell has no own properties, so each one is reported as
-    // configurable, which a Proxy may do for a property its target lacks.
+    /** The shell has no own properties. A Proxy may report any property its target lacks as configurable, so each one is. */
     getOwnPropertyDescriptor(_shell, prop) {
       const descriptor = Reflect.getOwnPropertyDescriptor(target(), prop);
       if (!descriptor) return undefined;
@@ -322,30 +303,29 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
       capture(current);
       claimSlot(router, capture);
     }
-    // The other wallet's own event has just told the page. This listener
-    // was added before any page script's, so they already read the router.
+    // This listener was added before any page script's. They already read the router.
     if (other()) announced = other();
   };
-  // PermawebOS skips a taken slot and announces `arweaveWalletLoaded` only
-  // while it holds the slot itself, so Gleam announces it instead. This
-  // listener was added before any page script's, so they read Gleam's slot.
+  /**
+   * PermawebOS skips a taken slot. It announces `arweaveWalletLoaded`
+   * only while it holds the slot itself, so Gleam announces it instead.
+   * This listener was added before any page script's, so they read
+   * Gleam's slot.
+   */
   const onPermawebLoaded = (): void => {
-    // False for Gleam's own announcement of the slot.
     if (!permaweb?.reclaim()) return;
     noteOther();
     if (settled) announce();
   };
   const settle = (): void => {
     settled = true;
-    // PermawebOS announces itself only once its first read returns, so a
-    // slot it defined is taken back here too, before the site's wallet code
-    // runs.
+    // PermawebOS announces itself only once its first read returns. A
+    // slot it defined is taken back here too, before the site's wallet code runs.
     permaweb?.reclaim();
     noteOther();
     wake();
     announce();
-    // Like `arweaveWalletLoaded`, held until PermawebOS has had its chance
-    // to take the slot, so a dApp hears about the shim only in its absence.
+    // Held until PermawebOS has had its chance to take the slot. A dApp hears about the shim only in its absence.
     if (permaweb?.gleamOnly()) window.dispatchEvent(new CustomEvent("permawebConnectLoaded"));
   };
   const scheduleSettle = (): void => {
@@ -360,9 +340,7 @@ export function installProvider({ transport, walletVersion, arweaveWalletName }:
     scheduleSettle();
   }
   window.dispatchEvent(new CustomEvent("gleamWalletLoaded"));
-  // A wallet that installed first is already behind the slot, so the page
-  // can hear about it now. Otherwise the shared event waits for the settle,
-  // so a dApp's handler doesn't take Gleam for the only wallet.
+  // A wallet that installed first is already behind the slot. The page can hear about it now.
   if (other()) announce();
   return () => {
     providerListener.abort();

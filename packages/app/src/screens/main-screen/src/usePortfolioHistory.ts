@@ -3,22 +3,10 @@ import { FAILED_READ_RETRY_MS } from "../../../query-cache/retry";
 import type { DisplayCurrency, PortfolioHistory, PortfolioHistoryRange, PortfolioScope, RuntimePort } from "@gleam/core";
 
 /**
- * Shared, cached source of truth for the main screen's portfolio-value
- * chart.
- *
- * The payload names `address`, so the response is always for the wallet
- * the key leads with even if another surface switched the active wallet;
- * leading with it keeps each wallet in a disjoint cache entry, matching
- * `walletQueryKeys`' pattern in `../../activity/src/queryKeys.ts` (kept
- * local to this file rather than added to that module). `range` is part
- * (and `scope` and `currency`) of the key so every range tab keeps its own
- * cached response and clicking back to a previously-loaded range shows it
- * instantly rather than re-fetching.
- */
-/**
- * Set well above the app's `QueryClient` default of `staleTime: 0` so
- * switching back to a range already loaded this session shows it
- * instantly instead of refetching from the points API's price proxy.
+ * The query key leads with `address` so the cache stays disjoint per wallet even if another
+ * surface switches the active one, matching `walletQueryKeys`'s pattern (kept local to this
+ * file rather than added to that module); `range`, `scope` and `currency` are part of it too,
+ * so each range tab keeps its own cached response and switching back to one shows it instantly.
  */
 const PORTFOLIO_HISTORY_STALE_TIME_MS = 5 * 60 * 1000;
 

@@ -2,15 +2,9 @@ import { isAttestationId } from "@gleam/core/src/scan/index.ts";
 import { parseArgs } from "node:util";
 import { queryBigInt, type Db, type Queryable } from "../db";
 
-/**
- * Nothing below medium is paid (SCANS.md § Points). `fix` is the bonus for a
- * finding's merged fix and `best` the bonus for a release's best finding,
- * each paid apart from the finding itself.
- */
 export const SEVERITIES = ["critical", "high", "medium", "fix", "best"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
-/** Percent of the pool's balance a finding takes (SCANS.md § Points). */
 export const SEVERITY_SHARE_PERCENT: Record<Severity, bigint> = {
   critical: 50n,
   high: 25n,
@@ -21,7 +15,6 @@ export const SEVERITY_SHARE_PERCENT: Record<Severity, bigint> = {
 
 const DECIMALS = 12;
 
-/** Atomic points as a decimal with AR's 12 decimals, trailing zeros trimmed. */
 export function formatPoints(atomic: bigint): string {
   const negative = atomic < 0n;
   const digits = (negative ? -atomic : atomic).toString().padStart(DECIMALS + 1, "0");
@@ -75,12 +68,10 @@ export function parseAwardArgs(argv: string[]): AwardOptions {
   let ref: string | undefined;
   try {
     const url = new URL(values.ref ?? "");
-    // The finding was already paid against its plain ref, so each bonus is
-    // recorded under its own and can be paid once too.
     if (values.severity === "fix" || values.severity === "best") url.hash = values.severity;
     if (url.protocol === "https:") ref = url.toString();
   } catch {
-    // falls through to the error below
+    // Falls through to the error below.
   }
   if (!ref) throw new Error("--ref must be the https URL of the merged PR or published advisory.");
   return { attestation, severity: values.severity as Severity, ref, yes: values.yes ?? false };
@@ -107,16 +98,14 @@ export function parseDockArgs(argv: string[]): DockOptions {
     const url = new URL(values.ref ?? "");
     if (url.protocol === "https:") ref = url.toString();
   } catch {
-    // falls through to the error below
+    // Falls through to the error below.
   }
   if (!ref) throw new Error("--ref must be the https URL of the closed advisory or PR.");
   return { attestation, ref, yes: values.yes ?? false };
 }
 
-/** Asks a yes/no question; the CLI wraps readline, tests pass a stub. */
 export type Confirm = (question: string) => Promise<boolean>;
 
-/** Asks `question` unless `yes`; says so and returns false when the answer is no. */
 export async function confirmOrCancel(yes: boolean, confirm: Confirm, print: (line: string) => void, question: string): Promise<boolean> {
   if (yes || (await confirm(question))) return true;
   print("Cancelled. Nothing was written.");
@@ -141,7 +130,6 @@ async function readAttestation(db: Queryable, id: string, lock = false): Promise
   return rows[0];
 }
 
-/** The pool's balance: the sum of its ledger. */
 export async function poolBalance(db: Queryable): Promise<bigint> {
   return queryBigInt(db, "SELECT coalesce(sum(delta_atomic), 0)::text AS balance FROM bounty_pool", [], "balance");
 }
@@ -173,11 +161,6 @@ export interface AwardResult {
   amount: bigint;
 }
 
-/**
- * Prints the award, asks, then pays. The balance is read again under a pool
- * lock before writing; if it moved since the prompt the amount would differ
- * from what was confirmed, so the run stops and can be repeated.
- */
 export async function awardFinding(
   db: Db,
   options: AwardOptions,
@@ -226,10 +209,6 @@ export interface VoidResult {
   removed: bigint;
 }
 
-/**
- * Voids an attestation and removes its scan points. Finding points stay: an
- * accepted finding was real work whatever the scan was.
- */
 export async function voidAttestation(
   db: Db,
   options: VoidOptions,
@@ -256,7 +235,6 @@ export async function voidAttestation(
     if (current.voided_at) throw new Error("That attestation was voided while you confirmed.");
     const amount = (await sumPoints(tx, current.id, "scan")) + (await sumPoints(tx, current.id, "dock"));
     await tx.query("UPDATE attestations SET voided_at = $2 WHERE id = $1", [current.id, new Date()]);
-    // A dock's negative row goes with the points it took back, or the void would take them twice.
     await tx.query("DELETE FROM scan_points WHERE attestation_id = $1 AND kind IN ('scan', 'dock')", [current.id]);
     return amount;
   });
@@ -269,11 +247,6 @@ export interface DockResult {
   removed: bigint;
 }
 
-/**
- * Takes back an attestation's scan points for a report closed as inflated,
- * invalid or a duplicate of a published one. Unlike a void, the scan stays
- * counted: its coverage was real work and its paid place stays taken.
- */
 export async function dockAttestation(
   db: Db,
   options: DockOptions,
@@ -305,7 +278,6 @@ export async function dockAttestation(
   return { docked: true, removed };
 }
 
-/** What a dock would remove: the scan points left after earlier docks. */
 async function dockable(db: Queryable, options: DockOptions): Promise<bigint> {
   const used = await db.query("SELECT 1 FROM scan_points WHERE ref = $1 UNION ALL SELECT 1 FROM bounty_pool WHERE ref = $1", [options.ref]);
   if (used.rows.length > 0) throw new Error(`The ref ${options.ref} has already been paid or docked.`);

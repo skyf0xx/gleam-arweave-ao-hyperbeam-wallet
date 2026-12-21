@@ -1,12 +1,8 @@
 import { browser } from "wxt/browser";
 import type { SidePanelPort } from "@gleam/app/src/app-platform/types.ts";
 
-/**
- * `sidePanel.open` needs the window id and a live user gesture, so the id
- * is looked up when the surface loads rather than after the click.
- */
+// Looks up the window id on load. `sidePanel.open` needs that id and a live user gesture.
 export function createSidePanelPort(surface: "popup" | "sidepanel"): SidePanelPort {
-  // Absent outside a real extension page, such as under tests.
   const windows = browser.windows as typeof browser.windows | undefined;
   const windowId: Promise<number | undefined> = surface === "popup" && windows
     ? windows.getCurrent().then((win) => win.id, () => undefined)
@@ -21,8 +17,7 @@ export function createSidePanelPort(surface: "popup" | "sidepanel"): SidePanelPo
         window.close();
         return;
       }
-      // `action.openPopup` from an extension page needs Chrome 127; on an
-      // older browser the panel stays open rather than leaving no surface.
+      // `action.openPopup` from an extension page needs Chrome 127. On an older browser the panel stays open instead.
       await browser.action.openPopup();
       window.close();
     },

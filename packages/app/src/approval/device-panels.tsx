@@ -26,7 +26,6 @@ export interface DeviceSignPanelProps {
 
 export type DeviceSignPanel = (props: DeviceSignPanelProps) => ReactElement;
 
-/** A shell lists only the devices it can reach. */
 export type DeviceSignPanels = Partial<Record<HardwareWalletMethod, DeviceSignPanel>>;
 
 export const DEVICE_NAMES: Record<HardwareWalletMethod, string> = {

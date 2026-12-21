@@ -19,18 +19,8 @@ interface SiteEventsDeps {
   activeWallet: () => Promise<{ address: string; method: Parameters<typeof isWatchWalletMethod>[0] } | null>;
 }
 
-/**
- * What the wallet tells open pages when access or the active wallet changes:
- * pushes to the tabs on an origin, and the announcements built from them.
- */
 export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: SiteEventsDeps) {
-  /**
-   * Finds every open tab whose URL origin matches `origin` exactly, since
-   * nothing about `providerEvent`'s wire shape itself carries an origin
-   * check. A tab query can't express "exact origin, any path" directly, so
-   * this filters every web tab down to an exact
-   * `new URL(tab.url).origin === origin` match by hand.
-   */
+  /** A tab query can't express "exact origin, any path" directly, so this filters by hand. */
   async function findTabsForOrigin(origin: string): Promise<number[]> {
     const ids: number[] = [];
     for (const tab of await tabs.webTabs()) {
@@ -40,7 +30,6 @@ export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: S
     return ids;
   }
 
-  /** The favicon of an open tab on `origin`, to keep on its grant. */
   async function favIconFor(origin: string): Promise<string | null> {
     try {
       for (const tab of await tabs.webTabs()) {
@@ -53,16 +42,7 @@ export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: S
     return null;
   }
 
-  /**
-   * Sends a `providerEvent` push to every tab currently showing `origin` —
-   * never a broadcast to every open tab. The push names `origin`, and the
-   * receiving page drops it if it has navigated elsewhere since the tab
-   * query. Each send targets one `tabId`; a
-   * tab with no content script listening (e.g. mid-navigation) simply
-   * rejects that one send, which is swallowed here rather than failing the
-   * caller — a missed push is not itself an error the connect/disconnect/
-   * switchWallet flow should surface.
-   */
+  /** A tab with no content script listening (e.g. mid-navigation) simply rejects that one send, swallowed rather than failing the caller. */
   async function emitProviderEventToOrigin<TName extends ProviderEventName>(
     origin: string,
     event: TName,
@@ -80,12 +60,7 @@ export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: S
     );
   }
 
-  /**
-   * Tells every open tab on `origin`'s site which wallet it now uses. The
-   * choice covers the whole site but a grant only its origin, so each tab
-   * gets its own origin's answer, under its own origin for the content
-   * script's navigation check.
-   */
+  /** The choice covers the whole site but a grant only its origin, so each tab gets its own origin's answer. */
   async function pushSiteWalletMode(origin: string): Promise<void> {
     const sends: Array<Promise<unknown>> = [];
     for (const tab of await tabs.webTabs()) {
@@ -102,22 +77,14 @@ export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: S
     await Promise.all(sends);
   }
 
-  /**
-   * For when the user ends a site's access from Gleam: the dApp hears
-   * `disconnect`, and when another wallet is installed the page's
-   * `window.arweaveWallet` goes back to forwarding to it. A dApp's own
-   * `disconnect()` only does the first part.
-   */
+  /** A dApp's own `disconnect()` only fires the `disconnect` event; this also returns `window.arweaveWallet` to forwarding elsewhere. */
   async function announceAccessEnded(origin: string): Promise<void> {
     await siteWallet.setUseGleam(origin, false);
     await emitProviderEventToOrigin(origin, PROVIDER_EVENT.DISCONNECT, {});
     await pushSiteWalletMode(origin);
   }
 
-  /**
-   * For when the last wallet goes. Sites with a grant hear `disconnect` as
-   * well; the rest were chosen in the popup and only switch back.
-   */
+  /** Sites with a grant hear `disconnect`; the rest were chosen in the popup and only switch back. */
   async function announceGleamSitesForgotten(revoked: string[]): Promise<void> {
     const forgotten = await siteWallet.forgetGleamSites();
     for (const origin of revoked) void announceAccessEnded(origin);
@@ -134,11 +101,7 @@ export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: S
     await tabs.reload(tab.id).catch(() => undefined);
   }
 
-  /**
-   * The active address `origin` could read through `getActiveAddress`, or
-   * `null`. Pushed events carry an address only through this, so a page
-   * never hears one the pull path would refuse it.
-   */
+  /** Pushed events carry an address only through this, so a page never hears one `getActiveAddress` would refuse it. */
   async function readableActiveAddress(origin: string): Promise<string | null> {
     if (!isSecureSigningOrigin(origin)) return null;
     const grant = await approval.findActiveGrant(origin);
@@ -148,11 +111,7 @@ export function createSiteEvents({ tabs, siteWallet, approval, activeWallet }: S
     return wallet.address;
   }
 
-  /**
-   * `walletSwitch` for an active-account change. A switch affects the whole
-   * extension, so every origin with a grant is considered, never every
-   * open tab, and each hears only the address it could read.
-   */
+  /** Every origin with a grant is considered, never every open tab, and each hears only the address it could read. */
   async function broadcastWalletSwitch(): Promise<void> {
     const grants = await approval.getConnectedApps();
     const origins = [...new Set(grants.map((grant) => grant.origin))];

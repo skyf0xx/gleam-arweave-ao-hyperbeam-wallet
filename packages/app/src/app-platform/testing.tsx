@@ -13,7 +13,6 @@ export type FakeAppPlatformOverrides = Partial<Omit<AppPlatform, "buildInfo" | "
   };
 };
 
-/** Tests that reach the background pass a `runtime` prop or override this. */
 const UNWIRED_RUNTIME: RuntimePort = {
   send: async (message) => {
     throw new Error(`fakeAppPlatform has no runtime for "${message.type}"`);
@@ -21,7 +20,6 @@ const UNWIRED_RUNTIME: RuntimePort = {
   onMessage: () => () => {},
 };
 
-/** An in-memory `QueryCachePort`; `entries` is exposed for assertions. */
 export function memoryQueryCache(entries = new Map<string, string>()): QueryCachePort & { entries: Map<string, string> } {
   return {
     entries,
@@ -103,7 +101,6 @@ export function fakeAppPlatform(overrides: FakeAppPlatformOverrides = {}): AppPl
   };
 }
 
-/** A `renderHook`/`render` wrapper that supplies a fake platform and a query client that doesn't retry. */
 export function platformWrapper(platform: AppPlatform = fakeAppPlatform()) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return function Wrapper({ children }: { children: ReactNode }) {

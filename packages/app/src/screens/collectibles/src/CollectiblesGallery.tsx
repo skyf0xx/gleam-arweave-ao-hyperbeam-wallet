@@ -10,12 +10,10 @@ export interface CollectiblesGalleryProps {
   onOpen: (collectible: Collectible) => void;
 }
 
-/** The gap between large pieces, matching `gap-4` on the stage. */
 const STAGE_GAP_PX = 16;
 
 type Translate = ReturnType<typeof useT>;
 
-/** What the tile says when it has no preview; images and videos have one. */
 export function collectibleKindLabel(t: Translate, contentType: string | undefined): string | undefined {
   switch (collectibleKind(contentType)) {
     case "audio":
@@ -41,7 +39,6 @@ function groupOf(item: Collectible): GalleryGroup {
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-/** Grouped by kind in `GROUP_ORDER`, A–Z inside each group; a name sorts by its label, without the @. */
 export function sortForGallery(items: readonly Collectible[]): Collectible[] {
   const sortName = (item: Collectible) => item.permawebName?.label ?? item.name;
   return [...items].sort(
@@ -52,13 +49,9 @@ export function sortForGallery(items: readonly Collectible[]): Collectible[] {
   );
 }
 
-/**
- * The detail screen unmounts this view, so the piece being shown is kept
- * here to bring the member back to it.
- */
+/** The detail screen unmounts this view, so the piece being shown is kept here to bring the member back to it. */
 let lastShownId: string | undefined;
 
-/** Test hook: forgets the remembered piece. */
 export const resetCollectiblesGalleryForTests = () => {
   lastShownId = undefined;
 };
@@ -66,21 +59,12 @@ export const resetCollectiblesGalleryForTests = () => {
 const CHEVRON_CLASS =
   "absolute inset-y-0 z-10 hidden w-9 items-center text-foreground disabled:invisible [@media(hover:hover)_and_(pointer:fine)]:flex";
 
-/**
- * A strip of thumbnails over one large piece with its name, in
- * `sortForGallery` order. Tapping the large piece opens its detail
- * screen. The arrows show only where a pointer can hover; on touch the
- * large pieces sit side by side in a snap scroller, so a swipe follows
- * the finger and settles on the next piece with the browser's own
- * momentum. Only the piece in view and its neighbours load their media.
- */
 export function CollectiblesGallery({ items, loading, onOpen }: CollectiblesGalleryProps) {
   const t = useT();
   const [shownId, setShownId] = useState(lastShownId);
   const strip = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const scrollFrame = useRef<number | null>(null);
-  /** Where an arrow, thumbnail or key sent the stage; the pieces it slides past on the way aren't selected. */
   const heading = useRef<number | null>(null);
 
   const list = useMemo(() => sortForGallery(items ?? []), [items]);
@@ -97,7 +81,6 @@ export function CollectiblesGallery({ items, loading, onOpen }: CollectiblesGall
     setShownId(target.id);
   };
 
-  /** Arrows, thumbnails and keys move the stage; the scroll then selects the piece. A long jump cuts rather than sliding past every piece between. */
   const show = (next: number) => {
     const clamped = Math.max(0, Math.min(list.length - 1, next));
     if (!list[clamped]) return;
@@ -129,10 +112,8 @@ export function CollectiblesGallery({ items, loading, onOpen }: CollectiblesGall
     if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
   }, []);
 
-  // Opens on the remembered piece, and stays on it when the list reloads.
   useLayoutEffect(() => {
     if (stage.current) stage.current.scrollLeft = index * stageStep();
-    // Only a new list moves the stage; a scroll already put it where `index` says.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list]);
 
@@ -170,7 +151,6 @@ export function CollectiblesGallery({ items, loading, onOpen }: CollectiblesGall
 
   return (
     <div className="flex flex-col gap-4">
-      {/* On a phone the ribbon sits under the piece, where the thumb rests; the extension keeps it on top. */}
       <div className="relative -mx-6 phone:order-last phone:-mx-5">
         <button
           type="button"
@@ -198,7 +178,6 @@ export function CollectiblesGallery({ items, loading, onOpen }: CollectiblesGall
               className={cn(
                 "w-14 shrink-0 rounded-lg transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
                 position === index ? "opacity-100" : "opacity-45 hover:opacity-80",
-                // A wider gap where one kind ends and the next begins; the groups have no labels.
                 position > 0 && groupOf(list[position - 1]!) !== groupOf(item) && "ml-3",
               )}
             >

@@ -9,7 +9,6 @@ import { useTokenPriceHistory } from "../../../token-price-history";
 const RANGES: PortfolioHistoryRange[] = ["24H", "7D", "1M", "1Y", "ALL"];
 const CHART_POINTS = 90;
 
-/** A day's points differ by the hour, a year's by the day. */
 const DATE_FORMATS: Record<PortfolioHistoryRange, Intl.DateTimeFormatOptions> = {
   "24H": { weekday: "short", hour: "numeric", minute: "2-digit" },
   "7D": { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" },
@@ -18,17 +17,10 @@ const DATE_FORMATS: Record<PortfolioHistoryRange, Intl.DateTimeFormatOptions> = 
   ALL: { month: "short", day: "numeric", year: "numeric" },
 };
 
-/** Only a token with a market price listing has a history; every other token gets no chart at all. */
 export function hasPriceHistory(processId: string | null): boolean {
   return processId === null || priceSourceForProcessId(processId) !== null;
 }
 
-/**
- * The token details price chart. At rest the figures show the latest price
- * and the move over the range; dragging or hovering across the line shows
- * the price and date under the pointer. Renders nothing when the range has
- * no series to draw.
- */
 export function TokenPriceChart({
   runtime,
   processId,
@@ -117,7 +109,7 @@ export function TokenPriceChart({
         </svg>
         {shownAt ? (
           <>
-            {/* Drawn outside the stretched SVG, which would squash the dot into an ellipse. */}
+            {/* Outside the stretched SVG, which would squash a circle into an ellipse. */}
             <div
               aria-hidden
               className="pointer-events-none absolute inset-y-0 w-px bg-line"

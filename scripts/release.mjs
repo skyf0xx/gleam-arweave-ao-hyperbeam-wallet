@@ -1,8 +1,5 @@
 #!/usr/bin/env node
 // @ts-check
-// Tags a release: checks the branch, tree and remote, runs the release gate,
-// then creates a signed annotated tag v<version> and pushes only that tag.
-// Dry run unless --yes is passed.
 
 import { execFileSync } from "node:child_process";
 import process from "node:process";
@@ -38,7 +35,6 @@ const result = runGate({ cwd: root });
 printGate(result);
 if (!result.ok) process.exit(1);
 
-// release.yml fails without notes, and by then the tag is already pushed.
 try {
   readChangelogSection(root, result.version);
 } catch (error) {
@@ -57,7 +53,6 @@ if (!confirmed) {
   process.exit(0);
 }
 
-// Inherit stdio so the signing prompt and push output reach the terminal.
 execFileSync("git", ["tag", "-s", tag, "-m", `Gleam ${tag}`], { cwd: root, stdio: "inherit" });
 execFileSync("git", ["push", REMOTE, `refs/tags/${tag}`], { cwd: root, stdio: "inherit" });
 process.stdout.write(`released ${tag}\n`);
