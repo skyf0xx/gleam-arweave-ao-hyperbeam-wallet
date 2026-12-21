@@ -20,6 +20,9 @@ export const collectibles = defineMessages({
     changeTarget: "Change target",
     newTarget: "New target",
     listedForSale: "Listed for sale",
+    references: "References",
+    offsetName: "Offset name",
+    referenceUpdates: "Updates",
   },
   es: {
     title: "Coleccionables",
@@ -40,6 +43,9 @@ export const collectibles = defineMessages({
     changeTarget: "Cambiar destino",
     newTarget: "Nuevo destino",
     listedForSale: "En venta",
+    references: "Referencias",
+    offsetName: "Nombre por desplazamiento",
+    referenceUpdates: "Actualizaciones",
   },
   id: {
     title: "Koleksi",
@@ -60,6 +66,9 @@ export const collectibles = defineMessages({
     changeTarget: "Ubah target",
     newTarget: "Target baru",
     listedForSale: "Dijual",
+    references: "Referensi",
+    offsetName: "Nama offset",
+    referenceUpdates: "Pembaruan",
   },
   "pt-BR": {
     title: "Colecionáveis",
@@ -80,6 +89,9 @@ export const collectibles = defineMessages({
     changeTarget: "Mudar destino",
     newTarget: "Novo destino",
     listedForSale: "À venda",
+    references: "Referências",
+    offsetName: "Nome por deslocamento",
+    referenceUpdates: "Atualizações",
   },
   vi: {
     title: "Sưu tập",
@@ -100,6 +112,9 @@ export const collectibles = defineMessages({
     changeTarget: "Đổi đích",
     newTarget: "Đích mới",
     listedForSale: "Đang rao bán",
+    references: "Tham chiếu",
+    offsetName: "Tên theo offset",
+    referenceUpdates: "Cập nhật",
   },
   tr: {
     title: "Koleksiyonlar",
@@ -120,6 +135,9 @@ export const collectibles = defineMessages({
     changeTarget: "Hedefi değiştir",
     newTarget: "Yeni hedef",
     listedForSale: "Satışta",
+    references: "Referanslar",
+    offsetName: "Ofset adı",
+    referenceUpdates: "Güncellemeler",
   },
   ru: {
     title: "Коллекция",
@@ -140,6 +158,9 @@ export const collectibles = defineMessages({
     changeTarget: "Изменить цель",
     newTarget: "Новая цель",
     listedForSale: "Выставлено на продажу",
+    references: "Ссылки",
+    offsetName: "Имя по смещению",
+    referenceUpdates: "Обновления",
   },
   ja: {
     title: "コレクティブル",
@@ -160,6 +181,9 @@ export const collectibles = defineMessages({
     changeTarget: "リンク先を変更",
     newTarget: "新しいリンク先",
     listedForSale: "出品中",
+    references: "リファレンス",
+    offsetName: "オフセット名",
+    referenceUpdates: "更新履歴",
   },
   ko: {
     title: "컬렉터블",
@@ -180,6 +204,9 @@ export const collectibles = defineMessages({
     changeTarget: "대상 변경",
     newTarget: "새 대상",
     listedForSale: "판매 중",
+    references: "레퍼런스",
+    offsetName: "오프셋 이름",
+    referenceUpdates: "업데이트",
   },
   "zh-CN": {
     title: "收藏品",
@@ -200,6 +227,9 @@ export const collectibles = defineMessages({
     changeTarget: "更改指向",
     newTarget: "新的指向",
     listedForSale: "出售中",
+    references: "引用",
+    offsetName: "偏移名称",
+    referenceUpdates: "更新记录",
   },
   "zh-TW": {
     title: "收藏品",
@@ -220,5 +250,8 @@ export const collectibles = defineMessages({
     changeTarget: "變更指向",
     newTarget: "新的指向",
     listedForSale: "出售中",
+    references: "引用",
+    offsetName: "偏移名稱",
+    referenceUpdates: "更新記錄",
   },
 });

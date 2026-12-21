@@ -1,4 +1,4 @@
-import { discoverTokens, type DiscoverTokensOptions } from "@gleam/core/src/ao/index.ts";
+import { discoverReferences, discoverTokens, type DiscoverTokensOptions } from "@gleam/core/src/ao/index.ts";
 import { isRegisteredProcessId, impersonatesRegisteredToken } from "@gleam/core/src/pricing/index.ts";
 import { getBalance as getArBalance } from "@gleam/core/src/arweave/balance.ts";
 import { getArTotalSupply } from "@gleam/core/src/arweave/total-supply.ts";
@@ -15,6 +15,7 @@ import type {
   PortfolioHistory,
   PortfolioHistoryRange,
   PortfolioScope,
+  Reference,
   StoragePort,
   TokenBalance,
   TokenBalanceRequest,
@@ -94,6 +95,11 @@ export class ReadsHandler {
 
   getCollectibles(req: { address: string; refresh?: boolean }): Promise<Collectible[]> {
     return this.collectibles.get(req);
+  }
+
+  async getReferences(req: { address: string }): Promise<Reference[]> {
+    const { gatewayUrl } = await this.loadNetworkSettings();
+    return discoverReferences({ address: req.address, gatewayUrl });
   }
 
   forgetCollectible(req: { address: string; id: string }): Promise<void> {
