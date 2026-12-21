@@ -33,6 +33,10 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
             ref={ref}
             id={inputId}
             type={revealed ? "text" : "password"}
+            // Revealed, it is a text field that spell check and keyboards would read and learn.
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="none"
             // Edge and some Chromium builds draw their own reveal icon too.
             className="pr-10 phone:pr-12 [&::-ms-clear]:hidden [&::-ms-reveal]:hidden"
             {...props}

@@ -1,4 +1,4 @@
-import { impersonatesRegisteredToken, isRegisteredProcessId, type Contact, type RecipientAssessment, type TokenBalance, type WalletSummary } from "@gleam/core";
+import { type Contact, type RecipientAssessment, type TokenBalance, type WalletSummary } from "@gleam/core";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
@@ -51,11 +51,7 @@ export function ReviewStep({
         recipient: step.recipient,
         part: { tags: [], decodedData: null, payloadHash: null },
         index: 0,
-        ...(token !== null &&
-        !isRegisteredProcessId(token.processId) &&
-        impersonatesRegisteredToken({ ticker: token.ticker, name: token.name })
-          ? { impersonating: true as const }
-          : {}),
+        ...(token?.lookalike ? { impersonating: true as const } : {}),
       },
     ],
     others: [],

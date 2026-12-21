@@ -23,6 +23,7 @@ import {
   plural,
   readJson,
   readText,
+  releaseSchema,
   roundPaths,
   shapeProblem,
   type ChallengeResponse,
@@ -131,7 +132,7 @@ export interface AreaSummary {
 }
 
 const isAreasResponse = guardOf<{ release: string; areas: AreaSummary[] }>(
-  z.object({ release: z.string(), areas: z.array(areaCountsSchema) }),
+  z.object({ release: releaseSchema, areas: z.array(areaCountsSchema) }),
 );
 
 export async function fetchAreas(deps: Deps, rerun: string): Promise<{ ok: true; release: string; areas: AreaSummary[] } | Extract<ApiResult, { ok: false }>> {

@@ -9,7 +9,21 @@ import { cleanup } from "@testing-library/react";
  */
 vi.mock("./apps/extension/src/adapters/session-key-store.ts", async () => {
   const { Keyring } = await import("./packages/core/src/signer/keyring.ts");
-  return { sessionKeyStore: new Keyring(), listenForKeyringConnections: () => {} };
+  // What each file URL served, decoded when made: the caller wipes the bytes after.
+  const servedFiles = new Map<string, string>();
+  return {
+    sessionKeyStore: new Keyring(),
+    listenForKeyringConnections: () => {},
+    servedFiles,
+    keyringFileUrls: {
+      create: async (bytes: Uint8Array) => {
+        const url = `blob:chrome-extension://test/${servedFiles.size + 1}`;
+        servedFiles.set(url, new TextDecoder().decode(bytes));
+        return url;
+      },
+      revoke: async () => {},
+    },
+  };
 });
 
 /**

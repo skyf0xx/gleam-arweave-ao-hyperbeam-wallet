@@ -9,8 +9,12 @@
   any signer runs (`packages/runtime/src/handlers/prepared-check.ts`).
 - **A security phrase marks Gleam's screens.** Pages can't read Gleam's
   storage, so fake approvals drawn in a page can't show it.
-- **On Android, Gleam hides other apps' overlays while the approval
-  sheet is up** and drops taps that start under other windows.
+- **On Android, Gleam guards the approval sheet from other apps'
+  overlays:**
+  - Android 12 and later: Gleam hides the overlays and drops taps that
+    start under other windows.
+  - Android 10 and 11: Gleam drops taps while another window covers any
+    part of the sheet.
 - **Gleam rejects Gleam Points payloads from sites** before approvals open
   (`packages/runtime/src/dispatch/methods.ts`).
 - **Approvals are manual.**

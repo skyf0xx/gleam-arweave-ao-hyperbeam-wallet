@@ -6,10 +6,18 @@
 declare namespace chrome {
   namespace runtime {
     function sendMessage(message: unknown, reply: (response: { res?: unknown; err?: { message: string } } | undefined) => void): void;
+    function getContexts(filter: { contextTypes: string[] }): Promise<unknown[]>;
   }
   namespace downloads {
-    function search(query: { id?: number }): Promise<Array<{ id: number; url: string }>>;
+    interface DownloadItem {
+      id: number;
+      url: string;
+      finalUrl: string;
+      byExtensionId?: string;
+    }
+    function search(query: { id?: number }): Promise<DownloadItem[]>;
     function download(options: { url: string; filename?: string }): Promise<number>;
+    const onCreated: { addListener(listener: (item: DownloadItem) => void): void };
   }
   namespace storage {
     const local: {

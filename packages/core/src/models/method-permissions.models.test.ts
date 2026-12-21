@@ -35,7 +35,7 @@ describe("METHOD_PERMISSIONS", () => {
     ["signDataItem", ["SIGN_TRANSACTION"]],
     ["batchSignDataItem", ["SIGN_TRANSACTION"]],
     ["transferAoTokens", ["SIGN_TRANSACTION"]],
-    ["tokenBalance", ["ACCESS_TOKENS"]],
+    ["tokenBalance", ["ACCESS_ADDRESS", "ACCESS_TOKENS"]],
     ["userTokens", ["ACCESS_TOKENS"]],
     ["addToken", []],
     ["isTokenAdded", []],

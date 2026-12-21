@@ -207,7 +207,7 @@ export function ReviewButtons({
 }) {
   return (
     <div className={cn("mt-auto grid gap-3 pb-6 pt-5", primaryLabel ? "grid-cols-2" : "grid-cols-1", GUTTER, className)}>
-      <Button type="button" variant="secondary" onClick={onSecondary} className="h-12">
+      <Button type="button" variant="secondary" disabled={busy} onClick={onSecondary} className="h-12">
         {secondaryLabel}
       </Button>
       {primaryLabel && onPrimary ? (

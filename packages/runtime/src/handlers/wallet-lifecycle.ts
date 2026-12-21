@@ -22,15 +22,18 @@ import {
 import { BROWSER_HISTORY_KEY, BROWSER_RECENT_SITES_KEY, BROWSER_SAVED_SITES_KEY, BROWSER_SITE_ICONS_KEY } from "./browser-sites";
 import {
   decryptFromEnvelope,
+  openEnvelope,
   DEFAULT_ARGON2ID_PARAMS,
   encryptToEnvelope,
   envelopeNeedsUpgrade,
   newVaultSalt,
+  openBackupKey,
   VaultKdfError,
   VaultKeys,
   zeroize,
   type EncryptOptions,
   generateJWK,
+  wrapBackupKey,
 } from "@gleam/core/signer";
 import { openSessionUnlockedAt, type KeySession } from "./key-session";
 import {
@@ -49,6 +52,8 @@ import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { ACTIVE_WALLET_ID_KEY, BACKUP_KEY, BACKUP_STATE_KEY, WATCHED_PROCESS_IDS_KEY_PREFIX } from "../storage-keys";
 import { activityLogKey, loadWallets } from "../stored-data";
 import { dappError } from "../dapp-error";
+import { updateStored } from "../storage-update";
+import { isStoredBackupKey, loadBackupKey, updateBackupState, type StoredBackupKey } from "./backup-state";
 
 /**
  * `Session` records only bookkeeping (`unlockedAt`, `lastActivityAt`,
@@ -73,6 +78,13 @@ interface EnvelopeUpgrade {
   walletId: string;
   from: VaultEnvelope;
   to: VaultEnvelope;
+}
+
+/** A wallet an unlock opened, and whether only the password as typed (not its NFC form) opened it. */
+interface OpenedWallet {
+  wallet: Wallet;
+  envelope: VaultEnvelope;
+  sealedAsTyped: boolean;
 }
 
 function jwkToBytes(jwk: JWKInterface): Uint8Array<ArrayBuffer> {
@@ -445,8 +457,9 @@ export class WalletLifecycleHandler {
   /**
    * One password is tried against every stored wallet; a mismatch for one
    * wallet fails silently rather than as a per-wallet prompt. Envelopes
-   * below the current KDF cost are then re-encrypted under Argon2id, not
-   * awaited, so a slow upgrade never delays or fails the unlock.
+   * below the current KDF cost, and those only the password as typed opens,
+   * are then re-encrypted under Argon2id from the NFC form, not awaited, so
+   * a slow upgrade never delays or fails the unlock.
    */
   async unlockWallet(req: { password: string; onlyIfSessionUnlockedAt?: number | null }): Promise<{ unlockedWalletIds: string[] }> {
     return this.keySession.withSessionLock(async () => {
@@ -464,7 +477,7 @@ export class WalletLifecycleHandler {
 
       const keys = new VaultKeys(req.password);
       const unlockedWalletIds: string[] = [];
-      const opened: { wallet: Wallet; envelope: VaultEnvelope }[] = [];
+      const opened: OpenedWallet[] = [];
       let kdfError: VaultKdfError | null = null;
       let keyError: unknown = null;
       const importedWalletIds: string[] = [];
@@ -472,13 +485,11 @@ export class WalletLifecycleHandler {
         for (const wallet of ordered) {
           if (!wallet.encryptedKeyfile) continue;
           let jwk: JWKInterface;
+          let sealedAsTyped: boolean;
           try {
-            const plaintext = await decryptFromEnvelope(
-              wallet.encryptedKeyfile,
-              keys,
-              wallet.id,
-              wallet.address,
-            );
+            const result = await openEnvelope(wallet.encryptedKeyfile, keys, wallet.id, wallet.address);
+            const { plaintext } = result;
+            sealedAsTyped = result.sealedAsTyped;
             try {
               jwk = JSON.parse(new TextDecoder().decode(plaintext)) as JWKInterface;
             } finally {
@@ -498,7 +509,7 @@ export class WalletLifecycleHandler {
             continue;
           }
           unlockedWalletIds.push(wallet.id);
-          opened.push({ wallet, envelope: wallet.encryptedKeyfile });
+          opened.push({ wallet, envelope: wallet.encryptedKeyfile, sealedAsTyped });
         }
 
         if (unlockedWalletIds.length === 0 && keyError) throw keyError;
@@ -524,7 +535,12 @@ export class WalletLifecycleHandler {
         await saveSession(this.storage, session);
         await this.keySession.cacheBackupKey(keys);
 
-        this.pendingUpgrade = this.upgradeEnvelopes(opened, keys, req.password);
+        this.pendingUpgrade = Promise.all([
+          this.upgradeEnvelopes(opened, keys, req.password),
+          this.resealBackupKey(keys, req.password).catch((error: unknown) => {
+            console.warn("Gleam kept the backup key's wrap; the reseal will retry on the next unlock.", error);
+          }),
+        ]).then(() => {});
         return { unlockedWalletIds };
       } catch (error) {
         await Promise.allSettled(importedWalletIds.map((walletId) => this.keySession.removeCachedKey(walletId)));
@@ -538,21 +554,52 @@ export class WalletLifecycleHandler {
   }
 
   /**
+   * Rewraps the backup key under the NFC form when only the password as
+   * typed opens it, keeping its salt and cost, and reads the new wrap back
+   * with a key derived afresh. The backup is then marked changed.
+   */
+  private async resealBackupKey(keys: VaultKeys, password: string): Promise<void> {
+    const stored = await loadBackupKey(this.storage);
+    if (stored?.wrapped.version !== 2) return;
+    const { backupId, wrapped } = stored;
+    const opened = await openBackupKey(wrapped, keys, backupId);
+    try {
+      if (!opened.sealedAsTyped) return;
+      const { memoryKiB, iterations, parallelism, salt } = wrapped;
+      const params = { memoryKiB, iterations, parallelism };
+      const resealed = await wrapBackupKey(opened.raw.slice(), keys, backupId, { params, salt });
+      const check = await openBackupKey(resealed, new VaultKeys(password), backupId);
+      const matches = !check.sealedAsTyped && sameBytes(check.raw, opened.raw);
+      zeroize(check.raw);
+      if (!matches) throw new Error(dappError("The rewrapped backup key didn't read back."));
+      const written = await updateStored<StoredBackupKey>(this.storage, BACKUP_KEY, (current) =>
+        isStoredBackupKey(current) && sameEnvelope(current.wrapped, wrapped) ? { backupId, wrapped: resealed } : undefined,
+      );
+      if (written) await updateBackupState(this.storage, (state) => ({ ...state, dirtyAt: Date.now() }));
+    } finally {
+      zeroize(opened.raw);
+    }
+  }
+
+  /**
    * Writes every re-encrypted envelope in one `local:wallets` set, which
    * chrome.storage applies atomically: a failure anywhere leaves every old
    * envelope in place. Each is verified with a key derived afresh from the
    * password, not the already-held `keys`, to catch a derivation that would
-   * come out differently next time and lock the wallet for good.
+   * come out differently next time and lock the wallet for good. A wallet
+   * deleted or re-keyed meanwhile is left alone.
    */
   private async upgradeEnvelopes(
-    opened: { wallet: Wallet; envelope: VaultEnvelope }[],
+    opened: OpenedWallet[],
     keys: VaultKeys,
     password: string,
   ): Promise<void> {
     try {
-      const outdated = opened.filter(({ envelope }) => envelopeNeedsUpgrade(envelope, this.kdfParams));
+      const isOutdated = ({ envelope, sealedAsTyped }: OpenedWallet) =>
+        sealedAsTyped || envelopeNeedsUpgrade(envelope, this.kdfParams);
+      const outdated = opened.filter(isOutdated);
       if (outdated.length === 0) return;
-      const current = opened.find(({ envelope }) => !envelopeNeedsUpgrade(envelope, this.kdfParams));
+      const current = opened.find((entry) => !isOutdated(entry));
       const encryptOptions = this.encryptOptionsFor(current?.envelope ?? null);
       // Without a current envelope to share a salt, every upgrade still shares one fresh salt.
       const salt = encryptOptions.salt ?? newVaultSalt();
@@ -569,9 +616,10 @@ export class WalletLifecycleHandler {
             wallet.address,
             { ...encryptOptions, salt },
           );
-          const check = await decryptFromEnvelope(upgraded, verifyKeys, wallet.id, wallet.address);
-          const matches = sameBytes(check, plaintext);
-          zeroize(check);
+          const check = await openEnvelope(upgraded, verifyKeys, wallet.id, wallet.address);
+          // The rewrite must open under the NFC form, or the fallback would hide a failed reseal.
+          const matches = !check.sealedAsTyped && sameBytes(check.plaintext, plaintext);
+          zeroize(check.plaintext);
           if (!matches) throw new Error(userErrorMessage("keyfileReadBackFailed"));
           upgrades.push({ walletId: wallet.id, from: envelope, to: upgraded });
         } finally {

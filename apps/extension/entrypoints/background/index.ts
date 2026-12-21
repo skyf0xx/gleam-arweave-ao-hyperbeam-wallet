@@ -4,13 +4,13 @@ import { defineBackground } from "wxt/utils/define-background";
 import { browser } from "wxt/browser";
 import { messenger } from "@/src/adapters/runtime";
 import { WxtStoragePort } from "@/src/adapters/storage";
-import { listenForKeyringConnections, sessionKeyStore } from "@/src/adapters/session-key-store";
+import { keyringFileUrls, listenForKeyringConnections, sessionKeyStore } from "@/src/adapters/session-key-store";
 import { WindowApprovalPresenter } from "@/src/adapters/windows";
 import { restrictSessionStorageToTrustedContexts } from "@/src/adapters/session-access";
 import { deviceKeyPort } from "@gleam/runtime/src/device-key-store.ts";
 import { actionBadge, actionLockIcon, actionPriceTicker } from "@/src/adapters/badge";
 import { alarmTimer } from "@/src/adapters/timer";
-import { browserDownloads, watchDownloadHistory } from "@/src/adapters/downloads";
+import { createDownloadPort, watchDownloadHistory } from "@/src/adapters/downloads";
 import { createBrowserTabs } from "@/src/adapters/tabs";
 import { siteNoticeWindow } from "@/src/adapters/site-notice";
 import { BACKGROUND_MESSAGES, type BackgroundMessage } from "@gleam/runtime/src/dispatch/methods.ts";
@@ -34,7 +34,7 @@ const platform: Platform = {
   badge: actionBadge,
   lockIndicator: actionLockIcon,
   priceTicker: actionPriceTicker,
-  downloads: browserDownloads,
+  downloads: createDownloadPort(keyringFileUrls),
   cloudFile: createGoogleDriveFile(createGoogleAuth({ storage })),
   tabs: createBrowserTabs(messenger),
   siteNotice: siteNoticeWindow,

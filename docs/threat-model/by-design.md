@@ -25,6 +25,7 @@ changes the setting without users.
     - Gleam saves or returns the keyfile without the correct password.
     - The keyfile reaches the popup, content scripts, pages or the dApp
       view, or pages can make Gleam save it.
+    - Other extensions can read the key from the download.
     - The extension's download history keeps the key after a download
       ends.
     - The app's copy outlives the share sheet past the next start.

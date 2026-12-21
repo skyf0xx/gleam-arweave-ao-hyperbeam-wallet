@@ -92,8 +92,46 @@ describe("keyring/server: serveKeyringRequest", () => {
     ["a negative salt length", { op: "sign", walletId: "wallet-a", hash: "SHA-256", saltLength: -1, data: "" }],
     ["an import with no private exponent", { op: "import", walletId: "wallet-a", jwk: { n: "n", e: "AQAB" } }],
     ["a non-string wallet id", { op: "remove", walletId: 7 }],
+    ["a file URL with no type", { op: "fileUrl", data: "" }],
+    ["a revoke with no URL", { op: "revokeFileUrl" }],
   ])("refuses %s", async (_, message) => {
     expect(await serveKeyringRequest(keyring, message)).toEqual({ ok: false, error: "Malformed keyring request." });
+  });
+});
+
+describe("keyring/server: file URLs", () => {
+  function fakeFiles() {
+    const received: Array<{ bytes: Uint8Array; text: string; mimeType: string }> = [];
+    const files = {
+      create: vi.fn((bytes: Uint8Array, mimeType: string) => {
+        received.push({ bytes, text: new TextDecoder().decode(bytes), mimeType });
+        return "blob:chrome-extension://gleam-id/1";
+      }),
+      revoke: vi.fn(),
+    };
+    return { files, received };
+  }
+
+  it("serves the decoded bytes from a URL, then wipes its copy", async () => {
+    const { files, received } = fakeFiles();
+    const reply = await serveKeyringRequest(
+      new Keyring(),
+      { op: "fileUrl", mimeType: "application/json", data: bytesToBase64(bytes('{"kty":"RSA"}')) },
+      files,
+    );
+
+    expect(reply).toEqual({ ok: true, result: "blob:chrome-extension://gleam-id/1" });
+    expect(received.map(({ text, mimeType }) => ({ text, mimeType }))).toEqual([
+      { text: '{"kty":"RSA"}', mimeType: "application/json" },
+    ]);
+    expect(received[0]!.bytes.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it("revokes a URL", async () => {
+    const { files } = fakeFiles();
+    const url = "blob:chrome-extension://gleam-id/1";
+    expect(await serveKeyringRequest(new Keyring(), { op: "revokeFileUrl", url }, files)).toEqual({ ok: true, result: null });
+    expect(files.revoke).toHaveBeenCalledWith(url);
   });
 });
 

@@ -34,4 +34,12 @@ describe("airgap mode", () => {
     await saveAirgapMode(storage, vault, { enabled: false, password: PASSWORD });
     expect(await loadAirgapMode(storage)).toEqual({ enabled: false });
   });
+
+  it("asks for the password when the request's value isn't true", async () => {
+    const storage = new InMemoryStorage();
+    await saveAirgapMode(storage, vault, { enabled: true });
+    const sloppy = { enabled: 1 } as unknown as Parameters<typeof saveAirgapMode>[2];
+    await expect(saveAirgapMode(storage, vault, sloppy)).rejects.toThrow("Wrong password.");
+    expect(await loadAirgapMode(storage)).toEqual({ enabled: true });
+  });
 });

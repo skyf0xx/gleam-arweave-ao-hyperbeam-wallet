@@ -2,6 +2,7 @@ import {
   CONTACTS_BACKUP_KEY,
   SAVED_SITES_BACKUP_KEY,
   WALLETS_BACKUP_KEY,
+  readableBackupData,
   walletsOf,
   watchedTokensBackupKey,
   type BackupData,
@@ -60,7 +61,9 @@ export function removedOf(device: BackupDevice | undefined): BackupRemoved {
  * holds the item, and dropped once none does, or once the item is back here.
  */
 export function planPull(local: BackupData, own: BackupDevice | undefined, others: readonly BackupDevice[]): PullPlan {
-  const newestFirst = [...others].sort((a, b) => b.updatedAt - a.updatedAt);
+  const newestFirst = [...others]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .map((device) => ({ ...device, data: readableBackupData(device.data) }));
   const previouslyRemoved = removedOf(own);
   const add: BackupData = {};
   const removed: BackupRemoved = {};

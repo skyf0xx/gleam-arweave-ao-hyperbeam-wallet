@@ -83,7 +83,7 @@ export interface ProviderDeps {
   lifecycle: Pick<WalletLifecycleHandler, "getState">;
   reads: Pick<
     ReadsHandler,
-    "getNetworkSettings" | "getBalance" | "tokenBalance" | "userTokens" | "isTokenAdded" | "previewWatchedToken"
+    "getNetworkSettings" | "getBalance" | "tokenBalance" | "userTokens" | "isTokenAdded" | "resolveWatchedToken"
   >;
   siteWallet: Pick<SiteWalletHandler, "setUseGleam">;
   grants: {
@@ -239,7 +239,11 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       return requestApproval({ kind: "signMessage", origin, walletId: activeWalletId(), payload: data, hashAlgorithm });
     },
 
-    async verifyMessage({ data, signature, publicKey: givenKey, options: hashAlgorithm }, { wallet }) {
+    async verifyMessage({ data, signature, publicKey: givenKey, options: hashAlgorithm }, { wallet, grant }) {
+      // Checking against the active key tells the site whether a signature is the user's, so it takes ACCESS_PUBLIC_KEY.
+      if (givenKey == null && !grant.permissions.includes("ACCESS_PUBLIC_KEY")) {
+        throw new Error(dappError(`Missing permission(s) for "verifyMessage" without a publicKey: ACCESS_PUBLIC_KEY`));
+      }
       const publicKey = givenKey ?? wallet?.publicKey;
       if (typeof publicKey !== "string" || publicKey.length === 0) {
         throw new Error(dappError("verifyMessage needs a publicKey when no wallet is active."));
@@ -252,8 +256,13 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       return reads.tokenBalance({ address: wallet.address, id });
     },
 
-    async userTokens({ options }, { wallet }) {
+    async userTokens({ options }, { wallet, grant }) {
       if (!wallet) throw new Error(userErrorMessage("noActiveWalletTokens"));
+      // AO tokens publish their whole balance table, so an exact balance
+      // points to one address: balances take the grant that reveals it.
+      if (options.fetchBalance && !grant.permissions.includes("ACCESS_ADDRESS")) {
+        throw new Error(dappError(`Missing permission(s) for "userTokens" with fetchBalance: ACCESS_ADDRESS`));
+      }
       return reads.userTokens({ address: wallet.address, options });
     },
 
@@ -265,7 +274,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     async addToken({ id: processId }, { origin, wallet, requestApproval }) {
       if (!wallet) throw new Error(userErrorMessage("noActiveWalletAddToken"));
       if (await reads.isTokenAdded({ address: wallet.address, processId })) return undefined;
-      const token = await reads.previewWatchedToken({ address: wallet.address, processId });
+      const token = await reads.resolveWatchedToken({ address: wallet.address, processId });
       return requestApproval({
         kind: "addToken",
         origin,
@@ -275,6 +284,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
         // `getTokenBalance` echoes the process id when it finds no ticker.
         ticker: token.ticker === processId ? null : token.ticker,
         name: token.name,
+        ...(token.lookalike ? { lookalike: true as const } : {}),
       });
     },
   };

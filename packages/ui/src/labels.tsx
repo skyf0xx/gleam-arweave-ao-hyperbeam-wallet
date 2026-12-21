@@ -25,6 +25,7 @@ export interface UiLabels {
   browseHint: string;
   tryAnotherFile: string;
   watchOnly: string;
+  lookalikeToken: string;
   send: string;
   receive: string;
   securityPhrasePicker: { word: string; suggestAnother: string };
@@ -90,6 +91,7 @@ export const DEFAULT_UI_LABELS: UiLabels = {
   browseHint: "or click to browse",
   tryAnotherFile: "Click to try another file",
   watchOnly: "Watch only",
+  lookalikeToken: "Lookalike",
   send: "Send",
   receive: "Receive",
   securityPhrasePicker: { word: "Phrase", suggestAnother: "Suggest another" },

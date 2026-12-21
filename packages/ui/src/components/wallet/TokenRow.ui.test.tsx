@@ -51,3 +51,12 @@ describe("TokenRow cached", () => {
     expect(screen.getByText("9.5")).toBeTruthy();
   });
 });
+
+describe("TokenRow lookalike", () => {
+  it("shows the Lookalike badge beside the name only when flagged", () => {
+    const { rerender } = render(<TokenRow glyph={{ label: "AO" }} name="AO" amount="1" />);
+    expect(screen.queryByText("Lookalike")).toBeNull();
+    rerender(<TokenRow glyph={{ label: "AO" }} name="AO" amount="1" lookalike />);
+    expect(screen.getByText("Lookalike")).toBeTruthy();
+  });
+});

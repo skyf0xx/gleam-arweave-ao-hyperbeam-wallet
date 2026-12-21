@@ -84,4 +84,18 @@ describe("security surface completeness", () => {
     const stale = exemptions.filter(({ path }) => !closure.some((file) => covers(path, file)));
     expect(stale.map(({ line }) => line)).toEqual([]);
   });
+
+  it("follows test helpers and forbids shipped code from importing them", () => {
+    const config = createRequire(import.meta.url)(resolve(ROOT, ".dependency-cruiser.cjs")) as {
+      options: { exclude: { path: string[] } };
+      forbidden: Array<{ name: string; from: { pathNot?: string }; to: { path?: string } }>;
+    };
+    const excluded = (file: string) => config.options.exclude.path.some((pattern) => new RegExp(pattern).test(file));
+    for (const helper of ["packages/core/src/backup/fixtures.testing.ts", "packages/runtime/testing/index.ts"]) {
+      expect(excluded(helper), helper).toBe(false);
+    }
+    const rule = config.forbidden.find(({ name }) => name === "no-test-helpers-in-shipped-code");
+    expect(rule?.to.path && new RegExp(rule.to.path).test("packages/runtime/testing/index.ts")).toBe(true);
+    expect(rule?.to.path && new RegExp(rule.to.path).test("apps/extension/src/adapters/offscreen-keyring.testing.ts")).toBe(true);
+  });
 });

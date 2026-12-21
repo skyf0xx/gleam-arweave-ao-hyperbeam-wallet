@@ -39,6 +39,43 @@ design or Known limitations entry the release made untrue, and list the removals
 **Notes**. Scan agents read that file in full, so stale entries cost every
 scan.
 
+## Patterns
+
+Kann Audits' findings on v2.1.0 ([external/](external/README.md)) are the
+checklist for every audit. Search the whole diff for each pattern, not only
+the files Kann named:
+
+- A page method, reply or side channel (a balance, a check result) that
+  identifies the address without `ACCESS_ADDRESS`.
+- A check skipped when a param is null, absent or the wrong type: a
+  `.nullish()` param tested with `=== undefined`, a non-boolean flag, an
+  optional field such as `reward` or `anchor`.
+- A prepared-bytes check that compares only part of what is signed, or
+  lets the payload pick which check applies.
+- A tag, Action or data field hidden from a preview, or untrusted text
+  rendered outside `UntrustedText`.
+- Approval state shown wrong while a request signs or after a failed
+  reject.
+- Key material in a URL, a download row or storage that other extensions
+  or later code can read.
+- A secret input without private-input attributes, or a revealed one that
+  spell check can read.
+- A password used without Unicode normalization.
+- A network call that skips `fetchImpl` or has no timeout, or amount rules
+  that disagree between builder and check.
+- A path, git argument or URL built from server data.
+- A mobile WebView or native UI the page controls, an address bar that
+  shows a page not on screen, or a signing screen without the overlay
+  guard.
+- A release or signing-flow file outside `surface.txt`, an env override
+  that skips a release check, or an auto-merged dependency that runs in
+  the signing flow.
+- Test helpers or new files outside the import fences.
+
+Then add a section for the release to
+[changes-since-external-audit.md](changes-since-external-audit.md) with
+the surface files the audit's range changed.
+
 ## Handling findings
 
 An audit file is a record of one release and never changes after that

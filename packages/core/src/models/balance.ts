@@ -58,6 +58,8 @@ export interface TokenBalance {
   totalSupply?: string;
   /** The spawn tags' description: the token's own claim, like its ticker. */
   description?: string;
+  /** Its ticker or name passes for a registered token's (`impersonatesRegisteredToken`). */
+  lookalike?: true;
 }
 
 /**

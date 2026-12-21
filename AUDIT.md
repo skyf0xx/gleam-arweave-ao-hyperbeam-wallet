@@ -4,6 +4,10 @@
 
 ## Scoping an audit
 
+A review that follows the external audit covers the files in
+[changes-since-external-audit.md](security/audits/changes-since-external-audit.md):
+every surface file changed since Kann Audits reviewed `c0c2301`.
+
 Scope an audit to the whole security surface or a prioritized line count:
 
 ```bash
@@ -29,6 +33,8 @@ pnpm audit:scope --budget 2000 --files
 | Architecture and code rules                 | [CLAUDE.md](CLAUDE.md)                                                                                       |
 | Build, checks and releases                  | [docs/SECURITY_PRACTICES.md](docs/SECURITY_PRACTICES.md)                                                     |
 | Past audits                                 | [security/audits/](security/audits/)                                                                         |
+| External audit (Kann Audits, v2.1.0)        | [security/audits/external/](security/audits/external/README.md)                                              |
+| Surface files changed since that audit      | [changes-since-external-audit.md](security/audits/changes-since-external-audit.md)                           |
 
 ## Build and test
 

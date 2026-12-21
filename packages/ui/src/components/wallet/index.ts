@@ -15,3 +15,4 @@ export { MemorableAddress, type MemorableAddressProps } from "./MemorableAddress
 export { ShortAddress, type ShortAddressProps } from "./ShortAddress";
 export { RecipientCard, type RecipientCardProps } from "./RecipientCard";
 export { WatchOnlyBadge } from "./WatchOnlyBadge";
+export { LookalikeBadge } from "./LookalikeBadge";
