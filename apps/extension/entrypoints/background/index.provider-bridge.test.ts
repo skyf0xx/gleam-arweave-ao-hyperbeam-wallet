@@ -384,7 +384,7 @@ describe("provider token list methods, end to end", () => {
 
   beforeEach(() => {
     store.set("local:grants", [
-      { origin: location.origin, walletId: WALLET_ID, permissions: ["ACCESS_TOKENS"], createdAt: 0, expiresAt: null, budget: null },
+      { origin: location.origin, walletId: WALLET_ID, permissions: ["ACCESS_ADDRESS", "ACCESS_TOKENS"], createdAt: 0, expiresAt: null, budget: null },
     ]);
     // HyperBEAM answers the balance; the gateway answers the spawn tags.
     globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -481,6 +481,15 @@ describe("provider token list methods, end to end", () => {
       expect.stringContaining(`/${PROCESS_ID}~process@1.0/compute/balances/${ADDRESS}`),
       { signal: expect.any(AbortSignal) },
     );
+  });
+
+  it("keeps balances from a site granted ACCESS_TOKENS without ACCESS_ADDRESS", async () => {
+    store.set("local:grants", [
+      { origin: location.origin, walletId: WALLET_ID, permissions: ["ACCESS_TOKENS"], createdAt: 0, expiresAt: null, budget: null },
+    ]);
+    await expect(wallet.tokenBalance(PROCESS_ID)).rejects.toThrow(/ACCESS_ADDRESS/);
+    await expect(wallet.userTokens({ fetchBalance: true })).rejects.toThrow(/ACCESS_ADDRESS/);
+    await expect(wallet.userTokens()).resolves.toBeInstanceOf(Array);
   });
 
   it("tokenBalance rejects an id that isn't a process id, without a network call", async () => {

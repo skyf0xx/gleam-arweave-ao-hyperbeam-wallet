@@ -301,8 +301,13 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       return reads.tokenBalance({ address: wallet.address, id });
     },
 
-    async userTokens({ options }, { wallet }) {
+    async userTokens({ options }, { wallet, grant }) {
       if (!wallet) throw new Error(userErrorMessage("noActiveWalletTokens"));
+      // AO tokens publish their whole balance table, so an exact balance
+      // points to one address: balances take the grant that reveals it.
+      if (options.fetchBalance && !grant.permissions.includes("ACCESS_ADDRESS")) {
+        throw new Error(dappError(`Missing permission(s) for "userTokens" with fetchBalance: ACCESS_ADDRESS`));
+      }
       return reads.userTokens({ address: wallet.address, options });
     },
 
