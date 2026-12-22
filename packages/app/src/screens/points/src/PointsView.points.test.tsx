@@ -344,6 +344,12 @@ describe("PointsView", () => {
     expect(screen.queryByText("3 invites remaining")).toBeNull();
     expect(screen.getByRole("region", { name: "More ways to earn" })).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Invite" })).getByText(sentence("Earn an extra 10% daily for every friend who joins."))).toBeTruthy();
+    const friendsJoin = screen.getByRole("button", { name: "every friend who joins" });
+    const holdNote = "You get 10% daily for any AR or AO they hold. They need to hold AR or AO to activate daily rewards.";
+    expect(screen.queryByText(holdNote)).toBeNull();
+    fireEvent.click(friendsJoin);
+    expect(friendsJoin.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(holdNote)).toBeTruthy();
     const writeText = vi.fn(async () => {});
     Object.assign(navigator, { clipboard: { writeText } });
     fireEvent.click(screen.getByRole("button", { name: "Invite a friend" }));

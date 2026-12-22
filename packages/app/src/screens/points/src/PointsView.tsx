@@ -21,6 +21,7 @@ import { ACTION_ICON, ACTION_LINK, EarnItem, ReviewItem } from "./EarnItems";
 import { JoinNote } from "./JoinNote";
 import { LeaveControl } from "./LeaveControl";
 import { RecentEarnings } from "./RecentEarnings";
+import { ReferralLine } from "./ReferralLine";
 import { useSharePrompt } from "./SharePrompt";
 import { Standing } from "./Standing";
 import { formatPoints } from "./formatPoints";
@@ -219,10 +220,7 @@ function JoinedView({
                     ) : null}
                   </div>
                 )}
-                <p className="mt-1.5 text-label text-muted">
-                  {t("points.referralBefore")}
-                  {REFERRAL_PERCENT}%{t("points.referralAfter")}
-                </p>
+                <ReferralLine percent={REFERRAL_PERCENT} />
                 {friends > 0 ? (
                   <p className="text-label text-muted">
                     {t(friends === 1 ? "points.joinedOne" : "points.joinedMany", { count: friends })}
