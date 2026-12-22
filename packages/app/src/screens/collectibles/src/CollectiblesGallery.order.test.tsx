@@ -61,8 +61,8 @@ describe("CollectiblesGallery grouping", () => {
 });
 
 describe("CollectiblesGallery references", () => {
-  const HOSTED: Reference = { id: "H".repeat(43), offsetName: "393451572864k.arweave.net", target: "T".repeat(43), updates: [] };
-  const BARE: Reference = { id: "B".repeat(43), updates: [] };
+  const HOSTED: Reference = { id: "H".repeat(43), offsetName: "393451572864k.arweave.net" };
+  const BARE: Reference = { id: "B".repeat(43) };
 
   it("shows each reference after the names, as a tile named by its link", () => {
     render(<CollectiblesGallery items={[name("zy"), piece("A", "image/png")]} references={[HOSTED]} loading={false} onOpen={vi.fn()} />);

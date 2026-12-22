@@ -5,7 +5,7 @@ const ID = "R".repeat(43);
 
 describe("referenceCollectible", () => {
   it("names a reference by the host that serves it", () => {
-    expect(referenceCollectible({ id: ID, offsetName: "393451572864k.arweave.net", target: "T".repeat(43), updates: [] })).toEqual({
+    expect(referenceCollectible({ id: ID, offsetName: "393451572864k.arweave.net" })).toEqual({
       id: ID,
       name: "393451572864k.arweave.net",
       ticker: "",
@@ -14,6 +14,6 @@ describe("referenceCollectible", () => {
   });
 
   it("names a reference with no host by its id", () => {
-    expect(referenceCollectible({ id: ID, updates: [] })).toEqual({ id: ID, name: ID, ticker: "", reference: {} });
+    expect(referenceCollectible({ id: ID })).toEqual({ id: ID, name: ID, ticker: "", reference: {} });
   });
 });

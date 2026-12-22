@@ -20,11 +20,11 @@ const reference = (c: string, tags: Tags = {}, owner = WALLET, height: number | 
   ...(height ? { height } : {}),
   tags: { device: "reference@1.0", "reference-value": "https://example.com", ...tags },
 });
-const update = (c: string, of: string, tags: Tags = {}, owner = WALLET, height: number | null = 20): Msg => ({
+const update = (c: string, of: string): Msg => ({
   id: id(c),
-  owner,
-  ...(height ? { height } : {}),
-  tags: { "reference-id": id(of), timestamp: "5", "reference-value": "https://new.example", ...tags },
+  owner: WALLET,
+  height: 20,
+  tags: { device: "reference@1.0", "reference-id": id(of), "reference-value": "https://new.example" },
 });
 
 function stubFetch(messages: Msg[], raw: Record<string, Record<string, string>> = {}) {
@@ -42,7 +42,6 @@ function stubFetch(messages: Msg[], raw: Record<string, Record<string, string>> 
       .filter((m) => !variables.owners || variables.owners.includes(m.owner))
       .filter((m) => !wants("device") || wants("device")!.includes(m.tags.device ?? ""))
       .filter((m) => !wants("authority") || wants("authority")!.includes(m.tags.authority ?? ""))
-      .filter((m) => !wants("reference-id") || wants("reference-id")!.includes(m.tags["reference-id"] ?? ""))
       .map((m) => ({
         cursor: m.id,
         node: {
@@ -61,8 +60,8 @@ const run = (messages: Msg[], raw?: Record<string, Record<string, string>>) =>
   discoverReferences({ address: WALLET, gatewayUrl: GATEWAY, fetchImpl: stubFetch(messages, raw).impl });
 
 describe("discoverReferences", () => {
-  it("lists a reference the wallet owns, with its target", async () => {
-    await expect(run([reference("A")])).resolves.toEqual([{ id: id("A"), target: "https://example.com", blockHeight: 10, updates: [] }]);
+  it("lists a reference the wallet owns", async () => {
+    await expect(run([reference("A")])).resolves.toEqual([{ id: id("A"), blockHeight: 10 }]);
   });
 
   it("lists a reference whose authority is the wallet, even from another owner", async () => {
@@ -78,50 +77,6 @@ describe("discoverReferences", () => {
     const other = reference("B");
     other.tags.device = "process@1.0";
     await expect(run([update("U", "A"), other])).resolves.toEqual([]);
-  });
-
-  it("applies the newest update from the controller and keeps the history", async () => {
-    const found = await run([
-      reference("A", { timestamp: "1" }),
-      update("U", "A", { timestamp: "5", "reference-value": "https://mid.example" }),
-      update("V", "A", { timestamp: "9", "reference-value": "https://last.example" }),
-    ]);
-    expect(found[0]?.target).toBe("https://last.example");
-    expect(found[0]?.updates.map((u) => [u.id, u.target, u.timestamp])).toEqual([
-      [id("V"), "https://last.example", 9],
-      [id("U"), "https://mid.example", 5],
-    ]);
-  });
-
-  it("keeps the reference's own target when an update is older", async () => {
-    const found = await run([reference("A", { timestamp: "8" }), update("U", "A", { timestamp: "3" })]);
-    expect(found[0]?.target).toBe("https://example.com");
-    expect(found[0]?.updates).toHaveLength(1);
-  });
-
-  it("ignores an update from anyone but the controller", async () => {
-    const found = await run([reference("A"), update("U", "A", {}, OTHER)]);
-    expect(found[0]?.updates).toEqual([]);
-    expect(found[0]?.target).toBe("https://example.com");
-  });
-
-  it("follows the authority as the controller of updates", async () => {
-    const found = await run([reference("A", { authority: WALLET }, OTHER), update("U", "A", { timestamp: "9" }), update("V", "A", { timestamp: "99" }, OTHER)]);
-    expect(found[0]?.updates.map((u) => u.id)).toEqual([id("U")]);
-  });
-
-  it("drops a target that is too long or holds control characters", async () => {
-    const found = await run([
-      reference("A", { "reference-value": "x".repeat(4097) }),
-      reference("B", { "reference-value": "ok\u0007bad" }),
-      reference("C"),
-      update("U", "C", { "reference-value": "a\nb", timestamp: "9" }),
-    ]);
-    const byId = Object.fromEntries(found.map((r) => [r.id, r]));
-    expect(byId[id("A")]?.target).toBeUndefined();
-    expect(byId[id("B")]?.target).toBeUndefined();
-    expect(byId[id("C")]?.target).toBe("https://example.com");
-    expect(byId[id("C")]?.updates).toEqual([]);
   });
 
   it("skips a message that repeats a tag name", async () => {

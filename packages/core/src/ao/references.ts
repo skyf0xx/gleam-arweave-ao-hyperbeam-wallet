@@ -5,7 +5,7 @@ import { ARWEAVE_ID } from "../models/arweave-id";
 import { mapLimit } from "../models/concurrency";
 import { withRequestTimeout } from "../models/http";
 import { trimTrailingSlashes } from "../models/network";
-import type { Reference, ReferenceUpdate } from "../models/reference";
+import type { Reference } from "../models/reference";
 import { userErrorMessage } from "../models/user-errors";
 import { readByteRange, shortestOffsetLabel } from "./reference-offset";
 
@@ -20,10 +20,7 @@ const OFFSET_HOST = "arweave.net";
 const DEVICE = "reference@1.0";
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
-const ID_BATCH = 50;
 const CONCURRENCY = 6;
-const MAX_TARGET_LENGTH = 4096;
-const CONTROL_CHARACTERS = /\p{Cc}/u;
 
 const QUERY = `query ($first: Int!, $after: String, $owners: [String!], $tags: [TagFilter!]!) {
   transactions(first: $first, after: $after, sort: HEIGHT_DESC, owners: $owners, tags: $tags) {
@@ -58,16 +55,6 @@ function toMessage(node: z.output<typeof nodeSchema>): Message | null {
   }
   const height = node.block?.height;
   return { id: node.id, owner: node.owner.address, ...(height !== undefined && height > 0 ? { height } : {}), tags };
-}
-
-function readTarget(tags: ReadonlyMap<string, string>): string | undefined {
-  const value = tags.get("reference-value")?.trim();
-  return value !== undefined && value !== "" && value.length <= MAX_TARGET_LENGTH && !CONTROL_CHARACTERS.test(value) ? value : undefined;
-}
-
-function readTimestamp(tags: ReadonlyMap<string, string>): number {
-  const value = Number(tags.get("timestamp") ?? "0");
-  return Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }
 
 /** A reference is controlled by its `authority` tag, or by its owner when it has none. Updates carry `reference-id` and aren't references. */
@@ -116,31 +103,10 @@ async function readOffsetName(id: string, gatewayUrl: string, fetchImpl: typeof 
   }
 }
 
-/** Only the controller's own messages count, since anyone can tag a message with another reference's id. */
-async function readUpdates(ids: string[], controller: string, gatewayUrl: string, fetchImpl: typeof fetch): Promise<Map<string, ReferenceUpdate[]>> {
-  const wanted = new Set(ids);
-  const updates = new Map<string, ReferenceUpdate[]>();
-  for (let i = 0; i < ids.length; i += ID_BATCH) {
-    const batch = ids.slice(i, i + ID_BATCH);
-    const messages = await scan({ owners: [controller], tags: [{ name: "reference-id", values: batch }] }, gatewayUrl, fetchImpl);
-    for (const message of messages) {
-      const referenceId = message.tags.get("reference-id") ?? "";
-      const target = readTarget(message.tags);
-      if (!wanted.has(referenceId) || message.owner !== controller || target === undefined) continue;
-      const list = updates.get(referenceId) ?? [];
-      list.push({ id: message.id, target, timestamp: readTimestamp(message.tags), ...(message.height ? { blockHeight: message.height } : {}) });
-      updates.set(referenceId, list);
-    }
-  }
-  return updates;
-}
-
 /**
- * Finds the references an address controls, with each one's updates and
- * offset name. A reference's current target is the newest of its own
- * value and its updates'; an update replaces it only when its
- * timestamp is higher. Needs one gateway to answer the scans. An offset
- * name that can't be read is left off.
+ * Finds the references an address controls, with each one's offset
+ * name. Needs one gateway to answer the scans. An offset name that
+ * can't be read is left off.
  */
 export async function discoverReferences(options: DiscoverReferencesOptions): Promise<Reference[]> {
   const { address, gatewayUrl } = options;
@@ -156,28 +122,12 @@ export async function discoverReferences(options: DiscoverReferencesOptions): Pr
     const reference = controlledReference(message, address);
     if (reference && !found.has(reference.id)) found.set(reference.id, reference);
   }
-  const ids = [...found.keys()];
-  const updates = await readUpdates(ids, address, gatewayUrl, fetchImpl);
-
   const references = await mapLimit([...found.values()], CONCURRENCY, async (message): Promise<Reference> => {
-    const history = (updates.get(message.id) ?? []).sort(
-      (a, b) => b.timestamp - a.timestamp || (b.blockHeight ?? Number.MAX_SAFE_INTEGER) - (a.blockHeight ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id),
-    );
-    let target = readTarget(message.tags);
-    let stamp = readTimestamp(message.tags);
-    for (const update of history) {
-      if (update.timestamp > stamp) {
-        target = update.target;
-        stamp = update.timestamp;
-      }
-    }
     const offsetName = await readOffsetName(message.id, gatewayUrl, fetchImpl);
     return {
       id: message.id,
-      ...(target === undefined ? {} : { target }),
       ...(offsetName === undefined ? {} : { offsetName }),
       ...(message.height ? { blockHeight: message.height } : {}),
-      updates: history,
     };
   });
   return references.sort((a, b) => (b.blockHeight ?? Number.MAX_SAFE_INTEGER) - (a.blockHeight ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id));
