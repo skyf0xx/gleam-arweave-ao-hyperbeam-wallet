@@ -153,8 +153,12 @@ describe("ImportPhrase", () => {
       expect(onDerived).toHaveBeenCalledWith({
         classic: { scheme: "classic", account: 0, jwk: JWK, address: classicAddress },
         standard: { scheme: "standard-seeds", account: 0, jwk: STANDARD_JWK, address: standardAddress },
+        // The confirm step derives other Standard Seeds accounts from these.
+        words: PHRASE.split(" "),
       }),
     );
+    // The grid itself is cleared.
+    expect(screen.queryByDisplayValue(PHRASE.split(" ")[0]!)).toBeNull();
     expect(vi.mocked(derive).mock.calls[0]![0]).toEqual(PHRASE.split(" "));
     expect(vi.mocked(deriveStandard).mock.calls[0]![0]).toEqual({ words: PHRASE.split(" "), passphrase: "", walletNumber: 0 });
   });

@@ -27,6 +27,8 @@ const keyfile = (modulus: string) => ({
 });
 const CLASSIC_JWK = keyfile("w");
 const STANDARD_JWK = keyfile("x");
+const ACCOUNT_JWK = keyfile("z");
+const addressOf = async (jwk: { n: string }) => (await import("@gleam/core/src/keys/jwk.ts")).deriveAddress(jwk as never);
 const PASSWORD = "correct horse battery staple";
 
 function runtime(): RuntimePort & { send: ReturnType<typeof vi.fn> } {
@@ -63,6 +65,7 @@ describe("OnboardingView: import a phrase under either standard", () => {
     fireEvent.change(screen.getByPlaceholderText("Enter your password"), { target: { value: PASSWORD } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
+    const seed = await addressOf(STANDARD_JWK);
     await waitFor(() =>
       expect(rt.send).toHaveBeenCalledWith({
         type: "importWallet",
@@ -70,7 +73,42 @@ describe("OnboardingView: import a phrase under either standard", () => {
           jwk: STANDARD_JWK,
           name: expect.any(String),
           password: PASSWORD,
-          source: { scheme: "standard-seeds", account: 0 },
+          source: { scheme: "standard-seeds", account: 0, seed },
+        },
+      }),
+    );
+  });
+
+  it("imports another Standard Seeds account tied to the phrase's account 1, and Back keeps the number", async () => {
+    derivePhraseKey.mockResolvedValue(CLASSIC_JWK);
+    deriveStandardSeedKey.mockImplementation(async ({ walletNumber }: { walletNumber: number }) =>
+      walletNumber === 0 ? STANDARD_JWK : ACCOUNT_JWK,
+    );
+    const rt = runtime();
+    render(<OnboardingView runtime={rt} mode="add-wallet" onComplete={vi.fn()} />, fakeAppPlatform());
+
+    await enterPhrase();
+    fireEvent.click(await screen.findByRole("button", { name: /Account 1\s*Default/ }));
+    fireEvent.change(screen.getByLabelText("Account"), { target: { value: "3" } });
+    const continueButton = () => screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement;
+    await waitFor(() => expect(continueButton().disabled).toBe(false));
+    fireEvent.click(continueButton());
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect((screen.getByLabelText("Account") as HTMLInputElement).value).toBe("3");
+    await waitFor(() => expect(continueButton().disabled).toBe(false));
+    fireEvent.click(continueButton());
+    fireEvent.change(screen.getByPlaceholderText("Enter your password"), { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    const seed = await addressOf(STANDARD_JWK);
+    await waitFor(() =>
+      expect(rt.send).toHaveBeenCalledWith({
+        type: "importWallet",
+        payload: {
+          jwk: ACCOUNT_JWK,
+          name: expect.any(String),
+          password: PASSWORD,
+          source: { scheme: "standard-seeds", account: 2, seed },
         },
       }),
     );
