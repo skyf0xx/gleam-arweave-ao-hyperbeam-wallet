@@ -10,6 +10,7 @@ import type {
   Collectible,
   CollectibleSendDraft,
   CollectibleSendRequest,
+  Reference,
   NameTargetDraft,
   NameTargetRequest,
   ApprovalRequest,
@@ -133,6 +134,8 @@ export interface ProtocolMap {
    * rediscovers.
    */
   getCollectibles(req: { address: string; refresh?: boolean }): Collectible[];
+  /** The `reference@1.0` messages `address` controls, with their updates. Popup-only. Read fresh each time. */
+  getReferences(req: { address: string }): Reference[];
   getWatchedTokens(req: { address: string }): string[];
   /** Resolves a process id's ticker/balance without storing it. */
   previewWatchedToken(req: { address: string; processId: string }): TokenBalance;

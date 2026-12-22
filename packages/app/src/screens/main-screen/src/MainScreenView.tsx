@@ -8,8 +8,8 @@ import { Beam } from "@gleam/ui/src/primitives/beam.tsx";
 import { useLocale, useT } from "../../../i18n";
 import { useDisplaySettings } from "../../../display-settings";
 import { useActivity } from "../../activity";
-import { useCollectibles } from "../../activity";
-import { CollectiblesGallery } from "../../collectibles/index.tsx";
+import { useCollectibles, useReferences } from "../../activity";
+import { CollectiblesGallery, ReferencesList } from "../../collectibles/index.tsx";
 import { useBalances } from "../../activity";
 import { usePortfolioHistory } from "./usePortfolioHistory";
 import { PANEL_GAP_PX, useTabSwipe } from "./useTabSwipe";
@@ -87,6 +87,7 @@ export function MainScreenView({
   const [openedAt] = useState(Date.now);
   const [collectiblesOpened, setCollectiblesOpened] = useState(initialTab === "collectibles");
   const collectiblesQuery = useCollectibles(runtime, wallet.address, { enabled: collectiblesOpened });
+  const referencesQuery = useReferences(runtime, wallet.address, { enabled: collectiblesOpened });
   const [hiddenExpanded, setHiddenExpanded] = useState(initialTokenEditing);
   const {
     headerCollapsed,
@@ -401,6 +402,7 @@ export function MainScreenView({
                   className={`min-h-60 pt-3.5 phone:min-h-0 phone:pt-1 ${collectiblesFresh ? "gleam-fresh" : ""}`}
                 >
                   <CollectiblesGallery items={collectiblesQuery.data} loading={waiting(collectiblesQuery)} onOpen={onOpenCollectible} />
+                  <ReferencesList references={referencesQuery.data} />
                 </div>
               ) : (
                 <ActivityPanel

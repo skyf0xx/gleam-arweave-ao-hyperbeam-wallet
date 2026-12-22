@@ -14,6 +14,8 @@ export { getTransferOutcome, AO_LEGACY_CU_URL } from "./result";
 export type { AoTransferOutcome } from "./result";
 export { discoverCollectibles, classifyAsset } from "./collectibles";
 export type { DiscoverCollectiblesOptions, AssetClass } from "./collectibles";
+export { discoverReferences } from "./references";
+export type { DiscoverReferencesOptions } from "./references";
 export {
   assertCoversNetworkFee,
   collectibleTransferTags,

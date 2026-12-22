@@ -289,6 +289,7 @@ export const BACKGROUND_MESSAGES = {
   getTokenBalances: EXTENSION,
   getPendingTransfers: EXTENSION,
   getCollectibles: EXTENSION,
+  getReferences: EXTENSION,
   getWatchedTokens: EXTENSION,
   previewWatchedToken: EXTENSION,
   reviewTokenDecimals: EXTENSION,
