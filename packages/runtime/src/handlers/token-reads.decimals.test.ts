@@ -65,14 +65,22 @@ describe("loadTokenMetadataWithFreshDecimals", () => {
     expect((await loadTokenMetadata(storage, TOKEN, SETTINGS)).denomination).toBe(12);
   });
 
-  it("keeps spawn-tag decimals, which Info can't change", async () => {
+  it("keeps spawn-tag decimals that Info agrees with", async () => {
     const storage = memoryStorage();
-    let denomination = "6";
-    stubToken({ "Data-Protocol": "ao", Ticker: "TKN", Denomination: "6" }, () => ({ denomination }));
+    stubToken({ "Data-Protocol": "ao", Ticker: "TKN", Denomination: "6" }, () => ({ denomination: "6" }));
+    await loadTokenMetadata(storage, TOKEN, SETTINGS);
+    expect((await loadTokenMetadataWithFreshDecimals(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+  });
+
+  it("leaves the scale unknown when Info names other decimals than the spawn tags, and keeps the cached ones", async () => {
+    const storage = memoryStorage();
+    let denomination = "12";
+    stubToken({ "Data-Protocol": "ao", Ticker: "TKN", Denomination: "12" }, () => ({ denomination }));
     await loadTokenMetadata(storage, TOKEN, SETTINGS);
 
-    denomination = "12";
-    expect((await loadTokenMetadataWithFreshDecimals(storage, TOKEN, SETTINGS)).denomination).toBe(6);
+    denomination = "6";
+    expect((await loadTokenMetadataWithFreshDecimals(storage, TOKEN, SETTINGS)).denomination).toBeNull();
+    expect((await loadTokenMetadata(storage, TOKEN, SETTINGS)).denomination).toBe(12);
   });
 
   it("keeps the cached decimals when Info can't be read", async () => {
