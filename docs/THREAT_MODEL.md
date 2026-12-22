@@ -58,11 +58,14 @@ Details and mitigations: [attackers](threat-model/attackers.md).
 Settings that weaken a guarantee default to the stronger one and show the
 risk. See [By design](threat-model/by-design.md).
 
+## Audit
+
+[Read audit report](../security/audits/external/)
+
 ## Known limitations
 
-The five biggest risks. [All limitations](threat-model/known-limitations.md).
+The four biggest risks. [All limitations](threat-model/known-limitations.md).
 
-- **No independent audit.**
 - **Keys stay unlocked until auto-lock,** even after the phone locks or
   the app goes to the background.
 - **Android dApp pages share a renderer process with the wallet.**

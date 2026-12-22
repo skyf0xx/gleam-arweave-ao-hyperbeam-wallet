@@ -100,6 +100,8 @@ button.addEventListener("click", async (event) => {
 
 ## For auditors
 
+[Read audit report](security/audits/external/)
+
 1. Start at [AUDIT.md](AUDIT.md), which links the threat model and the
    security surface.
 2. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
