@@ -9,8 +9,10 @@ export type {
   JWKInterface,
   HardwareWalletMethod,
   HardwareDevice,
+  WalletSource,
+  WalletSourceScheme,
 } from "./wallet";
-export { isHardwareWalletMethod, isKeylessWalletMethod, isValidHardwareDevice, isValidWallet, isWatchWalletMethod, vaultHasPassword } from "./wallet";
+export { isHardwareWalletMethod, isKeylessWalletMethod, isValidHardwareDevice, isValidWallet, isValidWalletSource, isWatchWalletMethod, vaultHasPassword } from "./wallet";
 export { USER_ERRORS, matchUserError, userErrorMessage } from "./user-errors";
 export type { UserErrorCode } from "./user-errors";
 export type { WalletCapabilities } from "./capabilities";

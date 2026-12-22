@@ -23,6 +23,7 @@ import type {
   HardwareWalletMethod,
   InviteUnlock,
   JWKInterface,
+  WalletSource,
   LockSettings,
   BackupStatus,
   PasskeyStatus,
@@ -66,7 +67,8 @@ export interface ApprovalShown {
 export interface ProtocolMap {
   // wallet lifecycle
   createWallet(req: { name: string; password: string }): WalletSummary;
-  importWallet(req: { jwk: JWKInterface; name: string; password: string }): WalletSummary;
+  /** `source` records how a recovery phrase made the key. Never the phrase. */
+  importWallet(req: { jwk: JWKInterface; name: string; password: string; source?: WalletSource }): WalletSummary;
   /** `publicKey` is the base64url public key the device reported. No key material is stored. */
   addHardwareWallet(req: {
     method: HardwareWalletMethod;

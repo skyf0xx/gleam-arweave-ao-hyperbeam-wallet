@@ -1,5 +1,13 @@
-import type { StoragePort, Wallet, WalletSummary } from "@gleam/core";
+import { isValidWalletSource, type StoragePort, type Wallet, type WalletSource, type WalletSummary } from "@gleam/core";
+import { dappError } from "../dapp-error";
 import { ACTIVE_WALLET_ID_KEY, WALLETS_KEY } from "../storage-keys";
+
+/** A phrase import's source from the popup, or `undefined` for none. Anything else is refused. */
+export function checkedWalletSource(source: unknown): WalletSource | undefined {
+  if (source === undefined) return undefined;
+  if (!isValidWalletSource(source)) throw new Error(dappError("The wallet source isn't a valid scheme and account number."));
+  return source;
+}
 
 export function toSummary(wallet: Wallet): WalletSummary {
   return {
@@ -11,6 +19,7 @@ export function toSummary(wallet: Wallet): WalletSummary {
     createdAt: wallet.createdAt,
     updatedAt: wallet.updatedAt,
     backupConfirmedAt: wallet.backupConfirmedAt,
+    ...(wallet.source ? { source: wallet.source } : {}),
     ...(wallet.device ? { device: wallet.device } : {}),
   };
 }
