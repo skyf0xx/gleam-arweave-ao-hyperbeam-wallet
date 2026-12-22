@@ -23,6 +23,7 @@ export const collectibles = defineMessages({
     newTarget: "New target",
     listedForSale: "Listed for sale",
     reference: "Reference",
+    referenceLink: "Reference link",
     noReferenceName: "No reference name found",
   },
   es: {
@@ -47,6 +48,7 @@ export const collectibles = defineMessages({
     newTarget: "Nuevo destino",
     listedForSale: "En venta",
     reference: "Referencia",
+    referenceLink: "Enlace de referencia",
     noReferenceName: "No se encontró un nombre de referencia",
   },
   id: {
@@ -71,6 +73,7 @@ export const collectibles = defineMessages({
     newTarget: "Target baru",
     listedForSale: "Dijual",
     reference: "Referensi",
+    referenceLink: "Tautan referensi",
     noReferenceName: "Nama referensi tidak ditemukan",
   },
   "pt-BR": {
@@ -95,6 +98,7 @@ export const collectibles = defineMessages({
     newTarget: "Novo destino",
     listedForSale: "À venda",
     reference: "Referência",
+    referenceLink: "Link de referência",
     noReferenceName: "Nenhum nome de referência encontrado",
   },
   vi: {
@@ -119,6 +123,7 @@ export const collectibles = defineMessages({
     newTarget: "Đích mới",
     listedForSale: "Đang rao bán",
     reference: "Tham chiếu",
+    referenceLink: "Liên kết tham chiếu",
     noReferenceName: "Không tìm thấy tên tham chiếu",
   },
   tr: {
@@ -143,6 +148,7 @@ export const collectibles = defineMessages({
     newTarget: "Yeni hedef",
     listedForSale: "Satışta",
     reference: "Referans",
+    referenceLink: "Referans bağlantısı",
     noReferenceName: "Referans adı bulunamadı",
   },
   ru: {
@@ -167,6 +173,7 @@ export const collectibles = defineMessages({
     newTarget: "Новая цель",
     listedForSale: "Выставлено на продажу",
     reference: "Ссылка",
+    referenceLink: "Адрес ссылки",
     noReferenceName: "Имя ссылки не найдено",
   },
   ja: {
@@ -191,6 +198,7 @@ export const collectibles = defineMessages({
     newTarget: "新しいリンク先",
     listedForSale: "出品中",
     reference: "リファレンス",
+    referenceLink: "リファレンスリンク",
     noReferenceName: "リファレンス名が見つかりません",
   },
   ko: {
@@ -215,6 +223,7 @@ export const collectibles = defineMessages({
     newTarget: "새 대상",
     listedForSale: "판매 중",
     reference: "레퍼런스",
+    referenceLink: "레퍼런스 링크",
     noReferenceName: "레퍼런스 이름을 찾을 수 없음",
   },
   "zh-CN": {
@@ -239,6 +248,7 @@ export const collectibles = defineMessages({
     newTarget: "新的指向",
     listedForSale: "出售中",
     reference: "引用",
+    referenceLink: "引用链接",
     noReferenceName: "未找到引用名称",
   },
   "zh-TW": {
@@ -263,6 +273,7 @@ export const collectibles = defineMessages({
     newTarget: "新的指向",
     listedForSale: "出售中",
     reference: "引用",
+    referenceLink: "引用連結",
     noReferenceName: "找不到引用名稱",
   },
 });

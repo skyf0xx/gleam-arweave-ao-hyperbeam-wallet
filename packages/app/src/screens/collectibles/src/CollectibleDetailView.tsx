@@ -112,7 +112,7 @@ export function CollectibleDetailView({
 function subtitleFor(t: ReturnType<typeof useT>, collectible: Collectible): string | undefined {
   const { permawebName: name, reference } = collectible;
   if (name) return name.listed ? `${t("collectibles.name")} · ${t("collectibles.listedForSale")}` : t("collectibles.name");
-  if (reference) return reference.host ? t("collectibles.reference") : t("collectibles.noReferenceName");
+  if (reference) return reference.host ? t("collectibles.referenceLink") : t("collectibles.noReferenceName");
   return collectible.collectionName;
 }
 

@@ -246,7 +246,8 @@ describe("CollectibleDetailView", () => {
     render(<CollectibleDetailView collectible={REFERENCE} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "393451572864k.arweave.net" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "393451572864k.arweave.net" }).querySelector("svg")!.getAttribute("data-kind")).toBe("reference");
-    expect(screen.getAllByText("Reference")).toHaveLength(2);
+    expect(screen.getByTestId("collectible-placeholder").textContent).toBe("Reference");
+    expect(screen.getByText("Reference link")).toBeTruthy();
     expect(screen.getByRole("link", { name: "393451572864k.arweave.net" }).getAttribute("href")).toBe("https://393451572864k.arweave.net/");
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
