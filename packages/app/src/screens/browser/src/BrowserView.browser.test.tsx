@@ -144,6 +144,7 @@ describe("BrowserView start screen", () => {
       "AO",
       "Bazar",
       "Gleam Build Factory",
+      "Gleam Uploader",
       "I Was Here",
       "Paralith Markets",
       "PermaTell",

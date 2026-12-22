@@ -8,6 +8,7 @@ const BUILT_IN_NAMES: Readonly<Record<string, string>> = {
   "https://paralithmarkets.com/": "Paralith Markets",
   "https://www.permatell.xyz/": "PermaTell",
   "https://393345891870k.arweave.net/": "Gleam Build Factory",
+  "https://393451572864k.arweave.net/": "Gleam Uploader",
 };
 
 function sortName(url: string): string {
@@ -24,6 +25,7 @@ export const BUILT_IN_SITES: readonly string[] = [
   "https://www.permatell.xyz/",
   "https://iwashere.ar.io/",
   "https://393345891870k.arweave.net/",
+  "https://393451572864k.arweave.net/",
   "https://paralithmarkets.com/",
 ].sort((a, b) => sortName(a).localeCompare(sortName(b)));
 
