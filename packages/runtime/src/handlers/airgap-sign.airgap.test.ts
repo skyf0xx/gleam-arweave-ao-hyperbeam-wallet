@@ -203,6 +203,11 @@ describe("Airgap signing refuses a request it can't sign", () => {
     await expect(handler.prepare(request("transaction", encode(JSON.stringify(format1))))).rejects.toMatchObject({ reason: "unsupported" });
   });
 
+  it("refuses a transaction that moves AR with no target, since the review shows no amount without one", async () => {
+    const tx = transaction({ target: "", quantity: "1000000000000", tags: [] });
+    await expect(handler.prepare(request("transaction", encode(JSON.stringify(tx))))).rejects.toMatchObject({ reason: "unsupported" });
+  });
+
   it("refuses a wallet without a keyfile", async () => {
     await storage.set("local:wallets", [record("watch", "a".repeat(43))]);
     await expect(handler.prepare(request("message", encode("hi")))).rejects.toMatchObject({ reason: "unsupported" });

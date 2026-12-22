@@ -80,6 +80,10 @@ function readPayload(kind: AirgapSignRequest["kind"], bytes: Uint8Array<ArrayBuf
   }
   const transaction = transactionSchema.parse(JSON.parse(strictUtf8.decode(bytes)));
   if (!sameKey(transaction.owner, owner)) throw new AirgapRequestError("wrong-account", "The transaction names another owner.");
+  // The review shows an amount only beside its recipient, as the dApp path's params check assumes too.
+  if (transaction.target === "" && BigInt(transaction.quantity) !== 0n) {
+    throw new AirgapRequestError("unsupported", "A transaction's quantity needs a target.");
+  }
   return { kind: "transaction", transaction };
 }
 
