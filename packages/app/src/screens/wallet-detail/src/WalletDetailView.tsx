@@ -143,6 +143,7 @@ export function WalletDetailView({
         walletName={wallet.name}
         hardware={hardware}
         watchOnly={watchOnly}
+        fromPhrase={wallet.source !== undefined}
         backedUp={backupConfirmedAt !== null}
         onBack={() => setStep("detail")}
         onConfirm={() => removeMutation.mutate()}
@@ -277,6 +278,7 @@ function RemoveConfirmStep({
   walletName,
   hardware,
   watchOnly,
+  fromPhrase,
   backedUp,
   onBack,
   onConfirm,
@@ -286,6 +288,8 @@ function RemoveConfirmStep({
   walletName: string;
   hardware: boolean;
   watchOnly: boolean;
+  /** A wallet imported from a recovery phrase comes back from the phrase, keyfile or not. */
+  fromPhrase: boolean;
   backedUp: boolean;
   onBack: () => void;
   onConfirm: () => void;
@@ -311,6 +315,8 @@ function RemoveConfirmStep({
           <p className="text-body leading-relaxed text-muted">
             {t("walletDetail.removeHardware")}
           </p>
+        ) : fromPhrase ? (
+          <p className="text-body leading-relaxed text-muted">{t("walletDetail.removePhrase")}</p>
         ) : !backedUp ? (
           <RiskNotice>
             {t("walletDetail.removeNotBackedUp")}

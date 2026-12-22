@@ -277,6 +277,19 @@ describe("WalletDetailView", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("says a phrase wallet comes back from its phrase, keyfile backup or not", () => {
+    const wallet: WalletSummary = { ...WALLET, name: "Prism", source: { scheme: "standard-seeds", account: 1, seed: WALLET.address } };
+    render(
+      <WalletDetailView runtime={fakeRuntime({ send: vi.fn() })} wallet={wallet} onBack={vi.fn()} onRenamed={vi.fn()} onRemoved={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove wallet" }));
+
+    expect(screen.getByText("Prism").parentElement!.textContent).toBe("This will remove Prism from this browser.");
+    expect(screen.getByText("You can add it again using your recovery phrase.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("does not show the backup-loss warning once a backup is confirmed", () => {
     const send = vi.fn();
     const wallet = { ...WALLET, backupConfirmedAt: Date.now() };

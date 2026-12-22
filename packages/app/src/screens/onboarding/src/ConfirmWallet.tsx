@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { RuntimePort } from "@gleam/core";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
@@ -8,8 +8,9 @@ import { StepForm, StepIntro } from "@gleam/ui/src/components/onboarding/index.t
 import { FigurePlaceholder } from "@gleam/ui/src/components/wallet/FigurePlaceholder.tsx";
 import { MemorableAddress } from "@gleam/ui/src/components/wallet/index.ts";
 import { useAddressIdentity } from "../../../address-identity";
-import { useT } from "../../../i18n";
+import { useLocale, useT } from "../../../i18n";
 import { formatAtomicAsDisplay, formatWinstonAsAr } from "../../main-screen/src/formatWinston";
+import { useWalletState } from "../../activity";
 import {
   isStandardSeedsRecommended,
   preselectedWallet,
@@ -18,39 +19,97 @@ import {
   type WalletChoice,
 } from "./address-funds";
 import type { PhraseCandidate, PhraseCandidates } from "./phrase-candidates";
+import { deriveStandardSeedKey as defaultDeriveStandard, type DeriveStandardSeedKey } from "./standard-seed-key";
+import {
+  MAX_WALLET_NUMBER,
+  accountNumberOf,
+  heldWalletNumbers,
+  lowestFreeWalletNumber,
+  parseAccountInput,
+} from "./standard-account";
+import { useStandardAccount } from "./useStandardAccount";
+import { StandardAccountField } from "./StandardAccountField";
 
 export interface ConfirmWalletProps {
   runtime: RuntimePort;
   candidates: PhraseCandidates;
   /** The pick to return to when Back from the password step comes here again. */
   initialChoice?: WalletChoice;
+  /** The Standard Seeds wallet number to return to, the same way. */
+  initialWalletNumber?: number;
   onBack: () => void;
   onConfirm: (candidate: PhraseCandidate) => void;
+  deriveStandard?: DeriveStandardSeedKey;
 }
 
 /**
  * One phrase gives two unrelated addresses, one per wallet standard.
  * Shows both with what each holds so the person picks the one with their
- * funds. The spec forbids guessing the standard from the phrase.
+ * funds. The spec forbids guessing the standard from the phrase. Standard
+ * Seeds also numbers its wallets, so its option can pick another account.
  */
-export function ConfirmWallet({ runtime, candidates, initialChoice, onBack, onConfirm }: ConfirmWalletProps) {
+export function ConfirmWallet({
+  runtime,
+  candidates,
+  initialChoice,
+  initialWalletNumber,
+  onBack,
+  onConfirm,
+  deriveStandard = defaultDeriveStandard,
+}: ConfirmWalletProps) {
   const t = useT();
+  const locale = useLocale();
+  const { classic, standard, words } = candidates;
   const [picked, setPicked] = useState<WalletChoice | null>(initialChoice ?? null);
-  const classicFunds = useAddressFunds(runtime, candidates.classic.address);
-  // Reads nothing when the phrase has no Standard Seeds key.
-  const standardFunds = useAddressFunds(runtime, candidates.standard?.address ?? null);
+  // `null` follows the default, which waits on the wallet list.
+  const [openChoice, setOpenChoice] = useState<boolean | null>(
+    initialWalletNumber === undefined ? null : initialWalletNumber !== 0,
+  );
+  const [typed, setTyped] = useState<string | null>(
+    initialWalletNumber === undefined ? null : String(accountNumberOf(initialWalletNumber)),
+  );
 
-  const { standard } = candidates;
-  const recommended = isStandardSeedsRecommended(classicFunds.data, standardFunds.data);
-  // With no Standard Seeds key, classic is the only wallet to offer.
-  const choice = picked ?? (standard ? preselectedWallet(classicFunds.data, standardFunds.data) : "classic");
-  const options = [
-    { choice: "classic" as const, label: t("onboarding.schemeClassic"), candidate: candidates.classic, funds: classicFunds },
-    ...(standard
-      ? [{ choice: "standard-seeds" as const, label: t("onboarding.schemeStandardSeeds"), candidate: standard, funds: standardFunds }]
-      : []),
-  ];
-  const chosen = options.find((option) => option.choice === choice);
+  const wallets = useWalletState(runtime).data?.wallets ?? [];
+  const nameOf = (address: string) => wallets.find((wallet) => wallet.address === address)?.name ?? null;
+  // Coming back for another account: start on the first one Gleam doesn't hold yet.
+  const defaultWalletNumber = standard ? lowestFreeWalletNumber(heldWalletNumbers(wallets, standard.address)) : 0;
+  const open = openChoice ?? defaultWalletNumber !== 0;
+  const accountText = typed ?? String(accountNumberOf(defaultWalletNumber));
+  const input = parseAccountInput(accountText);
+  const walletNumber = open ? (input.kind === "valid" ? input.walletNumber : null) : 0;
+  const account = useStandardAccount({ words, walletNumber, base: standard, derive: deriveStandard });
+  const standardCandidate = account.status === "ready" ? account.candidate : null;
+
+  const classicFunds = useAddressFunds(runtime, classic.address);
+  // Account 1 says which standard the phrase was used with, so it alone drives the recommendation.
+  const firstStandardFunds = useAddressFunds(runtime, standard?.address ?? null);
+  const shownStandardFunds = useAddressFunds(runtime, standardCandidate?.address ?? null);
+
+  const classicHeldAs = nameOf(classic.address);
+  const standardHeldAs = standardCandidate ? nameOf(standardCandidate.address) : null;
+  const recommended = isStandardSeedsRecommended(classicFunds.data, firstStandardFunds.data);
+  const autoChoice: WalletChoice | null = !standard
+    ? "classic"
+    : classicHeldAs !== null || open
+      ? "standard-seeds"
+      : preselectedWallet(classicFunds.data, firstStandardFunds.data);
+  const choice = picked ?? autoChoice;
+  // A wallet Gleam already holds can't be imported again.
+  const chosen = (() => {
+    if (choice === "classic") return classicHeldAs === null ? classic : null;
+    if (choice === "standard-seeds") return standardHeldAs === null ? standardCandidate : null;
+    return null;
+  })();
+
+  const accountError = (() => {
+    if (!open) return undefined;
+    if (input.kind === "invalid") {
+      return t("onboarding.accountRange", { max: accountNumberOf(MAX_WALLET_NUMBER).toLocaleString(locale) });
+    }
+    if (account.status === "no-key") return t("onboarding.accountNoKey", { n: accountText.trim() });
+    if (account.status === "failed") return t("onboarding.phraseDeriveFailed");
+    return undefined;
+  })();
 
   return (
     <div className="flex min-h-full flex-col">
@@ -58,7 +117,7 @@ export function ConfirmWallet({ runtime, candidates, initialChoice, onBack, onCo
       <StepForm
         onSubmit={(event) => {
           event.preventDefault();
-          if (chosen) onConfirm(chosen.candidate);
+          if (chosen) onConfirm(chosen);
         }}
       >
         <StepIntro
@@ -66,18 +125,43 @@ export function ConfirmWallet({ runtime, candidates, initialChoice, onBack, onCo
           body={standard ? t("onboarding.confirmWalletBody") : undefined}
         />
         <div role="radiogroup" aria-label={t("onboarding.confirmWalletTitle")} className="flex flex-col gap-2">
-          {options.map((option) => (
+          <WalletOption
+            label={t("onboarding.schemeClassic")}
+            address={classic.address}
+            funds={classicFunds.data}
+            failed={classicFunds.isError}
+            heldAs={classicHeldAs}
+            disabled={classicHeldAs !== null}
+            checked={choice === "classic"}
+            recommended={false}
+            onSelect={() => setPicked("classic")}
+          />
+          {standard ? (
             <WalletOption
-              key={option.choice}
-              label={option.label}
-              address={option.candidate.address}
-              funds={option.funds.data}
-              failed={option.funds.isError}
-              checked={choice === option.choice}
-              recommended={recommended && option.choice === "standard-seeds"}
-              onSelect={() => setPicked(option.choice)}
-            />
-          ))}
+              label={t("onboarding.schemeStandardSeeds")}
+              address={standardCandidate?.address ?? null}
+              deriving={account.status === "deriving"}
+              funds={shownStandardFunds.data}
+              failed={shownStandardFunds.isError}
+              heldAs={standardHeldAs}
+              checked={choice === "standard-seeds"}
+              recommended={recommended && !open}
+              onSelect={() => setPicked("standard-seeds")}
+            >
+              <StandardAccountField
+                open={open}
+                onOpenChange={(next) => {
+                  setOpenChoice(next);
+                  setTyped(null);
+                  setPicked("standard-seeds");
+                }}
+                value={accountText}
+                onChange={setTyped}
+                onFocus={() => setPicked("standard-seeds")}
+                error={accountError}
+              />
+            </WalletOption>
+          ) : null}
         </div>
         {standard ? null : (
           <div className="flex flex-col gap-0.5 px-4">
@@ -99,55 +183,73 @@ export function ConfirmWallet({ runtime, candidates, initialChoice, onBack, onCo
 
 interface WalletOptionProps {
   label: string;
-  address: string;
+  /** `null` while there is no wallet to show: deriving, or a number without a key. */
+  address: string | null;
+  deriving?: boolean;
   funds: AddressFunds | undefined;
   failed: boolean;
+  /** The name of the wallet in Gleam with this address. */
+  heldAs: string | null;
+  disabled?: boolean;
   checked: boolean;
   recommended: boolean;
   onSelect: () => void;
+  children?: ReactNode;
 }
 
-function WalletOption({ label, address, funds, failed, checked, recommended, onSelect }: WalletOptionProps) {
+function WalletOption({ label, address, deriving = false, funds, failed, heldAs, disabled = false, checked, recommended, onSelect, children }: WalletOptionProps) {
   const t = useT();
   const { emphasisPick } = useAddressIdentity();
+  const shown = address !== null || deriving;
   return (
-    <label
+    <div
       className={cn(
-        "flex cursor-pointer gap-3 rounded-xl p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground/30",
+        "flex flex-col gap-3 rounded-xl p-4 has-[input[type=radio]:focus-visible]:ring-2 has-[input[type=radio]:focus-visible]:ring-foreground/30",
         checked && "bg-mist",
       )}
     >
-      <input type="radio" name="wallet-scheme" className="sr-only" checked={checked} onChange={onSelect} />
-      <RadioMark checked={checked} />
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-body font-semibold text-foreground">{label}</span>
-            {recommended ? (
-              <span className="whitespace-nowrap rounded-full bg-foreground/10 px-2 py-0.5 text-caption font-semibold text-foreground">
-                {t("onboarding.schemeRecommended")}
-              </span>
+      <label className={cn("flex gap-3", disabled ? "cursor-default" : "cursor-pointer")}>
+        <input type="radio" name="wallet-scheme" className="sr-only" checked={checked} disabled={disabled} onChange={onSelect} />
+        <RadioMark checked={checked} />
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-body font-semibold text-foreground">{label}</span>
+              {recommended ? (
+                <span className="whitespace-nowrap rounded-full bg-foreground/10 px-2 py-0.5 text-caption font-semibold text-foreground">
+                  {t("onboarding.schemeRecommended")}
+                </span>
+              ) : null}
+            </div>
+            {address !== null ? (
+              <MemorableAddress address={address} emphasisPick={emphasisPick} />
+            ) : deriving ? (
+              <FigurePlaceholder>{"0".repeat(43)}</FigurePlaceholder>
             ) : null}
           </div>
-          <MemorableAddress address={address} emphasisPick={emphasisPick} />
+          {heldAs !== null ? (
+            <p className="text-label leading-relaxed text-muted">{t("errors.addressInGleam", { name: heldAs })}</p>
+          ) : shown ? (
+            <div className="flex gap-7">
+              <Stat label="AR" value={funds ? formatWinstonAsAr(funds.ar) : undefined} failed={failed} />
+              <Stat
+                label="AO"
+                value={funds ? (funds.ao ? formatAtomicAsDisplay(funds.ao.quantity, funds.ao.denomination) : "0") : undefined}
+                failed={failed}
+              />
+              <Stat
+                label={t("onboarding.fundsActivity")}
+                value={
+                  funds ? (funds.hasActivity ? t("onboarding.fundsActivityYes") : t("onboarding.fundsActivityNone")) : undefined
+                }
+                failed={failed}
+              />
+            </div>
+          ) : null}
         </div>
-        <div className="flex gap-7">
-          <Stat label="AR" value={funds ? formatWinstonAsAr(funds.ar) : undefined} failed={failed} />
-          <Stat
-            label="AO"
-            value={funds ? (funds.ao ? formatAtomicAsDisplay(funds.ao.quantity, funds.ao.denomination) : "0") : undefined}
-            failed={failed}
-          />
-          <Stat
-            label={t("onboarding.fundsActivity")}
-            value={
-              funds ? (funds.hasActivity ? t("onboarding.fundsActivityYes") : t("onboarding.fundsActivityNone")) : undefined
-            }
-            failed={failed}
-          />
-        </div>
-      </div>
-    </label>
+      </label>
+      {children ? <div className="pl-8">{children}</div> : null}
+    </div>
   );
 }
 

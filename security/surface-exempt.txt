@@ -224,7 +224,7 @@ packages/app/src/screens/wallet-switcher/src/WalletSwitcherView.tsx Wallet list 
 packages/app/src/screens/wallet-switcher/src/useSwitchWallet.ts Calls switchWallet, the listed wallet-lifecycle handler, and updates the cached state.
 packages/app/src/screens/wallet-switcher/src/useWalletValue.ts Adds up a wallet's balances times prices for display; moves nothing.
 packages/app/src/screens/wallet-switcher/src/WalletCard.tsx One wallet's card in the switcher; its buttons switch and open details through the view.
-packages/app/src/screens/wallet-switcher/src/orderByKind.ts Orders the wallet list by kind for display.
+packages/app/src/screens/wallet-switcher/src/orderByKind.ts Orders the wallet list for display: by kind, with one phrase's accounts together.
 packages/app/src/screens/wallet-switcher/src/useStackSettle.ts Slides the switcher's cards into place; display only.
 packages/app/src/screens/wallet-switcher/src/cardSurface.ts The wallet cards' edge and colour wash; display only.
 packages/app/src/screens/wallet-switcher/src/CardWatermark.tsx Draws the wallet avatar faintly on a card; display only.

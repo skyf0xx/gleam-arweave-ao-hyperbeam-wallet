@@ -25,10 +25,11 @@ import { PRIVATE_INPUT } from "./private-input";
  * Import a wallet from a BIP-39 recovery phrase (12–24 words) made by
  * another Arweave wallet. Paste the phrase into any cell and it spreads
  * across the grid, or type it word by word with wordlist suggestions.
- * The words live only in this component's state and are cleared once the
- * keys are derived; Gleam never stores the phrase. A phrase gives one
- * wallet per standard, so both are derived and handed on for the person
- * to choose between.
+ * The grid clears once the keys are derived, and the words go on in
+ * memory to the confirm step, which can derive another Standard Seeds
+ * account; Gleam never stores the phrase. A phrase gives one wallet per
+ * standard, so both are derived and handed on for the person to choose
+ * between.
  */
 export interface ImportPhraseProps {
   onBack: () => void;
@@ -149,7 +150,7 @@ export function ImportPhrase({
       // Cancel can land while the addresses are being hashed.
       if (controller.signal.aborted) return;
       setCells(Array<string>(cells.length).fill(""));
-      onDerived({ classic, standard });
+      onDerived({ classic, standard, words: [...cells] });
     } catch {
       // Stops the other derivation too, so a failed one doesn't leave a worker running.
       const cancelled = controller.signal.aborted;

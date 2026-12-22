@@ -9,7 +9,7 @@ import { useSwitchWallet } from "./useSwitchWallet";
 import { WalletCard } from "./WalletCard";
 import { CARD_EDGE } from "./cardSurface";
 import { useStackSettle } from "./useStackSettle";
-import { orderByKind } from "./orderByKind";
+import { groupSeedAccounts, orderByKind } from "./orderByKind";
 import { useDisplaySettings } from "../../../display-settings";
 
 export interface WalletSwitcherViewProps {
@@ -77,7 +77,7 @@ export function WalletSwitcherView({ runtime, initialWallets, initialActiveWalle
               <SkeletonRow />
             </>
           ) : (
-            orderByKind(sortByName(wallets, locale)).map((wallet, index) => (
+            orderByKind(groupSeedAccounts(sortByName(wallets, locale))).map((wallet, index) => (
               <WalletCard
                 key={wallet.id}
                 runtime={runtime}

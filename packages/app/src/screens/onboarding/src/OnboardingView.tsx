@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { readSecurityPhrase, type RuntimePort, type WalletSource, type WalletSourceScheme, type WalletSummary } from "@gleam/core";
+import { readSecurityPhrase, type RuntimePort, type WalletSource, type WalletSummary } from "@gleam/core";
 import type { ConnectTarget } from "../../../app-platform/types";
 import {
   downloadKeyfile,
@@ -12,7 +12,7 @@ import { Backup } from "./Backup";
 import { Import } from "./Import";
 import { ConfirmWallet } from "./ConfirmWallet";
 import { ImportPhrase } from "./ImportPhrase";
-import type { PhraseCandidates } from "./phrase-candidates";
+import { sourceOf, type PhraseCandidates } from "./phrase-candidates";
 import { AddWalletStart } from "./AddWalletStart";
 import { ExistingWallet } from "./ExistingWallet";
 import { ImportChoice } from "./ImportChoice";
@@ -56,7 +56,7 @@ type Step =
   | { kind: "import" }
   | { kind: "import-phrase" }
   // `from` is the screen Back returns to.
-  | { kind: "confirm-wallet"; candidates: PhraseCandidates; picked?: WalletSourceScheme }
+  | { kind: "confirm-wallet"; candidates: PhraseCandidates; picked?: WalletSource }
   | { kind: "import-password"; jwk: unknown; source?: WalletSource; back: Step }
   | { kind: "connect-device"; device: ConnectTarget }
   | { kind: "watch" }
@@ -370,17 +370,19 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
         <ConfirmWallet
           runtime={runtime}
           candidates={step.candidates}
-          initialChoice={step.picked}
+          initialChoice={step.picked?.scheme}
+          initialWalletNumber={step.picked?.scheme === "standard-seeds" ? step.picked.account : undefined}
           onBack={() => setStep({ kind: "import-phrase" })}
-          onConfirm={(candidate) =>
+          onConfirm={(candidate) => {
+            const source = sourceOf(candidate, step.candidates);
             setStep({
               kind: "import-password",
               jwk: candidate.jwk,
-              source: { scheme: candidate.scheme, account: candidate.account },
-              // Back returns to the choice, so the other keyfile stays in memory until the import ends.
-              back: { ...step, picked: candidate.scheme },
-            })
-          }
+              source,
+              // Back returns to the choice, so the phrase and other keyfile stay in memory until the import ends.
+              back: { ...step, picked: source },
+            });
+          }}
         />
       );
 

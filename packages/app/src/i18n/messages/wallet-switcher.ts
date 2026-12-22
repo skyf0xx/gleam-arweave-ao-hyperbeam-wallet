@@ -11,6 +11,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "Copy {name} address",
     copied: "Copied",
     copyAddress: "Copy address",
+    account: "Account {n}",
     manage: "Manage {name}",
   },
   es: {
@@ -23,6 +24,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "Copiar dirección de {name}",
     copied: "Copiado",
     copyAddress: "Copiar dirección",
+    account: "Cuenta {n}",
     manage: "Gestionar {name}",
   },
   id: {
@@ -35,6 +37,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "Salin alamat {name}",
     copied: "Disalin",
     copyAddress: "Salin alamat",
+    account: "Akun {n}",
     manage: "Kelola {name}",
   },
   "pt-BR": {
@@ -47,6 +50,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "Copiar endereço de {name}",
     copied: "Copiado",
     copyAddress: "Copiar endereço",
+    account: "Conta {n}",
     manage: "Gerenciar {name}",
   },
   vi: {
@@ -59,6 +63,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "Sao chép địa chỉ {name}",
     copied: "Đã sao chép",
     copyAddress: "Sao chép địa chỉ",
+    account: "Tài khoản {n}",
     manage: "Quản lý {name}",
   },
   tr: {
@@ -71,6 +76,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "{name} adresini kopyala",
     copied: "Kopyalandı",
     copyAddress: "Adresi kopyala",
+    account: "Hesap {n}",
     manage: "Yönet: {name}",
   },
   ru: {
@@ -83,6 +89,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "Копировать адрес «{name}»",
     copied: "Скопировано",
     copyAddress: "Копировать адрес",
+    account: "Аккаунт {n}",
     manage: "Управление «{name}»",
   },
   ja: {
@@ -95,6 +102,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "{name} のアドレスをコピー",
     copied: "コピーしました",
     copyAddress: "アドレスをコピー",
+    account: "アカウント {n}",
     manage: "{name} を管理",
   },
   ko: {
@@ -107,6 +115,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "{name} 주소 복사",
     copied: "복사됨",
     copyAddress: "주소 복사",
+    account: "계정 {n}",
     manage: "{name} 관리",
   },
   "zh-CN": {
@@ -119,6 +128,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "复制{name}的地址",
     copied: "已复制",
     copyAddress: "复制地址",
+    account: "账户 {n}",
     manage: "管理{name}",
   },
   "zh-TW": {
@@ -131,6 +141,7 @@ export const walletSwitcher = defineMessages({
     copyAddressOf: "複製{name}的地址",
     copied: "已複製",
     copyAddress: "複製地址",
+    account: "帳戶 {n}",
     manage: "管理{name}",
   },
 });
