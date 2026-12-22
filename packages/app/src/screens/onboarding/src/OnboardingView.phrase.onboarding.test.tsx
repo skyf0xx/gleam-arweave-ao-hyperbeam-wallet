@@ -100,7 +100,7 @@ describe("OnboardingView: import a phrase under either standard", () => {
     );
   });
 
-  it("says the phrase is invalid when it has no Standard Seeds key, and never imports", async () => {
+  it("imports the classic wallet when the phrase has no Standard Seeds key", async () => {
     derivePhraseKey.mockResolvedValue(CLASSIC_JWK);
     deriveStandardSeedKey.mockRejectedValue(new KeyWorkerError("Wallet 0 is invalid", true));
     const rt = runtime();
@@ -108,9 +108,15 @@ describe("OnboardingView: import a phrase under either standard", () => {
 
     await enterPhrase();
     expect(screen.getByRole("alert").textContent).toBe("This phrase is invalid. Confirm and try again");
-    expect(screen.queryByText(/two wallet standards/)).toBeNull();
-    expect(rt.send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "importWallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("textbox", { name: /^Word 1 of/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.change(screen.getByPlaceholderText("Enter your password"), { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    await waitFor(() =>
+      expect(rt.send).toHaveBeenCalledWith({
+        type: "importWallet",
+        payload: expect.objectContaining({ jwk: CLASSIC_JWK, source: { scheme: "classic", account: 0 } }),
+      }),
+    );
   });
 });

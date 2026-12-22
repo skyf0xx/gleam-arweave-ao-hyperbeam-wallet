@@ -119,13 +119,15 @@ describe("ConfirmWallet", () => {
     expect(onConfirm).toHaveBeenCalledWith(candidates.classic);
   });
 
-  it("says the phrase is invalid, with no explanation or choice, when Standard Seeds has no key", () => {
-    const { onBack } = setup({}, { classic: candidates.classic, standard: null });
+  it("offers only the classic wallet when Standard Seeds has no key, and says why", async () => {
+    const { radio, onConfirm } = setup({}, { classic: candidates.classic, standard: null });
     expect(screen.getByRole("alert").textContent).toBe("This phrase is invalid. Confirm and try again");
     expect(screen.queryByText(/two wallet standards/)).toBeNull();
-    expect(screen.queryByRole("radio")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /back/i }));
-    expect(onBack).toHaveBeenCalled();
+    expect(screen.getAllByRole("radio")).toHaveLength(1);
+    expect(radio("Arweave classic").checked).toBe(true);
+    await screen.findByText("None");
+    expect(screen.queryByText("Recommended")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onConfirm).toHaveBeenCalledWith(candidates.classic);
   });
 });

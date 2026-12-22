@@ -36,29 +36,18 @@ export function ConfirmWallet({ runtime, candidates, initialChoice, onBack, onCo
   const t = useT();
   const [picked, setPicked] = useState<WalletChoice | null>(initialChoice ?? null);
   const classicFunds = useAddressFunds(runtime, candidates.classic.address);
-  // Reads nothing for an invalid phrase, which has no second address.
+  // Reads nothing when the phrase has no Standard Seeds key.
   const standardFunds = useAddressFunds(runtime, candidates.standard?.address ?? null);
-
-  if (!candidates.standard) {
-    return (
-      <div className="flex min-h-full flex-col">
-        <ScreenHeader title={t("onboarding.importWallet")} onBack={onBack} />
-        <StepForm onSubmit={(event) => event.preventDefault()}>
-          <StepIntro title={t("onboarding.confirmWalletTitle")} />
-          <p role="alert" className="text-body leading-relaxed text-warning">
-            {t("onboarding.phraseInvalidAccount")}
-          </p>
-        </StepForm>
-      </div>
-    );
-  }
 
   const { standard } = candidates;
   const recommended = isStandardSeedsRecommended(classicFunds.data, standardFunds.data);
-  const choice = picked ?? preselectedWallet(classicFunds.data, standardFunds.data);
+  // With no Standard Seeds key, classic is the only wallet to offer.
+  const choice = picked ?? (standard ? preselectedWallet(classicFunds.data, standardFunds.data) : "classic");
   const options = [
     { choice: "classic" as const, label: t("onboarding.schemeClassic"), candidate: candidates.classic, funds: classicFunds },
-    { choice: "standard-seeds" as const, label: t("onboarding.schemeStandardSeeds"), candidate: standard, funds: standardFunds },
+    ...(standard
+      ? [{ choice: "standard-seeds" as const, label: t("onboarding.schemeStandardSeeds"), candidate: standard, funds: standardFunds }]
+      : []),
   ];
   const chosen = options.find((option) => option.choice === choice);
 
@@ -71,7 +60,10 @@ export function ConfirmWallet({ runtime, candidates, initialChoice, onBack, onCo
           if (chosen) onConfirm(chosen.candidate);
         }}
       >
-        <StepIntro title={t("onboarding.confirmWalletTitle")} body={t("onboarding.confirmWalletBody")} />
+        <StepIntro
+          title={t("onboarding.confirmWalletTitle")}
+          body={standard ? t("onboarding.confirmWalletBody") : undefined}
+        />
         <div role="radiogroup" aria-label={t("onboarding.confirmWalletTitle")} className="flex flex-col gap-2">
           {options.map((option) => (
             <WalletOption
@@ -86,6 +78,14 @@ export function ConfirmWallet({ runtime, candidates, initialChoice, onBack, onCo
             />
           ))}
         </div>
+        {standard ? null : (
+          <div className="flex flex-col gap-0.5 px-4">
+            <span className="text-body font-semibold text-foreground">{t("onboarding.schemeStandardSeeds")}</span>
+            <p role="alert" className="text-body leading-relaxed text-warning">
+              {t("onboarding.phraseInvalidAccount")}
+            </p>
+          </div>
+        )}
         <ScreenFooter className="mt-auto">
           <Button type="submit" disabled={!chosen}>
             {t("onboarding.continue")}
