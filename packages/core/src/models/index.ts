@@ -46,6 +46,7 @@ export { isValidArweaveAddress, isValidContact } from "./contact";
 export type { Winston, Balance, PendingAmounts, PendingTransfer, TokenBalance } from "./balance";
 export { atomicString } from "./balance";
 export type { Collectible, CollectibleKind, CollectibleRef, CollectibleSendDraft, CollectibleSendRequest, NameTargetDraft, NameTargetRequest, PermawebName } from "./collectible";
+export type { Reference, ReferenceUpdate } from "./reference";
 export { collectibleKind, collectibleSendRefusal, nameSiteUrl, permawebNameLabel } from "./collectible";
 export type {
   TokenMetadata,

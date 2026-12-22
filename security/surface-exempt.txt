@@ -54,6 +54,8 @@ packages/core/src/ao/collectibles.ts Balance, token and result reads: a bug show
 packages/core/src/ao/index.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
 packages/core/src/ao/legacy-token.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
 packages/core/src/ao/names.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
+packages/core/src/ao/reference-offset.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
+packages/core/src/ao/references.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
 packages/core/src/ao/result.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
 packages/core/src/ao/token-discovery.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
 packages/core/src/ao/token-state.ts Balance, token and result reads: a bug shows a wrong number, it doesn't sign.
@@ -68,6 +70,7 @@ packages/core/src/models/airgap.ts A data shape or display helper; the code that
 packages/core/src/models/announcement.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/balance.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/collectible.ts A data shape or display helper; the code that acts on it is listed.
+packages/core/src/models/reference.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/contact.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/display.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/index.ts A data shape or display helper; the code that acts on it is listed.
@@ -163,6 +166,7 @@ packages/app/src/screens/collectibles/src/ChangeTargetSheet.tsx The name change 
 packages/app/src/screens/collectibles/src/CollectibleDetailView.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/collectibles/src/NameTargetView.tsx The name change review screen; its layout is transfer-review (listed) and the background checks what is signed.
 packages/app/src/screens/collectibles/src/CollectiblesGallery.tsx A screen outside the key, signing and approval paths.
+packages/app/src/screens/collectibles/src/ReferencesList.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/src/ConnectedAppsView.tsx Grant list and revoke buttons; revocation is the listed revokeGrant handler, which also rejects pending approvals.
 packages/app/src/screens/site-wallet/index.tsx A screen outside the key, signing and approval paths.
@@ -189,6 +193,7 @@ packages/app/src/screens/main-screen/src/usePortfolioHistory.ts A screen outside
 packages/app/src/screens/main-screen/src/useTabSwipe.ts A home screen gesture; touches no data.
 packages/app/src/screens/main-screen/src/useNetworkSettings.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/activity/src/useCollectibles.ts A screen outside the key, signing and approval paths.
+packages/app/src/screens/activity/src/useReferences.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/activity/src/useSendCollectible.ts Background send call plus local cache cleanup; the transfer is built and checked by the listed background handlers.
 packages/app/src/screens/points/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/points/src/PointsTokenRow.tsx A screen outside the key, signing and approval paths.

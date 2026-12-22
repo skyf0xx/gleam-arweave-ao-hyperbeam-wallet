@@ -288,6 +288,7 @@ export function createRuntime(platform: Platform): Runtime {
     getTokenBalances: (data) => reads.getTokenBalances(data),
     getPendingTransfers: (data) => reads.getPendingTransfers(data),
     getCollectibles: (data) => reads.getCollectibles(data),
+    getReferences: (data) => reads.getReferences(data),
     getWatchedTokens: (data) => reads.getWatchedTokens(data),
     previewWatchedToken: (data) => reads.previewWatchedToken(data),
     reviewTokenDecimals: (data) => reads.reviewTokenDecimals(data),
