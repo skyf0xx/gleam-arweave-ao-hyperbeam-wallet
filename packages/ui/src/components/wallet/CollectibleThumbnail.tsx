@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { File, FileText, Globe, Link, Music, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AtSign, AudioLines, File, FileText, Film, Globe, Image as ImageIcon, Link, type LucideIcon } from "lucide-react";
 import type { CollectibleKind } from "@gleam/core";
 import { cn } from "../../primitives/cn";
 import { createImageCache } from "./image-cache";
@@ -43,28 +43,29 @@ export interface CollectibleThumbnailProps {
   /** Used only when there is no `imageUrl`. */
   videoUrl?: string;
   play?: boolean;
-  kind?: CollectibleKind;
+  /** A name or reference never loads media and always shows its icon. */
+  kind?: CollectibleTileKind;
+  /** Shown under the icon on a tile large enough to read it. */
   kindLabel?: string;
   className?: string;
   decorative?: boolean;
-  /** A Permaweb Name's label. The tile shows `@label` instead of media. */
-  nameLabel?: string;
-  /** A reference's short name. The tile shows it, or a link mark when small, instead of media. */
-  referenceLabel?: string;
 }
+
+export type CollectibleTileKind = CollectibleKind | "name" | "reference";
 
 export function CollectibleThumbnail({
   name,
-  imageUrl,
-  videoUrl,
+  imageUrl: givenImageUrl,
+  videoUrl: givenVideoUrl,
   play = false,
   kind,
   kindLabel,
   className,
   decorative = false,
-  nameLabel,
-  referenceLabel,
 }: CollectibleThumbnailProps) {
+  const iconOnly = kind === "name" || kind === "reference";
+  const imageUrl = iconOnly ? undefined : givenImageUrl;
+  const videoUrl = iconOnly ? undefined : givenVideoUrl;
   const mediaUrl = imageUrl ?? videoUrl;
   const [stored, setStored] = useState<LoadState>(() => fresh(mediaUrl));
   const load = stored.url === mediaUrl ? stored : fresh(mediaUrl);
@@ -109,13 +110,8 @@ export function CollectibleThumbnail({
     else element.pause?.();
   }, [loop]);
 
-  if (nameLabel !== undefined) {
-    const mark = <span className="text-[45cqw] font-semibold leading-none">@</span>;
-    return <TextTile name={name} text={`@${nameLabel}`} mark={mark} decorative={decorative} className={className} />;
-  }
-  if (referenceLabel !== undefined) {
-    const mark = <Link className="size-[40cqw]" strokeWidth={1.75} aria-hidden="true" />;
-    return <TextTile name={name} text={referenceLabel} mark={mark} decorative={decorative} className={className} />;
+  if (mediaUrl === undefined || failed) {
+    return <IconTile name={name} kind={kind} kindLabel={kindLabel} decorative={decorative} className={className} />;
   }
 
   return (
@@ -124,88 +120,84 @@ export function CollectibleThumbnail({
       data-loading={pending || undefined}
       className={cn("relative aspect-square w-full overflow-hidden rounded-lg bg-mist", pending && "gleam-shimmer", className)}
     >
-      {mediaUrl !== undefined && !failed ? (
-        showMedia && imageUrl === undefined ? (
-          <video
-            ref={video}
-            key={load.tries}
-            src={src}
-            aria-label={decorative ? undefined : name}
-            aria-hidden={decorative || undefined}
-            muted
-            playsInline
-            loop={loop}
-            autoPlay={loop}
-            preload="metadata"
-            disablePictureInPicture
-            disableRemotePlayback
-            onLoadedData={() => update((current) => ({ ...current, loaded: true }))}
-            onError={() => update((current) => ({ ...current, errored: true }))}
-            className={mediaClass}
-          />
-        ) : showMedia ? (
-          <img
-            key={load.tries}
-            src={src}
-            alt={decorative ? "" : name}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onLoad={() => update((current) => ({ ...current, loaded: true }))}
-            onError={() => {
-              if (imageUrl !== undefined && src?.startsWith("blob:")) collectibleImages.forget(imageUrl);
-              update((current) => ({ ...current, errored: true }));
-            }}
-            className={mediaClass}
-            style={{ objectFit: "cover" }}
-          />
-        ) : null
-      ) : (
-        <div data-testid="collectible-placeholder" className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-faint">
-          <KindIcon kind={kind} />
-          {kindLabel ? <span className="text-label">{kindLabel}</span> : null}
-        </div>
-      )}
+      {showMedia && imageUrl === undefined ? (
+        <video
+          ref={video}
+          key={load.tries}
+          src={src}
+          aria-label={decorative ? undefined : name}
+          aria-hidden={decorative || undefined}
+          muted
+          playsInline
+          loop={loop}
+          autoPlay={loop}
+          preload="metadata"
+          disablePictureInPicture
+          disableRemotePlayback
+          onLoadedData={() => update((current) => ({ ...current, loaded: true }))}
+          onError={() => update((current) => ({ ...current, errored: true }))}
+          className={mediaClass}
+        />
+      ) : showMedia ? (
+        <img
+          key={load.tries}
+          src={src}
+          alt={decorative ? "" : name}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onLoad={() => update((current) => ({ ...current, loaded: true }))}
+          onError={() => {
+            if (imageUrl !== undefined && src?.startsWith("blob:")) collectibleImages.forget(imageUrl);
+            update((current) => ({ ...current, errored: true }));
+          }}
+          className={mediaClass}
+          style={{ objectFit: "cover" }}
+        />
+      ) : null}
     </div>
   );
 }
 
-interface TextTileProps {
+const KIND_ICONS: Record<CollectibleTileKind, LucideIcon> = {
+  image: ImageIcon,
+  video: Film,
+  audio: AudioLines,
+  web: Globe,
+  document: FileText,
+  file: File,
+  name: AtSign,
+  reference: Link,
+};
+
+interface IconTileProps {
   name: string;
-  text: string;
-  /** Drawn alone below 72px, where the text would be too small to read. */
-  mark: ReactNode;
+  kind: CollectibleTileKind | undefined;
+  kindLabel: string | undefined;
   decorative: boolean;
   className: string | undefined;
 }
 
-function TextTile({ name, text, mark, decorative, className }: TextTileProps) {
+/** Stands in for media: the kind's icon on a plate, with its label under it once the tile is large enough to read it. */
+function IconTile({ name, kind = "file", kindLabel, decorative, className }: IconTileProps) {
+  const Icon = KIND_ICONS[kind];
   return (
     <div
       data-testid="collectible-tile"
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : name}
       aria-hidden={decorative || undefined}
-      className={cn("@container relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-mist p-[8%] text-foreground", className)}
+      className={cn("@container relative aspect-square w-full overflow-hidden rounded-lg bg-mist", className)}
     >
-      <span className="contents @min-[72px]:hidden">{mark}</span>
-      <span
-        className="hidden break-all text-center font-semibold leading-tight @min-[72px]:line-clamp-3"
-        style={{ fontSize: `${textTileFontCqw(text)}cqw` }}
-      >
-        {text}
-      </span>
+      <div data-testid="collectible-placeholder" className="flex h-full w-full flex-col items-center justify-center gap-[5cqw]">
+        <span className="flex items-center justify-center rounded-full text-muted @min-[96px]:size-[26cqw] @min-[96px]:bg-background @min-[96px]:text-foreground">
+          <Icon absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" data-kind={kind} className="size-[44cqw] @min-[96px]:size-[11cqw]" />
+        </span>
+        {kindLabel ? (
+          <span className="hidden font-medium text-muted @min-[96px]:block" style={{ fontSize: "clamp(12px, 3.6cqw, 17px)" }}>
+            {kindLabel}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
-}
-
-/** The text shrinks as it grows, so a short label fills the tile and a long one still fits. */
-function textTileFontCqw(text: string): number {
-  return Math.max(8, Math.min(22, 150 / text.length));
-}
-
-const KIND_ICONS: Partial<Record<CollectibleKind, LucideIcon>> = { document: FileText, audio: Music, web: Globe };
-
-function KindIcon({ kind }: { kind: CollectibleKind | undefined }) {
-  const Icon = (kind && KIND_ICONS[kind]) ?? File;
-  return <Icon size={22} strokeWidth={1.5} aria-hidden="true" data-kind={Icon === File ? "file" : kind} />;
 }

@@ -228,11 +228,11 @@ describe("CollectibleDetailView", () => {
     permawebName: { label: "zy", target: "T".repeat(43) },
   };
 
-  it("shows a name as type with a link to its site, and not the id it points to", () => {
+  it("shows a name with its icon, a link to its site, and not the id it points to", () => {
     render(<CollectibleDetailView collectible={NAME} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "@zy" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "@zy" }).textContent).toContain("@zy");
-    expect(screen.getByText("Name")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "@zy" }).querySelector("svg")!.getAttribute("data-kind")).toBe("name");
+    expect(screen.getAllByText("Name")).toHaveLength(2);
     expect(screen.queryByText("Points to")).toBeNull();
     expect(screen.queryByText("T".repeat(43))).toBeNull();
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["https://zy.arweave.net"]);
@@ -244,8 +244,8 @@ describe("CollectibleDetailView", () => {
   it("shows a reference by its link, which opens the page, and offers no Send", () => {
     render(<CollectibleDetailView collectible={REFERENCE} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "393451572864k.arweave.net" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "393451572864k.arweave.net" }).textContent).toContain("393451572864k");
-    expect(screen.getByText("Reference")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "393451572864k.arweave.net" }).querySelector("svg")!.getAttribute("data-kind")).toBe("reference");
+    expect(screen.getAllByText("Reference")).toHaveLength(2);
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["https://393451572864k.arweave.net/"]);
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Change target" })).toBeNull();

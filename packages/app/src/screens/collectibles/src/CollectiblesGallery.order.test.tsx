@@ -64,18 +64,18 @@ describe("CollectiblesGallery references", () => {
   const HOSTED: Reference = { id: "H".repeat(43), offsetName: "393451572864k.arweave.net" };
   const BARE: Reference = { id: "B".repeat(43) };
 
-  it("shows each reference after the names, as a tile named by its link", () => {
+  it("shows each reference after the names, as a link icon named by its link", () => {
     render(<CollectiblesGallery items={[name("zy"), piece("A", "image/png")]} references={[HOSTED]} loading={false} onOpen={vi.fn()} />);
     const thumbs = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(thumbs.map((thumb) => thumb.getAttribute("aria-label"))).toEqual(["A", "@zy", "393451572864k.arweave.net"]);
     expect(thumbs[2]!.className).toContain("ml-3");
-    expect(thumbs[2]!.textContent).toBe("393451572864k");
+    expect(thumbs[2]!.querySelector("svg")!.getAttribute("data-kind")).toBe("reference");
   });
 
   it("names a reference with no link by its id, and opens it as a reference", () => {
     const onOpen = vi.fn();
     render(<CollectiblesGallery items={[]} references={[BARE]} loading={false} onOpen={onOpen} />);
-    expect(within(screen.getByRole("listbox")).getByRole("option").textContent).toBe("BBBBB…BBBB");
+    expect(screen.getByText(BARE.id, { selector: "p" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: BARE.id }));
     expect(onOpen).toHaveBeenCalledWith({ id: BARE.id, name: BARE.id, ticker: "", reference: {} });
   });

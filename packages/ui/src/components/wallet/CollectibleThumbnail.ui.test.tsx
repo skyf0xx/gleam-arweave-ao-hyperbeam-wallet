@@ -1,27 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { CollectibleThumbnail, resetCollectibleImageCacheForTests } from "./CollectibleThumbnail";
+import { CollectibleThumbnail, resetCollectibleImageCacheForTests, type CollectibleTileKind } from "./CollectibleThumbnail";
 import { fakeCaches } from "./image-cache.testing";
 
 afterEach(cleanup);
 
 describe("CollectibleThumbnail", () => {
-  it("draws a name as type and loads no media", () => {
-    const { container } = render(<CollectibleThumbnail name="@zy" nameLabel="zy" imageUrl="https://arweave.net/abc" />);
-    expect(screen.getByRole("img", { name: "@zy" }).textContent).toBe("@@zy");
-    expect(container.querySelector("img, video")).toBeNull();
+  it("draws a name or a reference as its icon and label, and loads no media", () => {
+    for (const kind of ["name", "reference"] as const) {
+      const { container, unmount } = render(<CollectibleThumbnail name="X" kind={kind} kindLabel="Label" imageUrl="https://arweave.net/abc" />);
+      const tile = screen.getByRole("img", { name: "X" });
+      expect(tile.querySelector("svg")!.getAttribute("data-kind")).toBe(kind);
+      expect(tile.textContent).toBe("Label");
+      expect(container.querySelector("img, video")).toBeNull();
+      unmount();
+    }
   });
 
-  it("draws a reference by its label with a link mark, and loads no media", () => {
-    const { container } = render(<CollectibleThumbnail name="393451572864k.arweave.net" referenceLabel="393451572864k" imageUrl="https://arweave.net/abc" />);
-    const tile = screen.getByRole("img", { name: "393451572864k.arweave.net" });
-    expect(tile.textContent).toBe("393451572864k");
-    expect(tile.querySelector("svg")).toBeTruthy();
-    expect(container.querySelector("img, video")).toBeNull();
-  });
-
-  it("hides a decorative name tile from assistive tech", () => {
-    const { container } = render(<CollectibleThumbnail name="@zy" nameLabel="zy" decorative />);
+  it("hides a decorative icon tile from assistive tech", () => {
+    const { container } = render(<CollectibleThumbnail name="@zy" kind="name" decorative />);
     expect(screen.queryByRole("img")).toBeNull();
     expect(container.firstElementChild!.getAttribute("aria-hidden")).toBe("true");
   });
@@ -87,7 +84,7 @@ describe("CollectibleThumbnail", () => {
   });
 
   it("picks the icon by kind, and the plain file without one", () => {
-    const iconOf = (kind?: "document" | "audio" | "web" | "file") => {
+    const iconOf = (kind?: CollectibleTileKind) => {
       const { container, unmount } = render(<CollectibleThumbnail name="X" kind={kind} />);
       const icon = container.querySelector("svg")!.getAttribute("data-kind");
       unmount();
@@ -97,13 +94,15 @@ describe("CollectibleThumbnail", () => {
     expect(iconOf("audio")).toBe("audio");
     expect(iconOf("web")).toBe("web");
     expect(iconOf("file")).toBe("file");
+    expect(iconOf("image")).toBe("image");
+    expect(iconOf("video")).toBe("video");
     expect(iconOf()).toBe("file");
   });
 
-  it("shows the plain tile when there is no image", () => {
+  it("shows the plain tile, named for assistive tech, when there is no image", () => {
     render(<CollectibleThumbnail name="Doc" />);
     expect(screen.getByTestId("collectible-placeholder")).toBeTruthy();
-    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByRole("img", { name: "Doc" }).querySelector("img")).toBeNull();
   });
 
   it("pulses until the image loads", () => {

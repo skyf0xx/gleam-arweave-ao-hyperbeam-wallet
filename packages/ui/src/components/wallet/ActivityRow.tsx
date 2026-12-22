@@ -71,7 +71,7 @@ export function ActivityRow({
           <CollectibleThumbnail
             name={collectible.name}
             imageUrl={collectible.imageUrl}
-            nameLabel={collectible.name.startsWith("@") && collectible.name.length > 1 ? collectible.name.slice(1) : undefined}
+            kind={collectible.name.startsWith("@") && collectible.name.length > 1 ? "name" : undefined}
             className="w-[30px] flex-shrink-0 rounded-md"
           />
         ) : outcomeUnknown ? (

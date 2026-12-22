@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { collectibleKind, nameSiteUrl, type Collectible } from "@gleam/core";
+import { nameSiteUrl, type Collectible } from "@gleam/core";
 import { CollectibleThumbnail } from "@gleam/ui/src/components/wallet/index.ts";
 import { useT } from "../../../i18n";
-import { collectibleKindLabel, referenceTileLabel } from "./CollectiblesGallery";
+import { tileKind, tileKindLabel } from "./CollectiblesGallery";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
@@ -43,10 +43,8 @@ export function CollectibleDetailView({
           imageUrl={collectible.imageUrl}
           videoUrl={collectible.videoUrl}
           play
-          kind={collectibleKind(collectible.contentType)}
-          kindLabel={collectibleKindLabel(t, collectible.contentType)}
-          nameLabel={name?.label}
-          referenceLabel={referenceTileLabel(collectible)}
+          kind={tileKind(collectible)}
+          kindLabel={tileKindLabel(t, collectible)}
           className="rounded-2xl"
         />
 
