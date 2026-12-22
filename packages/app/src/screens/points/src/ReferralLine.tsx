@@ -25,7 +25,7 @@ export function ReferralLine({ percent }: { percent: number }) {
       </p>
       {open ? (
         <p id={detailId} className="text-label text-muted">
-          {t("points.referralDetail", { percent: share })}
+          {t("points.referralDetail")}
         </p>
       ) : null}
     </>
