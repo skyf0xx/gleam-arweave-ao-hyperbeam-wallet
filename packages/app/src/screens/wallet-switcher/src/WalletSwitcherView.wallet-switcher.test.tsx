@@ -56,6 +56,36 @@ describe("WalletSwitcherView (7.1 wallet-switcher)", () => {
     expect(screen.queryByText(/Watch only/)).toBeNull();
   });
 
+  it("keeps one phrase's Standard Seeds accounts together, in account order, labelled by number", async () => {
+    const [first] = STATE.wallets;
+    const seed = "Qm3xV8cNb2KdLp5TrYh7ZsJ4GwF9AeU1oRnM6iBtR7v";
+    const wallet = (name: string, address: string, source?: WalletState["wallets"][number]["source"]) => ({
+      ...first!,
+      id: name,
+      name,
+      address,
+      ...(source ? { source } : {}),
+    });
+    const wallets = [
+      wallet("Zircon", "weY8k2mPq9Lr4TnZx7BvC3Hd5JsA1GfE6uWoRyN0uFk", { scheme: "standard-seeds", account: 2, seed }),
+      wallet("Halo", "Kx7p2mNwR4tL9jH6vD3sF8eQ1cA5bY0abcdefghijkl"),
+      // Stored before `seed` existed: wallet number 0 is its own phrase's.
+      wallet("Glint", seed, { scheme: "standard-seeds", account: 0 }),
+      wallet("Prism", "Zp4wq7Hn2LkV9xT3mRbE6sYc1uJdA5fG8oWiK0e8sLc", { scheme: "classic", account: 0 }),
+    ];
+    const send = vi.fn().mockResolvedValue({ ...STATE, wallets, activeWalletId: "Halo" });
+    render(<WalletSwitcherView runtime={fakeRuntime({ send })} onSwitched={vi.fn()} onBack={vi.fn()} onAddWallet={vi.fn()} onManage={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText("Zircon")).toBeTruthy());
+    const names = screen.getAllByRole("button").map((button) => button.textContent ?? "");
+    const order = ["Glint", "Zircon", "Halo", "Prism"].map((name) => names.findIndex((text) => text.startsWith(name)));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(names[order[0]!]).toContain("Account 1");
+    expect(names[order[1]!]).toContain("Account 3");
+    // A classic phrase wallet has no account number to show.
+    expect(names[order[3]!]).not.toContain("Account");
+  });
+
   it("labels a phone in Airgap mode as an air-gapped wallet and a Keystone as Keystone", async () => {
     const [first, second] = STATE.wallets;
     const publicKey = bytesToBase64Url(new Uint8Array(512).fill(7));

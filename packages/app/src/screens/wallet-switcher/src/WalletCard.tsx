@@ -44,7 +44,9 @@ export function WalletCard({ runtime, wallet, active, switching, first, currency
         ? airgap
           ? t("common.airgapWallet")
           : null
-        : WALLET_METHOD_LABEL[wallet.method];
+        : wallet.source?.scheme === "standard-seeds"
+          ? t("walletSwitcher.account", { n: String(wallet.source.account + 1) })
+          : WALLET_METHOD_LABEL[wallet.method];
   const { copied, copy } = useCopy(wallet.address);
   const valueText = value === undefined || currency === undefined ? null : masked ? HIDDEN_AMOUNT : formatCurrencyValue(value, currency, locale);
   const copyButton = (
