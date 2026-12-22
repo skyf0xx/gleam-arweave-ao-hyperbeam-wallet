@@ -167,7 +167,6 @@ packages/app/src/screens/collectibles/src/ChangeTargetSheet.tsx The name change 
 packages/app/src/screens/collectibles/src/CollectibleDetailView.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/collectibles/src/NameTargetView.tsx The name change review screen; its layout is transfer-review (listed) and the background checks what is signed.
 packages/app/src/screens/collectibles/src/CollectiblesGallery.tsx A screen outside the key, signing and approval paths.
-packages/app/src/screens/collectibles/src/ReferencesList.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/src/ConnectedAppsView.tsx Grant list and revoke buttons; revocation is the listed revokeGrant handler, which also rejects pending approvals.
 packages/app/src/screens/site-wallet/index.tsx A screen outside the key, signing and approval paths.

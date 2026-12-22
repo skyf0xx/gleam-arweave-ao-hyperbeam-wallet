@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, screen, within } from "@testing-library/react";
-import type { Collectible } from "@gleam/core";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import type { Collectible, Reference } from "@gleam/core";
 import { renderWithPlatform as render } from "../../../app-platform/testing";
 import { CollectiblesGallery, resetCollectiblesGalleryForTests, sortForGallery } from "./CollectiblesGallery";
 
@@ -57,5 +57,26 @@ describe("CollectiblesGallery grouping", () => {
     const thumbs = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(thumbs.map((thumb) => thumb.getAttribute("aria-label"))).toEqual(["A", "B", "@abc", "@zy"]);
     expect(thumbs.map((thumb) => thumb.className.includes("ml-3"))).toEqual([false, false, true, false]);
+  });
+});
+
+describe("CollectiblesGallery references", () => {
+  const HOSTED: Reference = { id: "H".repeat(43), offsetName: "393451572864k.arweave.net", target: "T".repeat(43), updates: [] };
+  const BARE: Reference = { id: "B".repeat(43), updates: [] };
+
+  it("shows each reference after the names, as a tile named by its link", () => {
+    render(<CollectiblesGallery items={[name("zy"), piece("A", "image/png")]} references={[HOSTED]} loading={false} onOpen={vi.fn()} />);
+    const thumbs = within(screen.getByRole("listbox")).getAllByRole("option");
+    expect(thumbs.map((thumb) => thumb.getAttribute("aria-label"))).toEqual(["A", "@zy", "393451572864k.arweave.net"]);
+    expect(thumbs[2]!.className).toContain("ml-3");
+    expect(thumbs[2]!.textContent).toBe("393451572864k");
+  });
+
+  it("names a reference with no link by its id, and opens it as a reference", () => {
+    const onOpen = vi.fn();
+    render(<CollectiblesGallery items={[]} references={[BARE]} loading={false} onOpen={onOpen} />);
+    expect(within(screen.getByRole("listbox")).getByRole("option").textContent).toBe("BBBBB…BBBB");
+    fireEvent.click(screen.getByRole("button", { name: BARE.id }));
+    expect(onOpen).toHaveBeenCalledWith({ id: BARE.id, name: BARE.id, ticker: "", reference: {} });
   });
 });

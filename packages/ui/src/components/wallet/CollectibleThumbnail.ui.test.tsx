@@ -12,6 +12,14 @@ describe("CollectibleThumbnail", () => {
     expect(container.querySelector("img, video")).toBeNull();
   });
 
+  it("draws a reference by its label with a link mark, and loads no media", () => {
+    const { container } = render(<CollectibleThumbnail name="393451572864k.arweave.net" referenceLabel="393451572864k" imageUrl="https://arweave.net/abc" />);
+    const tile = screen.getByRole("img", { name: "393451572864k.arweave.net" });
+    expect(tile.textContent).toBe("393451572864k");
+    expect(tile.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector("img, video")).toBeNull();
+  });
+
   it("hides a decorative name tile from assistive tech", () => {
     const { container } = render(<CollectibleThumbnail name="@zy" nameLabel="zy" decorative />);
     expect(screen.queryByRole("img")).toBeNull();

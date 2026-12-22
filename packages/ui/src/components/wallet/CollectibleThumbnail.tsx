@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { File, FileText, Globe, Music, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { File, FileText, Globe, Link, Music, type LucideIcon } from "lucide-react";
 import type { CollectibleKind } from "@gleam/core";
 import { cn } from "../../primitives/cn";
 import { createImageCache } from "./image-cache";
@@ -49,6 +49,8 @@ export interface CollectibleThumbnailProps {
   decorative?: boolean;
   /** A Permaweb Name's label. The tile shows `@label` instead of media. */
   nameLabel?: string;
+  /** A reference's short name. The tile shows it, or a link mark when small, instead of media. */
+  referenceLabel?: string;
 }
 
 export function CollectibleThumbnail({
@@ -61,6 +63,7 @@ export function CollectibleThumbnail({
   className,
   decorative = false,
   nameLabel,
+  referenceLabel,
 }: CollectibleThumbnailProps) {
   const mediaUrl = imageUrl ?? videoUrl;
   const [stored, setStored] = useState<LoadState>(() => fresh(mediaUrl));
@@ -107,24 +110,12 @@ export function CollectibleThumbnail({
   }, [loop]);
 
   if (nameLabel !== undefined) {
-    return (
-      <div
-        data-testid="collectible-tile"
-        role={decorative ? undefined : "img"}
-        aria-label={decorative ? undefined : name}
-        aria-hidden={decorative || undefined}
-        className={cn("@container relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-mist p-[8%] text-foreground", className)}
-      >
-        {/* Below 72px only the @ fits. Above that the label shrinks as the tile grows. */}
-        <span className="text-[45cqw] font-semibold leading-none @min-[72px]:hidden">@</span>
-        <span
-          className="hidden break-all text-center font-semibold leading-tight @min-[72px]:line-clamp-3"
-          style={{ fontSize: `${nameTileFontCqw(nameLabel)}cqw` }}
-        >
-          @{nameLabel}
-        </span>
-      </div>
-    );
+    const mark = <span className="text-[45cqw] font-semibold leading-none">@</span>;
+    return <TextTile name={name} text={`@${nameLabel}`} mark={mark} decorative={decorative} className={className} />;
+  }
+  if (referenceLabel !== undefined) {
+    const mark = <Link className="size-[40cqw]" strokeWidth={1.75} aria-hidden="true" />;
+    return <TextTile name={name} text={referenceLabel} mark={mark} decorative={decorative} className={className} />;
   }
 
   return (
@@ -178,8 +169,38 @@ export function CollectibleThumbnail({
   );
 }
 
-function nameTileFontCqw(label: string): number {
-  return Math.max(8, Math.min(22, 150 / (label.length + 1)));
+interface TextTileProps {
+  name: string;
+  text: string;
+  /** Drawn alone below 72px, where the text would be too small to read. */
+  mark: ReactNode;
+  decorative: boolean;
+  className: string | undefined;
+}
+
+function TextTile({ name, text, mark, decorative, className }: TextTileProps) {
+  return (
+    <div
+      data-testid="collectible-tile"
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : name}
+      aria-hidden={decorative || undefined}
+      className={cn("@container relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-mist p-[8%] text-foreground", className)}
+    >
+      <span className="contents @min-[72px]:hidden">{mark}</span>
+      <span
+        className="hidden break-all text-center font-semibold leading-tight @min-[72px]:line-clamp-3"
+        style={{ fontSize: `${textTileFontCqw(text)}cqw` }}
+      >
+        {text}
+      </span>
+    </div>
+  );
+}
+
+/** The text shrinks as it grows, so a short label fills the tile and a long one still fits. */
+function textTileFontCqw(text: string): number {
+  return Math.max(8, Math.min(22, 150 / text.length));
 }
 
 const KIND_ICONS: Partial<Record<CollectibleKind, LucideIcon>> = { document: FileText, audio: Music, web: Globe };

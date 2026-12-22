@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { collectibleKind, type Collectible, type CollectibleKind } from "@gleam/core";
+import { collectibleKind, referenceCollectible, type Collectible, type CollectibleKind, type Reference } from "@gleam/core";
 import { CollectibleThumbnail, EmptyState } from "@gleam/ui/src/components/wallet/index.ts";
 import { cn } from "@gleam/ui/src/primitives/cn.ts";
+import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
 import { useT } from "../../../i18n";
 
 export interface CollectiblesGalleryProps {
   items: Collectible[] | undefined;
+  /** The references the wallet controls. They show after the NFTs and names. */
+  references?: Reference[] | undefined;
   loading: boolean;
   onOpen: (collectible: Collectible) => void;
 }
@@ -29,12 +32,20 @@ export function collectibleKindLabel(t: Translate, contentType: string | undefin
   }
 }
 
-type GalleryGroup = CollectibleKind | "name";
+/** A reference's tile text: its host's first label, such as `393451572864k`, or its shortened id without a host. */
+export function referenceTileLabel(item: Collectible): string | undefined {
+  if (!item.reference) return undefined;
+  return item.reference.host?.split(".")[0] ?? truncateAddress(item.id);
+}
 
-const GROUP_ORDER: readonly GalleryGroup[] = ["image", "video", "audio", "web", "document", "file", "name"];
+type GalleryGroup = CollectibleKind | "name" | "reference";
+
+const GROUP_ORDER: readonly GalleryGroup[] = ["image", "video", "audio", "web", "document", "file", "name", "reference"];
 
 function groupOf(item: Collectible): GalleryGroup {
-  return item.permawebName ? "name" : collectibleKind(item.contentType);
+  if (item.permawebName) return "name";
+  if (item.reference) return "reference";
+  return collectibleKind(item.contentType);
 }
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -59,7 +70,7 @@ export const resetCollectiblesGalleryForTests = () => {
 const CHEVRON_CLASS =
   "absolute inset-y-0 z-10 hidden w-9 items-center text-foreground disabled:invisible [@media(hover:hover)_and_(pointer:fine)]:flex";
 
-export function CollectiblesGallery({ items, loading, onOpen }: CollectiblesGalleryProps) {
+export function CollectiblesGallery({ items, references, loading, onOpen }: CollectiblesGalleryProps) {
   const t = useT();
   const [shownId, setShownId] = useState(lastShownId);
   const strip = useRef<HTMLDivElement>(null);
@@ -67,7 +78,7 @@ export function CollectiblesGallery({ items, loading, onOpen }: CollectiblesGall
   const scrollFrame = useRef<number | null>(null);
   const heading = useRef<number | null>(null);
 
-  const list = useMemo(() => sortForGallery(items ?? []), [items]);
+  const list = useMemo(() => sortForGallery([...(items ?? []), ...(references ?? []).map(referenceCollectible)]), [items, references]);
   const found = list.findIndex((item) => item.id === shownId);
   const index = found === -1 ? 0 : found;
   const shown = list[index];
@@ -187,6 +198,7 @@ export function CollectiblesGallery({ items, loading, onOpen }: CollectiblesGall
                 videoUrl={item.videoUrl}
                 kind={collectibleKind(item.contentType)}
                 nameLabel={item.permawebName?.label}
+                referenceLabel={referenceTileLabel(item)}
                 decorative
               />
             </button>
@@ -232,6 +244,7 @@ export function CollectiblesGallery({ items, loading, onOpen }: CollectiblesGall
                   kind={collectibleKind(item.contentType)}
                   kindLabel={collectibleKindLabel(t, item.contentType)}
                   nameLabel={item.permawebName?.label}
+                  referenceLabel={referenceTileLabel(item)}
                   decorative
                   className="rounded-2xl"
                 />

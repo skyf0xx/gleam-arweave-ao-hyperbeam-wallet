@@ -1,3 +1,5 @@
+import type { Collectible } from "./collectible";
+
 /** A change to a reference's target, sent by its controller. */
 export interface ReferenceUpdate {
   /** The update message's id. */
@@ -18,4 +20,10 @@ export interface Reference {
   blockHeight?: number;
   /** Newest first. */
   updates: ReferenceUpdate[];
+}
+
+/** A reference as a gallery item, named by its host or, without one, by its id. */
+export function referenceCollectible(reference: Reference): Collectible {
+  const host = reference.offsetName;
+  return { id: reference.id, name: host ?? reference.id, ticker: "", reference: host === undefined ? {} : { host } };
 }
