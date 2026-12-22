@@ -7,23 +7,23 @@ Chrome extension and the iOS and Android apps.
 
 ### Added
 
-- Import a recovery phrase made under Permaweb Standard Seeds, and pick which account to import.
-- Accounts from one recovery phrase show together in the wallet list.
+- Gleam imports Permaweb Standard Seeds recovery phrases.
+- Gleam groups the accounts from one phrase in the wallet list.
 - Collectibles lists the references your wallet controls.
-- When a Ledger shows a different address, Gleam names the mode to switch it to.
-- Gleam Points explains what an invited friend earns you.
+- Gleam names the Ledger mode to switch to when the addresses differ.
+- Clarification of Gleam Points rules.
 
 ### Changed
 
-- A token that looks like a well-known one shows a badge.
+- Gleam marks lookalike tokens with a badge.
 
 ### Fixed
 
-- An AO send that times out says it may have gone through.
+- Gleam says a timed-out AO send may have gone through.
 
 ### Security
 
-- Security fixes.
+- Gleam fixes several security issues.
 
 ## v2.4.1 (2026-12-12)
 
