@@ -15,7 +15,7 @@ export const BUILT_IN_ICONS: Readonly<Record<string, string>> = {
   "https://bazar.arweave.net/": bazarIcon,
   "https://iwashere.ar.io/": iwashereIcon,
   "https://393345891870k.arweave.net/": buildFactoryIcon,
-  "https://393451572864k.arweave.net/": uploaderIcon,
+  "https://393451805910k.arweave.net/": uploaderIcon,
   "https://paralithmarkets.com/": paralithIcon,
   "https://www.permatell.xyz/": permatellIcon,
 };
