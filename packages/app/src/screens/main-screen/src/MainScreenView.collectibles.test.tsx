@@ -228,16 +228,39 @@ describe("CollectibleDetailView", () => {
     permawebName: { label: "zy", target: "T".repeat(43) },
   };
 
-  it("shows a name as type, with what it points to and a link to its site", () => {
+  it("shows a name with its icon, a link to its site, and not the id it points to", () => {
     render(<CollectibleDetailView collectible={NAME} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "@zy" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "@zy" }).textContent).toContain("@zy");
-    expect(screen.getByText("Name")).toBeTruthy();
-    expect(screen.getByText("Points to")).toBeTruthy();
-    expect(screen.getByText("T".repeat(43))).toBeTruthy();
-    expect(screen.getByRole("link", { name: "zy.arweave.net" }).getAttribute("href")).toBe("https://zy.arweave.net");
-    expect(screen.getByRole("link", { name: "View on Lunar" }).getAttribute("href")).toBe(`https://lunar.arweave.net/#/explorer/${"T".repeat(43)}`);
+    expect(screen.getByRole("img", { name: "@zy" }).querySelector("svg")!.getAttribute("data-kind")).toBe("name");
+    expect(screen.getAllByText("Name")).toHaveLength(2);
+    expect(screen.queryByText("Points to")).toBeNull();
+    expect(screen.queryByText("T".repeat(43))).toBeNull();
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["https://zy.arweave.net"]);
+    expect(screen.getByRole("link", { name: "@zy" }).closest("h2")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+  });
+
+  const REFERENCE: Collectible = { id: "R".repeat(43), name: "393451572864k.arweave.net", ticker: "", reference: { host: "393451572864k.arweave.net" } };
+
+  it("shows a reference by its link, which opens the page, and offers no Send", () => {
+    render(<CollectibleDetailView collectible={REFERENCE} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "393451572864k.arweave.net" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "393451572864k.arweave.net" }).querySelector("svg")!.getAttribute("data-kind")).toBe("reference");
+    expect(screen.getByTestId("collectible-placeholder").textContent).toBe("Reference");
+    expect(screen.getByText("Reference link")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "393451572864k.arweave.net" }).getAttribute("href")).toBe("https://393451572864k.arweave.net/");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change target" })).toBeNull();
+  });
+
+  it("shows a reference with no link by its id, says no name was found, and links it to Lunar", () => {
+    const bare: Collectible = { id: "R".repeat(43), name: "R".repeat(43), ticker: "", reference: {} };
+    render(<CollectibleDetailView collectible={bare} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "R".repeat(43) })).toBeTruthy();
+    expect(screen.getByText("No reference name found")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View on Lunar" }).getAttribute("href")).toBe(`https://lunar.arweave.net/#/explorer/${"R".repeat(43)}/data`);
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
   });
 
   it("links a name to Lunar until the gateway is known", () => {

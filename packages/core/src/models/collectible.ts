@@ -16,7 +16,7 @@ export interface Collectible {
   /** The asset's `Description` tag (ANS-110), trimmed. */
   description?: string;
   collectionId?: string;
-  /** The collection process's own `Name` tag, or a shortened `collectionId` when it has none. */
+  /** The collection process's own `Name` tag. Missing when it has none. */
   collectionName?: string;
   /**
    * Set on a Permaweb Name, whose `name` is then `@<label>`. Only a
@@ -24,6 +24,13 @@ export interface Collectible {
    * `@`: discovery strips that prefix from every other asset.
    */
   permawebName?: PermawebName;
+  /** Set on a `reference@1.0` message the wallet controls, whose `id` is the message's. */
+  reference?: CollectibleReference;
+}
+
+export interface CollectibleReference {
+  /** The host that serves the reference, such as `393451572864k.arweave.net`. Missing when the gateway gave no byte offset. */
+  host?: string;
 }
 
 export interface PermawebName {

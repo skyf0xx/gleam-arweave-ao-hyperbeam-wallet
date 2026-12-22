@@ -4,6 +4,7 @@ import buildFactoryIcon from "../icons/build-factory.svg?url";
 import iwashereIcon from "../icons/iwashere.svg?url";
 import paralithIcon from "../icons/paralith.svg?url";
 import permatellIcon from "../icons/permatell.svg?url";
+import uploaderIcon from "../icons/uploader.svg?url";
 
 /**
  * The built-in dApps' own icons, shipped with the app so the start screen
@@ -14,6 +15,7 @@ export const BUILT_IN_ICONS: Readonly<Record<string, string>> = {
   "https://bazar.arweave.net/": bazarIcon,
   "https://iwashere.ar.io/": iwashereIcon,
   "https://393345891870k.arweave.net/": buildFactoryIcon,
+  "https://393451805910k.arweave.net/": uploaderIcon,
   "https://paralithmarkets.com/": paralithIcon,
   "https://www.permatell.xyz/": permatellIcon,
 };

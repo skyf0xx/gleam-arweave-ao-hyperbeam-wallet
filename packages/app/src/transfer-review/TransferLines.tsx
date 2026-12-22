@@ -46,7 +46,7 @@ export function Hero({ transfer, context }: { transfer: TransferLine; context: T
         <CollectibleThumbnail
           name={name}
           imageUrl={transfer.collectible.imageUrl}
-          nameLabel={permawebNameLabel(transfer.collectible.name)}
+          kind={permawebNameLabel(transfer.collectible.name) ? "name" : undefined}
           decorative
           className="w-40 rounded-[14px]"
         />

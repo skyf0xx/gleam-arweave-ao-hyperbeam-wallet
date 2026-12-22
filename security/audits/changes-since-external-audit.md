@@ -347,3 +347,13 @@ under every release that changed it.
 - 5 `security/surface-exempt.txt`
 - 5 `security/surface.txt`
 - 5 `vitest.setup.ts`
+
+## v2.5.1 ([audit](v2.5.1.md))
+
+- 3 `packages/app/src/screens/browser/src/address.ts`
+- 4 `packages/app/src/i18n/messages/collectibles.ts`
+- 4 `packages/app/src/transfer-review/TransferLines.tsx`
+- 5 `apps/extension/package.json`
+- 5 `apps/mobile/ios/App/App.xcodeproj/project.pbxproj`
+- 5 `apps/mobile/package.json`
+- 5 `security/surface-exempt.txt`

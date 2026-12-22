@@ -140,7 +140,7 @@ export function SendCollectibleView({ runtime, wallet, collectible, onBack, onDo
             <CollectibleThumbnail
               name={collectible.name}
               imageUrl={collectible.imageUrl}
-              nameLabel={collectible.permawebName?.label}
+              kind={collectible.permawebName ? "name" : undefined}
               className="w-12 flex-shrink-0 rounded-md"
             />
             <div className="flex min-w-0 flex-col">

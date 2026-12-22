@@ -35,10 +35,6 @@ function displayName(t: Record<string, string>): string {
   return name || "Unnamed asset";
 }
 
-function shortenId(id: string): string {
-  return id.length <= 10 ? id : `${id.slice(0, 5)}…${id.slice(-4)}`;
-}
-
 /**
  * Finds the AO NFTs and Permaweb Names an address holds. It gets
  * candidate processes from the gateway, classifies them by their spawn
@@ -131,7 +127,7 @@ export async function discoverCollectibles(options: DiscoverCollectiblesOptions)
     try {
       collectionTags = await fetchTags([...collectionIds]);
     } catch {
-      // Collection names are cosmetic. Fall back to shortened ids rather than hide the NFTs.
+      // Collection names are cosmetic: without them the NFTs still show, unnamed.
     }
   }
 
@@ -160,9 +156,7 @@ export async function discoverCollectibles(options: DiscoverCollectiblesOptions)
     const description = clean(t.description, 1000);
     const collection = clean(t["base-collection"], 128);
     const collectionId = ARWEAVE_ID.test(collection) ? collection : undefined;
-    const collectionName = collectionId
-      ? clean(tagMap(collectionTags.get(collectionId) ?? []).name, 128) || shortenId(collectionId)
-      : undefined;
+    const collectionName = collectionId ? clean(tagMap(collectionTags.get(collectionId) ?? []).name, 128) : "";
     return {
       id,
       name: displayName(t),
@@ -171,7 +165,8 @@ export async function discoverCollectibles(options: DiscoverCollectiblesOptions)
       ...(kind === "image" ? { imageUrl: `${media}/${id}` } : {}),
       ...(kind === "video" ? { videoUrl: `${media}/${id}` } : {}),
       ...(description ? { description } : {}),
-      ...(collectionId ? { collectionId, collectionName } : {}),
+      ...(collectionId ? { collectionId } : {}),
+      ...(collectionName ? { collectionName } : {}),
     };
   });
   return [...assetItems, ...nameItems];

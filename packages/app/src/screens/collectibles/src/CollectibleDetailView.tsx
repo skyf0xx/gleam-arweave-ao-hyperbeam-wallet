@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { collectibleKind, explorerUrlFor, nameSiteUrl, type Collectible } from "@gleam/core";
+import { nameSiteUrl, type Collectible } from "@gleam/core";
 import { CollectibleThumbnail } from "@gleam/ui/src/components/wallet/index.ts";
 import { useT } from "../../../i18n";
-import { collectibleKindLabel } from "./CollectiblesGallery";
+import { tileKind, tileKindLabel } from "./CollectiblesGallery";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
@@ -28,9 +28,10 @@ export function CollectibleDetailView({
   const t = useT();
   const [changingTarget, setChangingTarget] = useState(false);
   const name = collectible.permawebName;
-  const siteUrl = name && gatewayUrl ? nameSiteUrl(name.label, gatewayUrl) : undefined;
-  const subtitle = name ? (name.listed ? `${t("collectibles.name")} · ${t("collectibles.listedForSale")}` : t("collectibles.name")) : collectible.collectionName;
-  const send = name?.listed ? undefined : onSend;
+  const reference = collectible.reference;
+  const siteUrl = siteUrlFor(collectible, gatewayUrl);
+  const subtitle = subtitleFor(t, collectible);
+  const send = name?.listed || reference ? undefined : onSend;
   const changeTarget = name && !name.listed ? onChangeTarget : undefined;
   return (
     <div className="flex min-h-full flex-col">
@@ -42,40 +43,42 @@ export function CollectibleDetailView({
           imageUrl={collectible.imageUrl}
           videoUrl={collectible.videoUrl}
           play
-          kind={collectibleKind(collectible.contentType)}
-          kindLabel={collectibleKindLabel(t, collectible.contentType)}
-          nameLabel={name?.label}
+          kind={tileKind(collectible)}
+          kindLabel={tileKindLabel(t, collectible)}
           className="rounded-2xl"
         />
 
         <div className="flex flex-col gap-0.5 text-center">
           <div className="line-clamp-2 break-words text-h3 font-semibold">
-            <h2 className="inline" title={collectible.name}>
-              {collectible.name}
-            </h2>
             {siteUrl ? (
-              <ExternalLink href={siteUrl} label={new URL(siteUrl).host} />
+              <h2 className="inline">
+                <a
+                  href={siteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={new URL(siteUrl).host}
+                  className="group rounded-md decoration-muted decoration-1 underline-offset-4 hover:underline"
+                >
+                  {collectible.name}
+                  <span className="ml-1.5 inline-flex h-7 w-7 items-center justify-center align-middle text-muted group-hover:text-foreground">
+                    <ExternalLinkIcon />
+                  </span>
+                </a>
+              </h2>
             ) : (
-              <ExternalLink
-                href={`https://lunar.arweave.net/#/explorer/${encodeURIComponent(collectible.id)}/data`}
-                label={t("collectibles.viewOnLunar")}
-              />
+              <>
+                <h2 className="inline" title={collectible.name}>
+                  {collectible.name}
+                </h2>
+                <ExternalLink
+                  href={`https://lunar.arweave.net/#/explorer/${encodeURIComponent(collectible.id)}/data`}
+                  label={t("collectibles.viewOnLunar")}
+                />
+              </>
             )}
           </div>
           {subtitle ? <p className="text-label text-muted">{subtitle}</p> : null}
         </div>
-
-        {name?.target ? (
-          <div className="flex flex-col gap-1">
-            <span className="text-label text-muted">{t("collectibles.pointsTo")}</span>
-            <div className="flex items-center gap-1">
-              <span dir="ltr" className="min-w-0 flex-1 break-all font-mono text-caption leading-relaxed text-foreground">
-                {name.target}
-              </span>
-              <ExternalLink href={explorerUrlFor(name.target)} label={t("collectibles.viewOnLunar")} />
-            </div>
-          </div>
-        ) : null}
 
         {collectible.description ? <CollectibleDescription key={collectible.id} text={collectible.description} /> : null}
 
@@ -104,6 +107,20 @@ export function CollectibleDetailView({
       </div>
     </div>
   );
+}
+
+function subtitleFor(t: ReturnType<typeof useT>, collectible: Collectible): string | undefined {
+  const { permawebName: name, reference } = collectible;
+  if (name) return name.listed ? `${t("collectibles.name")} · ${t("collectibles.listedForSale")}` : t("collectibles.name");
+  if (reference) return reference.host ? t("collectibles.referenceLink") : t("collectibles.noReferenceName");
+  return collectible.collectionName;
+}
+
+/** The page a name or reference opens. Its host comes from the name's label or the reference's byte offset, never from a tag. */
+function siteUrlFor(collectible: Collectible, gatewayUrl: string | undefined): string | undefined {
+  if (collectible.reference) return collectible.reference.host ? `https://${collectible.reference.host}/` : undefined;
+  const name = collectible.permawebName;
+  return name && gatewayUrl ? nameSiteUrl(name.label, gatewayUrl) : undefined;
 }
 
 function CollectibleDescription({ text }: { text: string }) {

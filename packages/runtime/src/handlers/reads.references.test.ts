@@ -50,7 +50,7 @@ describe("ReadsHandler: getReferences", () => {
     }) as unknown as typeof fetch;
 
     await expect(new ReadsHandler(storage).getReferences({ address: ADDRESS })).resolves.toEqual([
-      { id: REF, target: "https://example.com", blockHeight: 3, updates: [] },
+      { id: REF, blockHeight: 3 },
     ]);
     expect(queried.every((url) => url.endsWith("/graphql"))).toBe(true);
   });

@@ -152,6 +152,7 @@ packages/app/src/screens/browser/index.tsx A screen outside the key, signing and
 packages/app/src/screens/browser/icons/ao.svg A bundled image the start screen draws; no script.
 packages/app/src/screens/browser/icons/bazar.svg A bundled image the start screen draws; no script.
 packages/app/src/screens/browser/icons/build-factory.svg A bundled image the start screen draws; no script.
+packages/app/src/screens/browser/icons/uploader.svg A bundled image the start screen draws; no script.
 packages/app/src/screens/browser/icons/iwashere.svg A bundled image the start screen draws; no script.
 packages/app/src/screens/browser/icons/paralith.svg A bundled image the start screen draws; no script.
 packages/app/src/screens/browser/icons/permatell.svg A bundled image the start screen draws; no script.
@@ -166,7 +167,6 @@ packages/app/src/screens/collectibles/src/ChangeTargetSheet.tsx The name change 
 packages/app/src/screens/collectibles/src/CollectibleDetailView.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/collectibles/src/NameTargetView.tsx The name change review screen; its layout is transfer-review (listed) and the background checks what is signed.
 packages/app/src/screens/collectibles/src/CollectiblesGallery.tsx A screen outside the key, signing and approval paths.
-packages/app/src/screens/collectibles/src/ReferencesList.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/index.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/connected-apps/src/ConnectedAppsView.tsx Grant list and revoke buttons; revocation is the listed revokeGrant handler, which also rejects pending approvals.
 packages/app/src/screens/site-wallet/index.tsx A screen outside the key, signing and approval paths.
