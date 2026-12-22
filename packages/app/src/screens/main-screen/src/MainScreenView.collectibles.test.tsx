@@ -236,6 +236,7 @@ describe("CollectibleDetailView", () => {
     expect(screen.queryByText("Points to")).toBeNull();
     expect(screen.queryByText("T".repeat(43))).toBeNull();
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["https://zy.arweave.net"]);
+    expect(screen.getByRole("link", { name: "@zy" }).closest("h2")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
   });
 
@@ -246,7 +247,8 @@ describe("CollectibleDetailView", () => {
     expect(screen.getByRole("heading", { name: "393451572864k.arweave.net" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "393451572864k.arweave.net" }).querySelector("svg")!.getAttribute("data-kind")).toBe("reference");
     expect(screen.getAllByText("Reference")).toHaveLength(2);
-    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["https://393451572864k.arweave.net/"]);
+    expect(screen.getByRole("link", { name: "393451572864k.arweave.net" }).getAttribute("href")).toBe("https://393451572864k.arweave.net/");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Change target" })).toBeNull();
   });
