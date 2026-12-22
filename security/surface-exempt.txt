@@ -199,6 +199,7 @@ packages/app/src/screens/points/index.tsx A screen outside the key, signing and 
 packages/app/src/screens/points/src/PointsTokenRow.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/points/src/PointsView.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/points/src/RecentEarnings.tsx A screen outside the key, signing and approval paths.
+packages/app/src/screens/points/src/ReferralLine.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/points/src/recentDays.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/points/src/SharePrompt.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/points/src/useCountUp.ts A screen outside the key, signing and approval paths.
