@@ -199,6 +199,21 @@ describe("queryCheckedTokenMetadata", () => {
     expect(result).toMatchObject({ check: "disagreed", metadata: { denomination: null } });
   });
 
+  it("drops the decimals when another gateway names the token or its asset class differently", async () => {
+    const base = [{ name: "Denomination", value: "0" }, { name: "Total-Supply", value: "1" }];
+    const tagsByHost: Record<string, Array<{ name: string; value: string }>> = {
+      "arweave.net": [...base, { name: "Hint-UI-Style", value: "fungible" }, { name: "Ticker", value: "PTS" }],
+      "ar-io.dev": [...base, { name: "Hint-UI-Style", value: "non-fungible" }, { name: "Ticker", value: "ART" }],
+    };
+    const fetchImpl = vi.fn(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { transactions: { edges: [{ node: { id: PROCESS_ID, tags: tagsByHost[new URL(url).host] } }] } } }),
+    })) as unknown as typeof fetch;
+    const result = await queryCheckedTokenMetadata(PROCESS_ID, "https://arweave.net", ["https://ar-io.dev"], fetchImpl);
+    expect(result).toMatchObject({ check: "disagreed", metadata: { denomination: null } });
+  });
+
   it("gives a gateway that fails no vote", async () => {
     const fetchImpl = gatewaysFetch({ "arweave.net": "6", "ar-io.dev": null, "permagate.io": "6" });
     expect((await queryCheckedTokenMetadata(PROCESS_ID, "https://arweave.net", CHECKS, fetchImpl)).check).toBe("agreed");
