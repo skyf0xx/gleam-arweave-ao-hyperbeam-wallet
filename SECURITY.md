@@ -3,6 +3,8 @@
 Gleam is a wallet for Arweave and AO on Chrome, iOS and Android, and it
 holds private keys. Report vulnerabilities privately.
 
+[Read audit report](security/audits/external/)
+
 - [Threat model](docs/THREAT_MODEL.md): how Gleam protects keys, with
   its trade-offs and limits.
 - [Security surface](security/surface.txt): the files auditors review.

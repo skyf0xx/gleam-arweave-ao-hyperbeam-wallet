@@ -2,10 +2,6 @@
 
 Accepted risks, ranked by risk within each group.
 
-## Project
-
-- **Gleam has not had an independent audit.**
-
 ## Keys and devices
 
 - **Keys stay in memory until auto-lock,** even after users leave the
