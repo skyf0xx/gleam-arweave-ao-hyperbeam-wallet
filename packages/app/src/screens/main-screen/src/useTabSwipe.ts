@@ -19,23 +19,18 @@ const DOCK_MS = 220;
 export const PANEL_GAP_PX = 40;
 
 export interface TabSwipeOptions {
-  /** Receives the touches. */
   target: RefObject<HTMLElement | null>;
-  /** Holds the panels and moves with the finger. */
   track: RefObject<HTMLElement | null>;
-  /** The docked list, which scrolls vertically. */
   scroller: RefObject<HTMLElement | null>;
   active: number;
   count: number;
   docked: boolean;
-  /** A panel is about to come into view. */
   onPeek: (index: number) => void;
   onSelect: (index: number) => void;
   /** Undocked, a swipe opens the list before it changes tab. */
   onOpen: () => void;
 }
 
-/** The panel beside the active one, and where its top sits against the active panel's. */
 export interface PeekedPanel {
   index: number;
   top: number;
@@ -45,7 +40,6 @@ function reducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
-/** Whether something under the finger still scrolls that way itself, such as the collectibles stage. */
 function scrollsSideways(from: EventTarget | null, until: HTMLElement, towardsNext: boolean): boolean {
   for (let node = from instanceof Element ? from : null; node && node !== until; node = node.parentElement) {
     const room = node.scrollWidth - node.clientWidth;
@@ -55,12 +49,6 @@ function scrollsSideways(from: EventTarget | null, until: HTMLElement, towardsNe
   return false;
 }
 
-/**
- * Swiping between the home screen's tabs, on the phone layout only. Docked,
- * the panels follow the finger and settle from where it let go, anywhere on
- * screen. Undocked, only a swipe that starts on the list counts: it opens
- * the list and then slides to the next tab, one after the other.
- */
 export function useTabSwipe(options: TabSwipeOptions): PeekedPanel | null {
   const { target, track, scroller, active, docked } = options;
   const [peek, setPeek] = useState<PeekedPanel | null>(null);
@@ -96,7 +84,6 @@ export function useTabSwipe(options: TabSwipeOptions): PeekedPanel | null {
     };
   };
 
-  /** Changes tab with the panels where they are, `x` px off, then lets them settle. */
   const goTo = (next: number, x: number) => {
     const { active: from, onPeek, onSelect } = latest.current;
     const direction = next > from ? 1 : -1;
@@ -119,7 +106,6 @@ export function useTabSwipe(options: TabSwipeOptions): PeekedPanel | null {
     }
     if (scroller.current) scroller.current.scrollTop = 0;
     settle(from);
-    // Only a tab change settles; the callbacks read refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
@@ -236,7 +222,6 @@ export function useTabSwipe(options: TabSwipeOptions): PeekedPanel | null {
     };
 
     return bindTouchGesture(element, { onStart, onMove, onEnd });
-    // Everything else is read through `latest`, so a drag survives a render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, track, scroller]);
 

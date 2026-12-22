@@ -3,13 +3,9 @@ import type { PrivacyScreenPlugin } from "@capacitor-community/privacy-screen";
 import type { SecureScreenPort } from "@gleam/app/src/app-platform/types.ts";
 
 /**
- * The privacy screen, on only while a screen that shows a secret holds it.
- * On Android that is `FLAG_SECURE`: no screenshots and a blank recents card.
- * On iOS it covers the app switcher; screenshots stay allowed, since
- * blocking them needs the window-layer hack `capacitor.config.ts` keeps off.
- *
- * Registered by name, as `store-review.ts` does, so the package's web
- * fallback stays out of the bundle; only its types are imported.
+ * On Android, `FLAG_SECURE` blocks screenshots and blanks the recents card. On
+ * iOS, it covers only the app switcher. Blocking iOS screenshots needs
+ * `preventScreenshots`, which `capacitor.config.ts` keeps off.
  */
 export function createSecureScreen(plugin = registerPlugin<PrivacyScreenPlugin>("PrivacyScreen")): SecureScreenPort {
   let holders = 0;

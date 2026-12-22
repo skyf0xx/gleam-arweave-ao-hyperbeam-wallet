@@ -1,9 +1,5 @@
 // @ts-check
-// Writes the release and OpenSSF Scorecard badges as SVG files in the repo,
-// which the README shows by relative path. GitHub serves those itself; a
-// shields URL goes through GitHub's image proxy, which shows a broken image
-// whenever shields is slow on a URL it hasn't cached, as each release's new
-// URL is. release:all runs this in the bump PR.
+// Badges are committed SVGs. A shields URL goes through GitHub's image proxy. The proxy shows broken images while shields is slow on an uncached URL.
 import console from "node:console";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,8 +28,6 @@ export function scorecardBadgeUrl(score) {
 }
 
 /**
- * One badge's SVG. Throws unless the reply is a small SVG with no script,
- * since it is committed and shown on the repo page.
  * @param {string} url @param {typeof fetch} fetchImpl
  */
 export async function fetchBadge(url, fetchImpl) {
@@ -47,8 +41,6 @@ export async function fetchBadge(url, fetchImpl) {
 }
 
 /**
- * The repo's latest published Scorecard score, or null when the API can't
- * be read: a stale score is better than a failed release.
  * @param {typeof fetch} fetchImpl
  */
 export async function fetchScorecardScore(fetchImpl = globalThis.fetch) {
@@ -64,10 +56,6 @@ export async function fetchScorecardScore(fetchImpl = globalThis.fetch) {
 }
 
 /**
- * Writes the release badge for `version` and, with a score, the Scorecard
- * badge, and returns the files it changed. A release badge it can't fetch
- * fails the bump, since a stale version misleads; a Scorecard badge it can't
- * fetch keeps the last one, as a stale score is better than a failed release.
  * @param {string} root @param {string} version @param {number | null} score
  * @param {typeof fetch} [fetchImpl]
  */
@@ -87,7 +75,7 @@ export async function writeReadmeBadges(root, version, score, fetchImpl = global
     try {
       before = readFileSync(path, "utf8");
     } catch {
-      // A first write.
+      // The badge file does not exist yet.
     }
     if (before === svg) return [];
     writeFileSync(path, svg);

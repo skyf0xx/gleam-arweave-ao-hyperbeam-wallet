@@ -17,7 +17,7 @@ export interface AppCapabilities {
   dappBrowser: boolean;
   /** The camera can read a QR code into a field. */
   qrScanner: boolean;
-  /** Origins are granted at runtime, so a network URL needs a grant before it is used. */
+  /** Origins are granted at runtime. A network URL needs a grant before it can be used. */
   hostPermissions: boolean;
   /** The wallet locks when the OS session does (the extension listens for the computer locking). */
   lockOnSystemLock: boolean;
@@ -42,19 +42,17 @@ export interface EphemeralStatePort {
 }
 
 /**
- * Query results kept on the device, so a reopened surface shows the last
- * known balances at once instead of skeletons. Values are opaque strings
- * the app writes and reads back; they are stored unencrypted, so only
- * data already public on chain or as harmless as the local activity log
- * may go here.
+ * Query results kept on the device. A reopened surface shows the last
+ * known balances right away instead of skeletons. Values are opaque
+ * strings the app writes and reads back. They are stored unencrypted, so
+ * only data already public on chain, or as harmless as the local
+ * activity log, may go here.
  */
 export interface QueryCachePort {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
   remove(key: string): Promise<void>;
-  /** The key of every entry this port holds. */
-  keys(): Promise<string[]>;
-  /** Removes every entry this port wrote. */
+    keys(): Promise<string[]>;
   clear(): Promise<void>;
 }
 
@@ -79,9 +77,9 @@ export type BiometricAvailability =
 
 /**
  * Biometric unlock keeps the vault password in the device's secure
- * storage, released only by the OS after a biometric check. The app then
- * unlocks with that password exactly as if it were typed. Calls that fail
- * reject with a `BiometricError`.
+ * storage. The OS releases it only after a biometric check, and the app
+ * then unlocks with that password exactly as if it were typed. A failed
+ * call rejects with a `BiometricError`.
  */
 export interface BiometricUnlockPort {
   availability(): Promise<BiometricAvailability>;
@@ -96,8 +94,8 @@ export interface BiometricUnlockPort {
 
 /**
  * Opens the device's scanner and resolves the text of the first QR code it
- * reads, or `null` when the user backs out. Failures reject with a
- * `QrScanError`. The text is untrusted input: callers validate it as if the
+ * reads, or `null` if the user backs out. A failed scan rejects with a
+ * `QrScanError`. The text is untrusted: callers validate it as if the
  * user had typed it.
  */
 export interface QrScannerPort {
@@ -105,7 +103,6 @@ export interface QrScannerPort {
 }
 
 export interface ActiveSitePort {
-  /** Calls `onChange` whenever the site in view, or what is known about it, may have changed. */
   subscribe(onChange: () => void): () => void;
 }
 
@@ -116,7 +113,6 @@ export interface DownloadsPort {
 
 export interface HardwareConnectViewProps {
   runtime: RuntimePort;
-  /** The device's account was added as a wallet. */
   onConnected(wallet: WalletSummary): void;
 }
 
@@ -124,13 +120,13 @@ export interface HardwareConnectViewProps {
 export type HardwareConnectView = (props: HardwareConnectViewProps) => ReactElement;
 
 /**
- * What a connect page pairs: a hardware wallet, or `airgap`, a phone in
- * Airgap mode. The phone pairs through the Keystone flow with its own copy.
+ * What a connect page pairs: a hardware wallet, or `airgap` for a phone
+ * in Airgap mode. The phone pairs through the Keystone flow, with its
+ * own copy.
  */
 export type ConnectTarget = HardwareWalletMethod | "airgap";
 
 export interface HardwareWalletsPort {
-  /** Opens the page where the user connects a device, in a surface that can reach it. */
   openConnectPage(target: ConnectTarget): Promise<void>;
   /**
    * Devices the app's own surface can reach, connected from a screen in the
@@ -145,10 +141,10 @@ export interface HardwareWalletsPort {
 }
 
 /**
- * Asks for a store review. The extension opens its store's reviews page;
- * the phone asks the OS for its in-app prompt, which the store may decline
- * to show and which reports nothing back. A caller never assumes a review
- * happened.
+ * Asks for a store review. The extension opens its store's reviews page.
+ * The phone asks the OS for its in-app prompt instead, which the store
+ * may decline to show, and which never reports back. A caller never
+ * assumes a review happened.
  */
 export interface StoreReviewPort {
   /** Whether `request` opens a page outside the app, for copy that marks the link. */
@@ -159,12 +155,11 @@ export interface StoreReviewPort {
 
 /**
  * The system back press (Android's back button or gesture). `handler`
- * returns whether the app used the press; when it didn't, the shell does
- * what the OS would do (the phone minimises). The press is never swallowed
- * silently, so a shell without one omits the port.
+ * returns whether the app used the press. When it didn't, the shell does
+ * what the OS would do, such as minimising the phone. The press is never
+ * swallowed silently. A shell with no back press omits this port.
  */
 export interface BackButtonPort {
-  /** Returns the unsubscribe function. */
   subscribe(handler: () => boolean): () => void;
 }
 
@@ -174,9 +169,8 @@ export interface BackButtonPort {
  * request. The shell decides which request is up next; the app draws it.
  */
 export interface ApprovalSheetPort {
-  /** Calls `onChange` with the request to show, or `null` when none. Returns the unsubscribe function. */
   subscribe(onChange: (requestId: string | null) => void): () => void;
-  /** The user closed the sheet for `requestId` themselves, which rejects it. */
+  /** The user closed the sheet for `requestId` themselves. This rejects the request. */
   dismissed(requestId: string): void;
   /**
    * Calls `listener` when the host dropped a tap on the sheet because
@@ -190,7 +184,6 @@ export interface ApprovalSheetPort {
  * app's own screens, such as a link that was opened and did nothing.
  */
 export interface NoticePort {
-  /** Calls `onNotice` with each sentence to show. Returns the unsubscribe function. */
   subscribe(onNotice: (message: string) => void): () => void;
 }
 
@@ -199,7 +192,6 @@ export interface NoticePort {
  * surface the call came from closes once the other one is open.
  */
 export interface SidePanelPort {
-  /** Whether this surface is the side panel. */
   docked: boolean;
   /** Must be called from a click: the browser opens either surface only for a user gesture. */
   toggle(): Promise<void>;
@@ -214,16 +206,15 @@ export interface DappBrowserFrame {
 }
 
 export type DappBrowserEvent =
-  /** `title` is the page's own `<title>`: untrusted, and empty or missing until it has one. */
   | { kind: "navigation"; url: string; canGoBack: boolean; loading: boolean; title?: string }
   | { kind: "loadError"; url: string; message: string };
 
 /**
- * The page view the browser screen draws its chrome around. The host puts
- * the page at `frame` above the app, so the screen passes the rectangle of
- * its placeholder again whenever it moves. `open` replaces any page already
- * open and `close` always ends it, so the runtime hears the tab closed.
- * Reached only when `capabilities.dappBrowser` is on.
+ * The page view the browser screen draws its chrome around. The host
+ * puts the page at `frame` above the app. The screen passes the
+ * rectangle of its placeholder again whenever it moves. `open` replaces
+ * any page already open. `close` always ends it and tells the runtime
+ * the tab closed. Reached only when `capabilities.dappBrowser` is on.
  */
 export interface DappBrowserPort {
   open(options: { url: string; frame: DappBrowserFrame }): Promise<void>;
@@ -231,26 +222,21 @@ export interface DappBrowserPort {
   goBack(): Promise<void>;
   reload(): Promise<void>;
   setFrame(frame: DappBrowserFrame): Promise<void>;
-  /** Takes the page out of the way of what the screen draws over it, without ending it. */
   setHidden(hidden: boolean): Promise<void>;
-  /** Wipes the page view's cookies, storage and caches, closing any open page first. */
   clearSiteData(): Promise<void>;
-  /** The open page's icon as an image data URL, with the origin it was read from; `null` when it has none. */
   pageIcon(): Promise<{ origin: string; dataUrl: string } | null>;
-  /** Returns the unsubscribe function. */
   subscribe(listener: (event: DappBrowserEvent) => void): () => void;
 }
 
 /** dApp pages a link from outside the app asked to open in the browser screen. */
 export interface BrowseLinkPort {
-  /** Calls `onOpen` with each page, the one already waiting first. Returns the unsubscribe function. */
   subscribe(onOpen: (url: string) => void): () => void;
 }
 
 /**
  * Keeps what's on screen out of screenshots and the app switcher while a
- * screen shows a secret. `protect` returns its release; protection stays on
- * until every holder has released it.
+ * screen shows a secret. `protect` returns a function that releases it.
+ * Protection stays on until every holder has released it.
  */
 export interface SecureScreenPort {
   protect(): () => void;
@@ -261,7 +247,6 @@ export interface SecureScreenPort {
  * state only and never makes a request.
  */
 export interface ConnectivityPort {
-  /** Calls `onChange` with the current state, then on every change. Returns the unsubscribe function. */
   subscribe(onChange: (online: boolean) => void): () => void;
 }
 
@@ -275,9 +260,7 @@ export type CameraPermission = "granted" | "prompt" | "denied";
  */
 export interface CameraPermissionPort {
   status(): Promise<CameraPermission>;
-  /** Shows the OS prompt where the OS still offers one, and resolves what the user chose. */
   request(): Promise<CameraPermission>;
-  /** Opens this app's page in the OS settings. */
   openSettings(): Promise<void>;
 }
 
@@ -288,16 +271,13 @@ export interface CameraPermissionPort {
 export type AirgapScanError = "unreadable" | "unsupported" | "camera-denied" | "camera-unavailable";
 
 export interface AirgapRequestScannerProps {
-  /** The line under the frame progress while an animated QR is read. */
   progressLabel: (parts: { received: number; total: number }) => string;
   onRequest: (request: ScannedAirgapRequest) => void;
   onError: (error: AirgapScanError) => void;
 }
 
 export interface AirgapQrProps {
-  /** The QR's accessible name. */
   label: string;
-  /** The line under the frame progress of an animated QR. */
   frameLabel: (frame: { index: number; total: number }) => string;
 }
 
@@ -313,14 +293,17 @@ export interface AirgapSignerPort {
   PairingQr: ComponentType<AirgapQrProps & { publicKey: string }>;
   /** A base64url signature as the `arweave-signature` QR answering `requestId`. */
   SignatureQr: ComponentType<AirgapQrProps & { signature: string; requestId: string | null }>;
+  /**
+   * Drops taps that pass through another app's window until the returned
+   * function runs, and calls `onBlocked` for each one dropped. Android only.
+   */
+  guardTaps?(onBlocked: () => void): () => void;
 }
 
 export interface AppPlatform {
-  /** The wire to the wallet's background. */
   runtime: RuntimePort;
   buildInfo: {
     version: string;
-    /** Phase 1 of Gleam Points: onboarding goes through the Founding gate. Each shell sets it at build time. */
     foundingGate: boolean;
   };
   capabilities: AppCapabilities;
@@ -328,15 +311,12 @@ export interface AppPlatform {
   ephemeralState: EphemeralStatePort;
   queryCache: QueryCachePort;
   unlock: UnlockPort;
-  /** Reached only when `capabilities.biometrics` is on. */
   biometrics: BiometricUnlockPort;
-  /** Reached only when `capabilities.qrScanner` is on. */
   qrScanner: QrScannerPort;
   activeSite: ActiveSitePort;
   downloads: DownloadsPort;
   hardwareWallets: HardwareWalletsPort;
   storeReview: StoreReviewPort;
-  /** Reached only when `capabilities.dappBrowser` is on. */
   dappBrowser: DappBrowserPort;
   /** Omitted where no link from outside the app can open a dApp. */
   browseLinks?: BrowseLinkPort;

@@ -4,6 +4,7 @@ export { useActivity } from "./src/useActivity";
 export { useArFee } from "./src/useArFee";
 export { balancesQuery, useBalances, type WalletBalances } from "./src/useBalances";
 export { useCollectibles } from "./src/useCollectibles";
+export { useReferences } from "./src/useReferences";
 export { useContacts, useDeleteContact, useSaveContact } from "./src/useContacts";
 export { useOtherWallets } from "./src/useOtherWallets";
 export { useSendCollectible } from "./src/useSendCollectible";

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { onlineManager } from "@tanstack/react-query";
 import { fakeAppPlatform, memoryQueryCache, renderWithPlatform as render } from "../app-platform/testing";
 import { airgapFingerprint, bytesToBase64Url, type ApprovalRequest, type RuntimePort, type ThemeSettings, type WalletState } from "@gleam/core";
@@ -167,29 +167,58 @@ describe("ApprovalRoot outcome", () => {
     expect(screen.queryByRole("button", { name: "Sign message" })).toBeNull();
   });
 
-  it("keeps the signed outcome when Reject lands while signing is under way", async () => {
+  it("disables Reject while signing is under way, and keeps the signed outcome", async () => {
     let finishSigning = () => {};
-    const runtime = runtimeResolvingWith(SIGN_MESSAGE_REQUEST, () => {
-      if (vi.mocked(runtime.send).mock.calls.filter(([message]) => message.type === "resolveApproval").length > 1) {
-        return Promise.reject(new Error('Approval request "req-2" is already being resolved.'));
-      }
-      return new Promise<void>((resolve) => {
-        finishSigning = resolve;
-      });
-    });
+    const runtime = runtimeResolvingWith(
+      SIGN_MESSAGE_REQUEST,
+      () =>
+        new Promise<void>((resolve) => {
+          finishSigning = resolve;
+        }),
+    );
     render(<ApprovalRoot armDelayMs={0} requestId="req-2" runtime={runtime} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Sign message" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Reject" }).hasAttribute("disabled")).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
-    await waitFor(() =>
-      expect(vi.mocked(runtime.send).mock.calls.filter(([message]) => message.type === "resolveApproval")).toHaveLength(2),
-    );
-    await act(async () => {});
-    expect(screen.queryByText("Request rejected.")).toBeNull();
     finishSigning();
 
     expect(await screen.findByText("Signed.")).toBeTruthy();
+    expect(vi.mocked(runtime.send).mock.calls.filter(([message]) => message.type === "resolveApproval")).toHaveLength(1);
+  });
+
+  it("shows Request rejected only once the reject goes through", async () => {
+    const runtime = runtimeResolvingWith(SIGN_MESSAGE_REQUEST, async () => undefined);
+    render(<ApprovalRoot armDelayMs={0} requestId="req-2" runtime={runtime} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+
+    expect(await screen.findByText("Request rejected.")).toBeTruthy();
+  });
+
+  it("shows the error, not Request rejected, when the reject fails", async () => {
+    const runtime = runtimeResolvingWith(SIGN_MESSAGE_REQUEST, async () => {
+      throw new Error('Wallet "wallet-1" is locked. Unlock it to continue.');
+    });
+    render(<ApprovalRoot armDelayMs={0} requestId="req-2" runtime={runtime} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+
+    expect(await screen.findByText(/is locked/)).toBeTruthy();
     expect(screen.queryByText("Request rejected.")).toBeNull();
+  });
+
+  it("leaves the outcome to an approval already under way when the reject is refused", async () => {
+    const runtime = runtimeResolvingWith(SIGN_MESSAGE_REQUEST, async () => {
+      throw new Error('Approval request "req-2" is already being resolved.');
+    });
+    render(<ApprovalRoot armDelayMs={0} requestId="req-2" runtime={runtime} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+
+    await waitFor(() => expect(runtime.send).toHaveBeenCalledWith(expect.objectContaining({ type: "resolveApproval" })));
+    await waitFor(() => expect(screen.queryByText("Request rejected.")).toBeNull());
+    expect(screen.getByRole("button", { name: "Sign message" })).toBeTruthy();
   });
 
   it("shows success once resolveApproval succeeds", async () => {

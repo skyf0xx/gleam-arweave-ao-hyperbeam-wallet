@@ -1,11 +1,4 @@
-/**
- * A skeleton placeholder row matching `TokenRow`/`ActivityRow`'s layout
- * — structural placeholders, not spinners, as the loading default.
- * Borderless: the filled shapes carry the layout, where row rules
- * around them read as empty boxes.
- * Respects `prefers-reduced-motion` via the `.gleam-shimmer` class's own
- * `@media` override (see `packages/ui/src/tokens/theme.css`).
- */
+/** No borders. The filled shapes carry the layout. Row rules would look like empty boxes. */
 export function SkeletonRow() {
   return (
     <div className="flex items-center gap-2.5 px-3.5 py-3">

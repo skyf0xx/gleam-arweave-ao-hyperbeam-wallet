@@ -11,12 +11,9 @@ function separatorsFor(locale: string): Separators {
   };
 }
 
-/**
- * Turns what the user typed or pasted into the canonical amount: ASCII
- * digits and at most one ".". The locale's group character is dropped, so
- * re-parsing a grouped display is stable; any other "." or "," counts as the
- * decimal point, which keeps a numpad "." working in comma-decimal locales.
- */
+// The locale's group character is dropped, so re-parsing a grouped display
+// is stable; any other "." or "," counts as the decimal point, which keeps
+// a numpad "." working in comma-decimal locales.
 export function parseAmountInput(raw: string, locale: string): string {
   const { group, decimal } = separatorsFor(locale);
   let out = "";
@@ -32,14 +29,11 @@ export function parseAmountInput(raw: string, locale: string): string {
   return out;
 }
 
-/**
- * Parses a field edit. Where "." is the locale's group character (pt-BR, de,
- * es, it, nl), a "." the user types is the decimal point, since the display
- * only ever puts groups there itself. A pasted lone "." with other than
- * three digits after it is a decimal too ("1.5"), while "10.000" and
- * "1.000.000" stay grouped. Any other edit, such as a deletion inside
- * "1.000", re-parses the display as shown.
- */
+// Where "." is the locale's group character (pt-BR, de, es, it, nl), a "."
+// the user types is the decimal point, since the display only ever puts
+// groups there itself. A pasted lone "." with other than three digits
+// after it is a decimal too ("1.5"), while "10.000" and "1.000.000" stay
+// grouped.
 export function parseAmountEdit(
   raw: string,
   caret: number,
@@ -59,7 +53,6 @@ export function parseAmountEdit(
   return parseAmountInput(raw, locale);
 }
 
-/** Shows a canonical amount with the locale's grouping and decimal separators; the fraction is kept as typed. */
 export function formatAmountInput(canonical: string, locale: string): string {
   const { group, decimal } = separatorsFor(locale);
   const [integer = "", fraction] = canonical.split(".");
@@ -67,7 +60,6 @@ export function formatAmountInput(canonical: string, locale: string): string {
   return fraction === undefined ? grouped : `${grouped}${decimal}${fraction}`;
 }
 
-/** The caret offset in `display` that follows `count` digits and decimal points. */
 export function caretAfter(display: string, count: number, locale: string): number {
   if (count <= 0) return 0;
   const { decimal } = separatorsFor(locale);

@@ -4,16 +4,16 @@ import { readL1TokenTransfer } from "@gleam/core/src/ao/l1-transfer.ts";
 import { readAoTransferMessage } from "@gleam/core/src/ao/transfer-message.ts";
 
 /**
- * One signing preview per past advisory where a transaction shape the
- * transfer readers didn't model previewed as a clean transfer. Every
- * future advisory in this class adds its fixture here, and
- * `model.advisories.transfer-review.test.ts` runs it.
+ * One signing preview per past advisory where an unmodeled transaction
+ * shape previewed as a clean transfer. Add a fixture here for every new
+ * advisory in this class. `model.advisories.transfer-review.test.ts` runs
+ * them all.
  *
- * Each preview is built the way the runtime builds it from what the page
- * sent (`requestTransactionApproval` in `runtime/src/handlers/provider.ts`,
- * `buildDataItemPreviews` in `runtime/src/handlers/approval.ts`), with the
- * reading taken from the real core readers, so a regression in a reader
- * changes the fixture's outcome.
+ * Each preview is built the same way the runtime builds it from what the
+ * page sent (`requestTransactionApproval` in
+ * `runtime/src/handlers/provider.ts`, `buildDataItemPreviews` in
+ * `runtime/src/handlers/approval.ts`), using the real core readers. A
+ * regression in a reader will change a fixture's outcome.
  */
 
 export const TOKEN = "t".repeat(43);
@@ -31,7 +31,6 @@ interface TokenMetadata {
 
 const UNRESOLVED: TokenMetadata = { tokenDenomination: null, tokenTicker: null };
 
-/** A page's `sign`/`dispatch` of an L1 transaction, previewed as `requestTransactionApproval` does. */
 function transactionPreview(
   kind: "sign" | "dispatch",
   transaction: { target?: string; quantity?: string; tags: Tag[] },
@@ -64,7 +63,6 @@ function transactionPreview(
   return { kind, ...headline, fee: "1000", decodedData: null, tags, payloadHash: "h", items: null };
 }
 
-/** A page's `signDataItem`/`batchSignDataItem`, previewed as `buildDataItemPreviews` does. */
 function dataItemPreview(
   kind: "signDataItem" | "batchSignDataItem",
   items: Array<{ target?: string; tags: Tag[]; metadata?: TokenMetadata }>,
@@ -117,7 +115,6 @@ const AO_TRANSFER: Tag[] = [
   { name: "Quantity", value: "5000" },
 ];
 
-/** The same AO `Transfer`, moving one whole collectible. */
 const AO_COLLECTIBLE_TRANSFER: Tag[] = [
   { name: "Data-Protocol", value: "ao" },
   { name: "Variant", value: "ao.TN.1" },
@@ -131,8 +128,8 @@ const AO_COLLECTIBLE_TRANSFER: Tag[] = [
  * How a fixture must read. `unreadable`: null, or the request or an item
  * is flagged `unreadableTokenTransfer`. `otherTags`: a clean transfer
  * whose count includes `tag`. `exact`: the advisory was a headline that
- * misstated a clean transfer, so the fixed headline must name exactly
- * what the signed fields move.
+ * misstated a clean transfer. The fixed headline must name exactly what
+ * the signed fields move.
  */
 export type AdvisoryOutcome =
   | { kind: "unreadable" }
@@ -144,13 +141,12 @@ export interface AdvisoryFixture {
   shape: string;
   preview: SigningApprovalPreview;
   outcome: AdvisoryOutcome;
-  /** The headline transfer's recipient and amount; `null` when the request keeps the generic screen. */
   headline: { recipient: string; amount: string } | null;
 }
 
 export const ADVISORY_FIXTURES: AdvisoryFixture[] = [
   {
-    // v1.41.0 F-1 (GHSA-9h5g): the item's target was hidden, so a Transfer to any process read as a plain message.
+    // v1.41.0 F-1 (GHSA-9h5g): a hidden target made a Transfer to any process read as a plain message.
     advisory: "v1.41.0 F-1",
     shape: "signDataItem whose hidden target is the token process",
     preview: dataItemPreview("signDataItem", [{ target: TOKEN, tags: AO_TRANSFER }]),

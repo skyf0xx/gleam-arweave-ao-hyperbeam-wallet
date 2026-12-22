@@ -17,7 +17,7 @@
   "dependencies": {
     "arweave": "^3.1.0",
     "hash-wasm": "4.13.0",
-    "node-forge": "1.4.4",
+    "node-forge": "1.4.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

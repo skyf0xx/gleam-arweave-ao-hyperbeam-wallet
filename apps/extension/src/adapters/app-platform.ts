@@ -9,19 +9,10 @@ import { createExtensionQueryCache } from "./query-cache";
 import { runtimePort } from "./runtime";
 import { createSidePanelPort } from "./side-panel";
 
-/**
- * The background keeps each tab's other-wallet report in session storage
- * under `session:siteWallet:tab:<id>` (`handlers/site-wallet.ts`). In the
- * session area itself the key has no `session:` prefix.
- */
 const TAB_REPORT_KEY_PREFIX = "siteWallet:tab:";
 
 export interface ExtensionAppPlatformOptions {
-  /**
-   * Only the approval window can reach the camera and WebHID. They are
-   * passed in rather than imported here so the popup's bundle leaves out
-   * the Keystone and Ledger libraries.
-   */
+  // Passed in, not imported. The popup's bundle then leaves out the Keystone and Ledger libraries.
   signPanels?: DeviceSignPanels;
 }
 
@@ -29,10 +20,7 @@ async function biometricsUnavailable(): Promise<never> {
   throw new Error("Biometric unlock isn't available in the extension.");
 }
 
-/**
- * Every surface runs the passkey unlock prompt in place: the action popup
- * stays open under the browser's passkey sheet.
- */
+// Every surface runs the passkey unlock prompt in place. The popup stays open under the browser's passkey sheet.
 export function createExtensionAppPlatform(
   surface: "popup" | "sidepanel" | "window",
   options: ExtensionAppPlatformOptions = {},
@@ -41,7 +29,7 @@ export function createExtensionAppPlatform(
     runtime: runtimePort,
     buildInfo: {
       version: browser.runtime.getManifest().version,
-      // Set `WXT_FOUNDING_GATE=false` for the Phase 2 build; it's on otherwise.
+      // Set WXT_FOUNDING_GATE=false to build without the founding gate. The gate is on by default.
       foundingGate: import.meta.env.WXT_FOUNDING_GATE !== "false",
     },
     capabilities: {
@@ -87,7 +75,7 @@ export function createExtensionAppPlatform(
     },
     hardwareWallets: {
       openConnectPage,
-      // The action popup closes when it loses focus, so both devices connect in a tab (`openConnectPage`).
+      // The action popup closes when it loses focus. Both devices connect in a tab instead (`openConnectPage`).
       connectViews: {},
       signPanels: options.signPanels ?? null,
     },
@@ -101,7 +89,6 @@ export function createExtensionAppPlatform(
     },
     activeSite: {
       subscribe(onChange) {
-        // Absent outside a real extension page, such as under tests.
         const api = browser as typeof browser | undefined;
         const tabs = api?.tabs;
         const storageChanges = api?.storage?.onChanged;

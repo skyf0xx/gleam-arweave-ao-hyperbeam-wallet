@@ -3,20 +3,11 @@ import { TextField, type TextFieldProps } from "../../primitives/text-field";
 import { cn } from "../../primitives/cn";
 import { useUiLabels } from "../../labels";
 
-/**
- * Password input with a reveal toggle and (optionally) a caps-lock
- * hint — a thin wrapper around the shared `TextField` primitive rather
- * than a duplicate of its markup. `TextField` owns the border/error-row
- * shape and is reused as-is; the label is re-rendered here (rather than
- * left to `TextField`) so the reveal-toggle button can be positioned
- * directly against the `<input>` regardless of whether a label is
- * present, without measuring layout at runtime.
- */
+/** Renders its own label, so the reveal button can sit against the `<input>` without measuring layout. */
 export interface PasswordFieldProps extends Omit<TextFieldProps, "type" | "label"> {
   label?: string;
-  /** Overrides the hint the field shows from its own Caps Lock detection. */
+  /** Replaces the Caps Lock hint the field shows on its own. */
   capsLockOn?: boolean;
-  /** Accessible names and hint text; English unless the caller passes its own. */
   showLabel?: string;
   hideLabel?: string;
   capsLockLabel?: string;
@@ -42,7 +33,11 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
             ref={ref}
             id={inputId}
             type={revealed ? "text" : "password"}
-            // Edge and some Chromium builds draw their own reveal eye beside ours.
+            // Revealed, it is a text field that spell check and keyboards would read and learn.
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="none"
+            // Edge and some Chromium builds draw their own reveal icon too.
             className="pr-10 phone:pr-12 [&::-ms-clear]:hidden [&::-ms-reveal]:hidden"
             {...props}
             onKeyUp={(event) => {

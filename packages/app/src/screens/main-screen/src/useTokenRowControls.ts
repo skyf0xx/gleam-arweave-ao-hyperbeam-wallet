@@ -9,7 +9,6 @@ import type { ListedTokenRow } from "./tokenRows";
 /** Which token rows are hidden, and the in-place ignore flow (confirm, then remove the watched token). */
 export function useTokenRowControls(runtime: RuntimePort, address: string) {
   const queryClient = useQueryClient();
-  // Tagged with its address so a wallet switch reads that wallet's choices without an effect.
   const [storedVisibility, setStoredVisibility] = useState(() => ({
     address,
     rows: readRowVisibility(address),
@@ -23,7 +22,6 @@ export function useTokenRowControls(runtime: RuntimePort, address: string) {
     setStoredVisibility({ address, rows });
     writeRowVisibility(address, rows);
   };
-  // A set, so several rows can wait on their confirm at once.
   const [confirmingIgnore, setConfirmingIgnore] = useState<ReadonlySet<string>>(() => new Set());
   const [ignoreFailed, setIgnoreFailed] = useState(false);
   const setConfirming = (processId: string, on: boolean) =>
@@ -37,8 +35,7 @@ export function useTokenRowControls(runtime: RuntimePort, address: string) {
     setIgnoreFailed(false);
     setConfirming(processId, false);
     const balancesKey = walletQueryKeys.balances(address);
-    // The row goes now: waiting on a full balance read (every token process, then discovery) took seconds.
-    // A read already in flight started before the write, so it would bring the token back.
+    // Cancel first, or a balance read already in flight would overwrite this optimistic removal.
     await queryClient.cancelQueries({ queryKey: balancesKey });
     queryClient.setQueryData<WalletBalances>(balancesKey, (data) =>
       data ? { ...data, tokenBalances: data.tokenBalances.filter((token) => token.processId !== processId) } : data,
@@ -48,7 +45,6 @@ export function useTokenRowControls(runtime: RuntimePort, address: string) {
         type: "removeWatchedToken",
         payload: { address, processId },
       });
-      // Dropped so a token added back by id isn't still filed under Hidden. Read fresh: another ignore may have landed meanwhile.
       const stored = readRowVisibility(address);
       const rows: RowVisibility = Object.fromEntries(Object.entries(stored).filter(([key]) => key !== processId));
       setStoredVisibility({ address, rows });

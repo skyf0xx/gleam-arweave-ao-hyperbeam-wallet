@@ -1,7 +1,5 @@
-/** 100 AR (or AO) in atomic units: the balance up to which points are linear. */
 export const CURVE_KNEE_ATOMIC = 100n * 10n ** 12n;
 
-/** Floor of the square root, by Newton's method. */
 export function isqrt(n: bigint): bigint {
   if (n < 0n) throw new Error("isqrt of a negative number.");
   if (n < 2n) return n;
@@ -14,9 +12,9 @@ export function isqrt(n: bigint): bigint {
 }
 
 /**
- * Daily points for a combined AR + AO balance (POINTS.md § Rules → Whale
- * curve): linear up to the knee, then `2·√(T·x) − T`, which meets the line
- * there with the same slope. `T·x` is in atomic², so the root is atomic.
+ * Daily points for a combined AR and AO balance (POINTS.md § Rules →
+ * Whale curve). Below the knee it's linear. Above it, the curve bends
+ * so points grow slower, matching the line's slope right at the knee.
  */
 export function curve(atomic: bigint): bigint {
   if (atomic <= CURVE_KNEE_ATOMIC) return atomic;

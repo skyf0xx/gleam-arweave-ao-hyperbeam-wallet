@@ -47,10 +47,6 @@ export function biometryTitle(kind: BiometryKind): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-/**
- * Asks the OS for the stored password, then unlocks with it as the
- * password form does.
- */
 export async function unlockWithBiometrics(
   runtime: RuntimePort,
   biometrics: BiometricUnlockPort,

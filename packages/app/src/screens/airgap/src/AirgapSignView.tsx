@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AirgapSignRequest, AirgapSignReview, RuntimePort, ScannedAirgapRequest, WalletSummary } from "@gleam/core";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { AlertIcon, CameraIcon } from "@gleam/ui/src/primitives/icons.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
+import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
 import { usePlatform } from "../../../app-platform/context";
 import type { AirgapScanError, AirgapSignerPort } from "../../../app-platform/types";
 import { useT, type MessageKey } from "../../../i18n";
@@ -61,6 +62,7 @@ export function AirgapSignView({ runtime, wallet, signer, onDone }: AirgapSignVi
     return (
       <ReviewStep
         runtime={runtime}
+        guardTaps={signer.guardTaps}
         review={step.review}
         walletName={wallet.name}
         onSigned={(signature) => setStep({ kind: "signed", signature, requestId: step.requestId })}
@@ -149,12 +151,14 @@ export function AirgapSignView({ runtime, wallet, signer, onDone }: AirgapSignVi
 
 function ReviewStep({
   runtime,
+  guardTaps,
   review,
   walletName,
   onSigned,
   onReject,
 }: {
   runtime: RuntimePort;
+  guardTaps: AirgapSignerPort["guardTaps"];
   review: AirgapSignReview;
   walletName: string;
   onSigned: (signature: string) => void;
@@ -163,6 +167,10 @@ function ReviewStep({
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [touchBlocked, setTouchBlocked] = useState(false);
+
+  // Another app's overlay can't pass taps through to Sign.
+  useEffect(() => guardTaps?.(() => setTouchBlocked(true)), [guardTaps]);
 
   const sign = async () => {
     setBusy(true);
@@ -185,6 +193,7 @@ function ReviewStep({
     <div className="flex min-h-full flex-col">
       <ScreenHeader title={t("airgap.reviewTitle")} onBack={reject} busy={busy} />
       <div className="flex flex-1 flex-col gap-4 px-6 pb-6 pt-5 phone:px-5 phone:pb-[calc(1.25rem+var(--safe-bottom,0px))]">
+        {touchBlocked ? <InlineError size="label">{t("approval.touchBlocked")}</InlineError> : null}
         <AirgapReview review={review} walletName={walletName} />
         {error ? (
           <p role="alert" className="text-caption leading-snug text-warning">

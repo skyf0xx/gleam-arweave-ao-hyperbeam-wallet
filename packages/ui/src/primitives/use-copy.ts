@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Writes to the clipboard; a denied write is soft, the value is still on screen. */
+/** Writes to the clipboard. A denied write fails quietly. The value stays on screen. */
 export async function copyToClipboard(value: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(value);
   } catch {
-    // Clipboard access can be denied by the browser.
+    // ignore
   }
 }
 

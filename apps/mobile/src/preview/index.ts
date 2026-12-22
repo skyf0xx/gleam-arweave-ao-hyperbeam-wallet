@@ -9,7 +9,6 @@ import type { MobileDappBrowser } from "../adapters/dapp-browser";
 import type { FileSaver } from "../adapters/download-channel";
 import type { SqliteStore, StoredRow } from "../adapters/sqlite-channel";
 
-/** An address that passes the send form's recipient check, standing in for a scanned code. */
 const SAMPLE_QR_TEXT = "vh-NTHVvlKZqRxc8LyyTNok65yQ55a_PJ1zWLb9G2JI";
 
 export interface PreviewPorts {
@@ -22,7 +21,6 @@ export interface PreviewPorts {
   capabilities: Pick<AppPlatform["capabilities"], "biometrics" | "qrScanner">;
 }
 
-/** Everything is lost on reload, which is what a throwaway preview wants. */
 function createMemoryStore(): SqliteStore {
   const rows = new Map<string, string>();
   return {
@@ -36,10 +34,6 @@ function createMemoryStore(): SqliteStore {
   };
 }
 
-/**
- * There is no native page view in a desktop browser, so the screen's
- * placeholder stands in for it and every page "loads" at once.
- */
 function createPreviewDappBrowser(): MobileDappBrowser {
   const listeners = new Set<(event: DappBrowserEvent) => void>();
   return {
@@ -69,7 +63,7 @@ export function createPreviewPorts(): PreviewPorts {
     store: createMemoryStore(),
     fileSaver: {
       async save({ filename }) {
-        // The bytes can be a keyfile, so only the name is ever logged.
+        // The bytes may be a keyfile. Only the name is logged.
         console.info(`[preview] would share ${filename}`);
         return { ok: true, filename };
       },
@@ -90,14 +84,9 @@ export function createPreviewPorts(): PreviewPorts {
   };
 }
 
-/** iPhone 15's portrait insets, for `?insets=notch`. */
 const NOTCH_INSETS = { top: "59px", right: "0px", bottom: "34px", left: "0px" };
 
-/**
- * A desktop browser reports no safe-area insets, so `?insets=notch` stands
- * in a notched phone's by overriding the custom properties the phone layout
- * reads (`--safe-*` in packages/ui's theme.css).
- */
+// A desktop browser reports no safe-area insets. `?insets=notch` sets the `--safe-*` properties that the phone layout reads.
 export function applyPreviewInsets(search: string = window.location.search): void {
   if (new URLSearchParams(search).get("insets") !== "notch") return;
   const style = document.documentElement.style;

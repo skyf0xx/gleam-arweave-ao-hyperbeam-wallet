@@ -14,7 +14,6 @@ import { withGithub, NO_RELEASE, failure, type ScanFailure } from "./errors";
 import { paidPlaces } from "./places";
 import { keyedTtlCache } from "../ttl-cache";
 
-/** Why a scan earned nothing: its release's paid places were gone, or no daily snapshot exists yet to base points on. */
 export type UnpaidReason = "places_taken" | "no_snapshot";
 
 async function attestationTotal(db: Queryable, release: string): Promise<number> {
@@ -32,28 +31,19 @@ async function distinctModels(db: Queryable, release: string): Promise<string[]>
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
-/** Labels are at most 64 characters, so this bounds the field at about 64 KB however many distinct ones are submitted. */
 const MAX_MODEL_LABELS = 1000;
 const LISTING_TTL_MS = 60_000;
 const MAX_CACHED_LISTINGS = 200;
 
-/** What a release's listing says about the release as a whole, whatever page is asked for. */
 interface ReleaseSummary {
   commit: string;
   total: number;
   paidPlacesLeft: number;
   paidScans: number;
   models: string[];
-  /** Null until a first page (no cursor) has computed it. */
   coverage: AttestationListing["coverage"] | null;
 }
 
-/**
- * Pages kept for a minute per (release, cursor, limit), and each release's
- * summary kept for a minute per release. A new attestation clears both; a
- * void made by the `scan-void` script, which runs in another process,
- * shows up when the minute ends. The oldest entry goes when one is full.
- */
 export class AttestationListCache {
   private readonly pages: ReturnType<typeof keyedTtlCache<AttestationListing>>;
   private readonly summaries: ReturnType<typeof keyedTtlCache<ReleaseSummary>>;
@@ -86,7 +76,6 @@ export class AttestationListCache {
 }
 
 export interface ListQuery {
-  /** Null for the latest release. */
   release: string | null;
   cursor: { createdAt: string; id: string } | null;
   limit: number;
@@ -126,28 +115,16 @@ export const countQuery = z.object({ release: releaseVersion });
 export interface AttestationListing {
   release: string;
   commit: string;
-  /** Non-voided attestations of the release, whatever page this is. */
   total: number;
-  /** Over every attestation of the release, whatever page this is. */
   paidPlacesLeft: number;
-  /** Paid scans the release has taken, whatever page this is; the places it opened are this plus `paidPlacesLeft`. */
   paidScans: number;
-  /** The distinct model labels of the release's non-voided attestations, whatever page this is, sorted. At most MAX_MODEL_LABELS. */
   models: string[];
-  /**
-   * Over every attestation of the release. Null on a page reached by cursor
-   * when no first page has computed it in the last minute. `unexamined` is
-   * null for a release that isn't the latest: its function list isn't
-   * fetched from GitHub, so only the counts are known.
-   */
   coverage: {
     examined: number;
     total: number;
     unexamined: { file: string; symbol: string }[] | null;
-    /** In tier order; null when `unexamined` is. */
     byArea: { id: ScanAreaId; label: string; examined: number; total: number }[] | null;
   } | null;
-  /** Newest first. */
   attestations: {
     id: string;
     model: string;
@@ -156,26 +133,17 @@ export interface AttestationListing {
     answers: AttestationAnswer[];
     createdAt: string;
     paid: boolean;
-    /** Null when `paid`, and for a scan recorded before the reason was kept. */
     unpaidReason: UnpaidReason | null;
-    /** Null for a whole-surface scan recorded before areas. */
     area: ScanAreaId | null;
-    /** Null for a scan recorded before rounds. */
     round: number | null;
     owner: string;
     signature: string;
     proof: PointsProofKind;
     message: string;
   }[];
-  /** Pass as `cursor` for the next page; null on the last. */
   nextCursor: string | null;
 }
 
-/**
- * Non-voided attestations of one release and its paid places, with no
- * coverage. A release with none is 0, whether or not it exists. GitHub is
- * read only once per release, to open the latest one's places.
- */
 export async function countAttestations(
   db: Queryable,
   github: GithubClient,
@@ -187,12 +155,6 @@ export async function countAttestations(
   });
 }
 
-/**
- * Everything needed to verify each attestation without trusting Gleam.
- * Voided ones are left out. Only the latest release and releases that
- * already have attestations are answered, so a caller can't make the server
- * ask GitHub about arbitrary versions.
- */
 export async function listAttestations(
   db: Queryable,
   github: GithubClient,
@@ -221,7 +183,6 @@ export async function listAttestations(
       release = query.release;
       commit = stored.commit;
       storedTotal = stored.function_total;
-      // Whether it's the latest only decides how detailed coverage is, so GitHub being down isn't an error here.
       isLatest = (await github.latestRelease().catch(() => null))?.release === release;
     } else {
       const latest = await github.latestRelease();
@@ -310,13 +271,6 @@ export async function listAttestations(
   });
 }
 
-/**
- * The latest release's checking functions examined in their current text,
- * on it or an earlier release, read from GitHub (cached) to name the
- * unexamined ones. If GitHub is down, and for any other release, it counts
- * only the functions the release's own scans answered, out of the total
- * stored when its first attestation was accepted.
- */
 async function coverageOf(
   db: Queryable,
   github: GithubClient,
@@ -341,6 +295,5 @@ async function coverageOf(
     }
   }
   if (release.storedTotal !== null) return countsOnly(release.storedTotal);
-  // A row written without a total: read the list once, then it's cached with the summary.
   return countsOnly((await github.filesAt(release.commit)).functions.length);
 }

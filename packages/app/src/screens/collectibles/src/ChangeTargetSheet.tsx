@@ -9,12 +9,10 @@ export interface ChangeTargetSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   container: HTMLElement | null;
-  /** The name's current target; entering it again changes nothing, so Review stays off. */
   current?: string;
   onReview: (target: string) => void;
 }
 
-/** One id field, then the review. */
 export function ChangeTargetSheet({ open, onOpenChange, container, current, onReview }: ChangeTargetSheetProps) {
   const t = useT();
   const [value, setValue] = useState("");

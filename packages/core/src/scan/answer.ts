@@ -3,15 +3,7 @@ import type { ChallengeFunction } from "./challenge";
 import { MAX_SCAN_FILE_BYTES, isJsxPath, scanFile, type FunctionSpan, type ScannedFile } from "./functions";
 import type { ScanIssue } from "./issues";
 
-/**
- * Checks that an answer's line lies in the body of the named function and
- * holds code: not blank, not only a comment, not bare punctuation such as
- * `}` or `});`. The declaration and parameter lines are refused too,
- * because a check there (a default parameter) is rare and accepting the
- * signature would let an answer cite a line without reading the body.
- *
- * `at` prefixes each issue's path, such as `answers[1]`.
- */
+/** Also refuses a mismatched signature. Accepting it would let an answer cite a line without reading the body. */
 export function checkAnswer(fileText: string, answer: AttestationAnswer, at = "answer"): ScanIssue[] {
   return checkAgainst(scanFile(fileText, { jsx: isJsxPath(answer.file) }), answer, at);
 }
@@ -68,12 +60,6 @@ function bodyRange(fn: FunctionSpan): string {
   return first === last ? String(first) : `${first}–${last}`;
 }
 
-/**
- * Checks a full set of answers against the challenge and the code at the
- * attested commit. Answers may come in any order, but together they must
- * name each challenge function exactly once. `files` maps a repo path to
- * its text; a challenge file missing from it is reported, not skipped.
- */
 export function checkAnswers(
   answers: readonly AttestationAnswer[],
   challenge: readonly ChallengeFunction[],

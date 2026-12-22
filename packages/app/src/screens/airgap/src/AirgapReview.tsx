@@ -16,17 +16,17 @@ const AR_DENOMINATION = 12;
 
 type Send = Extract<DeviceSigningSummary, { kind: "aoTransfer" | "l1TokenTransfer" }>;
 
-/** The `Action` the item carries, matched as the transfer readers match it, or `null` when there's not exactly one. */
+/** The `Action` tag the item carries, matched the same way the transfer readers match it. `null` if there isn't exactly one. */
 function actionOf(tags: readonly Tag[]): string | null {
   const actions = tags.filter((tag) => tag.name.toLowerCase() === "action");
   return actions.length === 1 ? actions[0]!.value : null;
 }
 
 /**
- * The request as the phone is about to sign it. Every line comes from the
- * payload's own bytes (`prepareAirgapRequest`); nothing the browser said
- * about it is shown. Only AO's amount is scaled, since its decimals are
- * known offline; any other token shows raw units.
+ * The request as the phone is about to sign it. Every line comes from
+ * the payload's own bytes. Nothing the browser said about it is shown.
+ * Only AO's amount is scaled, since its decimals are known offline. Any
+ * other token shows raw units.
  */
 export function AirgapReview({ review, walletName }: { review: AirgapSignReview; walletName: string }) {
   const t = useT();
@@ -138,11 +138,12 @@ function ActionRow({ tags }: { tags: readonly Tag[] }) {
   return action === null ? null : <Row label={t("airgap.action")} value={<UntrustedText text={action} />} />;
 }
 
-/** The tags the headline didn't read, each one listed, so nothing the item says goes unshown. */
+/** Every tag the headline didn't show, listed below it, so nothing the item says stays hidden. */
 function OtherTags({ tags, reader }: { tags: readonly Tag[]; reader: TransferTagReader }) {
   const t = useT();
-  // The Action has its own row above.
-  const rest = otherTags(tags, reader).filter((tag) => tag.name.toLowerCase() !== "action");
+  // A single Action has its own row above; two or more are listed here.
+  const actionShown = actionOf(tags) !== null;
+  const rest = otherTags(tags, reader).filter((tag) => !(actionShown && tag.name.toLowerCase() === "action"));
   if (rest.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5 pt-4">
@@ -154,12 +155,12 @@ function OtherTags({ tags, reader }: { tags: readonly Tag[]; reader: TransferTag
   );
 }
 
-/** The data the payload signs, shown in full like a message; only its size when it has none. */
-/** Gleam's own AO transfers carry one space as their data (`ao/transfer.ts`): there's nothing to read, so no row. */
+/** Gleam's own AO transfers carry one space as their data. There's nothing to read, so this skips the data row. */
 function isPlaceholderData(review: AirgapSignReview, size: number): boolean {
   return size === 1 && review.dataPreview === " ";
 }
 
+/** The data the payload signs, shown in full like a message. Shows just its size when there's no preview. */
 function DataRow({ review, size, showEmpty }: { review: AirgapSignReview; size: string | number; showEmpty: boolean }) {
   const t = useT();
   if (review.dataPreview === undefined) {
@@ -182,7 +183,7 @@ function Row({ label, value, mono = false }: { label: ReactNode; value: ReactNod
   );
 }
 
-/** The whole address, chunked: a signer is where a look-alike address has to be caught. */
+/** The whole address, chunked for reading. A signer is where a look-alike address has to be caught. */
 function AddressRow({ label, address }: { label: string; address: string }) {
   const { emphasisPick } = useAddressIdentity();
   return (
@@ -194,10 +195,10 @@ function AddressRow({ label, address }: { label: string; address: string }) {
 }
 
 /**
- * The phone is the one review on the offline device, so a cut message
- * offers the rest with "Show all". Cut, the start doesn't scroll; open, the
- * whole message does. An uncut message scrolls, so nothing hides without
- * the button.
+ * The phone is the only review on the offline device, so a cut message
+ * offers the rest with a "Show all" button. While cut, the start doesn't
+ * scroll. Once open, the whole message scrolls. An uncut message always
+ * scrolls, so nothing stays hidden without the button.
  */
 function MessageText({ text, size, full }: { text: string; size: number; full: string | undefined }) {
   const t = useT();

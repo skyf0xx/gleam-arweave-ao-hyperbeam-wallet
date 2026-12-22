@@ -7,13 +7,12 @@ import { InlineError } from "../../primitives/inline-error";
 export interface SecurityPhrasePickerProps {
   value: SecurityPhrase;
   onChange: (phrase: SecurityPhrase) => void;
-  /** The icon drawn from the word as typed, or nothing while the word isn't valid. */
   iconSvg?: string;
   disabled?: boolean;
   errorMessage?: string;
 }
 
-/** A word, with its icon redrawn as it's typed. Validation is the caller's (`readSecurityPhrase`). */
+/** The caller validates (`readSecurityPhrase`). */
 export function SecurityPhrasePicker({ value, onChange, iconSvg, disabled = false, errorMessage }: SecurityPhrasePickerProps) {
   const labels = useUiLabels().securityPhrasePicker;
   return (

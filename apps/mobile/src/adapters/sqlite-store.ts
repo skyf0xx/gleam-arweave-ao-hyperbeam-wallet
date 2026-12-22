@@ -3,7 +3,6 @@ import { retryingOnce } from "@gleam/core/src/models/async.ts";
 import { serveOnce } from "./comlink-guard";
 import { STORE_REQUEST, type SqliteStore } from "./sqlite-channel";
 
-/** The part of the plugin's `SQLiteDBConnection` this store uses. */
 export interface SqliteDb {
   execute(statements: string, transaction?: boolean): Promise<unknown>;
   query(statement: string, values?: unknown[]): Promise<{ values?: unknown[] }>;
@@ -12,9 +11,8 @@ export interface SqliteDb {
 
 const SCHEMA = "CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)";
 
-/** Opens the database once, on first use, and creates the table if it's missing. */
 export function createSqliteStore(openDb: () => Promise<SqliteDb>): SqliteStore {
-  // A failed open is tried again on the next call rather than kept.
+  // A failed open is retried on the next call.
   const db = retryingOnce(async () => {
     const opened = await openDb();
     await opened.execute(SCHEMA, false);
@@ -40,7 +38,7 @@ export function createSqliteStore(openDb: () => Promise<SqliteDb>): SqliteStore 
 
 const DATABASE = "gleam";
 
-/** The app's database through `@capacitor-community/sqlite`, unencrypted: the vault inside is already sealed. */
+/** Unencrypted. The vault inside is already sealed. */
 export async function openCapacitorDb(): Promise<SqliteDb> {
   const sqlite = new SQLiteConnection(CapacitorSQLite);
   await sqlite.checkConnectionsConsistency();
@@ -52,11 +50,7 @@ export async function openCapacitorDb(): Promise<SqliteDb> {
   return db;
 }
 
-/**
- * Serves `store` to the worker on the channel it opens with
- * `connectSqliteStore`. Only the first request is served, so the worker's
- * storage stays the database's one writer.
- */
+// Only the first request is served. The worker stays the database's one writer.
 export function serveSqliteStore(worker: Worker, store: SqliteStore): void {
   serveOnce(worker, STORE_REQUEST, store, ["load", "write"]);
 }

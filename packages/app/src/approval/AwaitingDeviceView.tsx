@@ -80,7 +80,6 @@ export function AwaitingDeviceView({
   const activity = useRef(onActivity);
   activity.current = onActivity;
   const airgap = useIsAirgapWallet(device);
-  // Held back while the air-gapped check runs, so a phone isn't called a Keystone for a frame.
   const banner =
     airgap === undefined ? null : (
       airgap ? (
@@ -145,6 +144,7 @@ export function AwaitingDeviceView({
       primaryLabel={error ? t("approval.tryAgain") : undefined}
       onPrimary={error ? retry : undefined}
       warned={false}
+      busy={submitting}
     />
   );
 
@@ -194,7 +194,6 @@ export function AwaitingDeviceView({
           <AddressValue address={device.address} />
         </Field>
 
-        {/* In silica, the rows to compare against the device sit under one lens; the signer stays off it. */}
         <div className="gleam-lens-down flex flex-col gap-3 silica:-mx-6 silica:px-6 silica:pb-5 silica:pt-3 phone:silica:-mx-5 phone:silica:px-5">
           {device.summaries.map((summary, index) => (
             <div key={index} className="flex flex-col">
@@ -234,8 +233,6 @@ function SummaryRows({ summary, token }: { summary: DeviceSigningSummary; token:
     );
   }
   if (summary.kind === "aoTransfer" || summary.kind === "l1TokenTransfer") {
-    // Scaled only for the token the preview resolved; any other target is
-    // shown as unknown rather than trusted to be a token at all.
     const scale = token?.processId === summary.process ? token : undefined;
     const quantity =
       scale?.denomination != null ? (
@@ -248,7 +245,6 @@ function SummaryRows({ summary, token }: { summary: DeviceSigningSummary; token:
       );
     return (
       <>
-        {/* A resolved ticker already names the token in the amount. */}
         {scale === undefined ? <Row label={t("approval.token")} value={t("approval.unknownToken")} /> : null}
         <Row label={t("approval.amount")} value={quantity} />
         <AddressRow label={t("approval.recipient")} address={summary.recipient} />

@@ -100,7 +100,6 @@ function ScanAttestationFlow({ runtime, origin, preview, onReject, onCheck, onSi
   );
 }
 
-/** The claim step's join, reused: same call, same invite handling, same disclosure. */
 function JoinFirst({
   runtime,
   walletId,
@@ -259,7 +258,6 @@ function AttestationReview({
 
       <ApprovalActions
         onReject={onReject}
-        disableRejectWhileSubmitting
         submitting={submitting}
         onConfirm={() => void handleSign()}
         confirmLabel={submitting ? t("approval.signing") : <ArmingLabel>{t("approval.sign")}</ArmingLabel>}
@@ -277,7 +275,6 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** What the window shows once the points API has answered. */
 export function ScanAttestationResult({ result, onClose }: { result: SiteAttestResponse; onClose: () => void }) {
   const t = useT();
   let content: ReactNode;

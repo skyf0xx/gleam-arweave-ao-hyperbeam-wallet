@@ -42,7 +42,6 @@ export async function createTestDevice(): Promise<TestDevice> {
   return { id: await deviceKeyThumbprint(publicKey), publicKey, privateKey: pair.privateKey };
 }
 
-/** A `message` proof as a keyfile signs it, or a `transaction` proof as a hardware wallet does. */
 async function signProof(wallet: TestWallet, message: string, proof: PointsProofKind): Promise<string> {
   const signature =
     proof === "transaction"

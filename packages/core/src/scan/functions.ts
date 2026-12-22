@@ -1,7 +1,7 @@
 import { lex, type LexedFile, type Token } from "./lexer";
 
 /**
- * A function a challenge can name. Recognised forms, each with a block body:
+ * A function a challenge can name. Recognized forms, each with a block body:
  *
  * - `function name(…) {` with any of `export`, `default`, `async`, `*`
  * - `const|let|var name = (async)? (…) => {`, `= x => {`, `= function (…) {`
@@ -9,39 +9,37 @@ import { lex, type LexedFile, type Token } from "./lexer";
  *   `set`, access modifiers or `*`
  * - class fields and object properties `name = (…) => {`, `name: (…) => {`
  *
- * Expression-bodied arrows, overload signatures and anonymous functions
- * have no line to cite or no name to give, so they aren't listed.
+ * Expression-bodied arrows, overload signatures and anonymous
+ * functions have no body line to cite, or no name to give. They aren't listed.
  */
 export interface FunctionSpan {
-  /** Unique within the file; what a challenge and an answer name. */
+  /** Unique within the file. This is what a challenge and an answer name. */
   symbol: string;
   name: string;
-  /** First line of the declaration, modifiers included. */
   startLine: number;
-  /** Line of the body's opening `{`. */
   bodyStartLine: number;
-  /** Line of the body's closing `}`. */
   endLine: number;
 }
 
 export interface ScannedFile {
-  /** Over `MAX_SCAN_FILE_BYTES`, so not scanned and holding no functions. */
+  /** True if the file is too big to scan. It then has no functions listed. */
   tooLarge: boolean;
   lexed: LexedFile;
   functions: FunctionSpan[];
   /**
    * Symbols of the functions that make a check: their own body has an
-   * `if`, `throw` or `switch` keyword token. Strings, comments and template
-   * text hold no tokens, and nested function bodies (named, anonymous,
-   * computed- or string-keyed methods) are skipped, so a guard in a nested
-   * arrow counts only for that arrow. Only tokens on a citable body line
-   * count (after the line of the body's `{`, before the line of its `}`),
-   * so a guard in a default parameter doesn't qualify a function.
+   * `if`, `throw` or `switch` keyword token. Strings, comments and
+   * template text hold no tokens. Nested function bodies — named,
+   * anonymous, or keyed methods — are skipped, so a guard inside a
+   * nested arrow counts only for that arrow, not its outer function.
+   * Only tokens on a citable body line count, after the line with the
+   * body's opening brace and before the line with its closing brace.
+   * A guard in a default parameter doesn't count.
    */
   checking: ReadonlySet<string>;
 }
 
-/** `.tsx` files are lexed with JSX; everything else as plain TypeScript. */
+/** `.tsx` files are lexed with JSX support. Everything else is read as plain TypeScript. */
 export function isJsxPath(path: string): boolean {
   return path.endsWith(".tsx");
 }
@@ -49,18 +47,18 @@ export function isJsxPath(path: string): boolean {
 /**
  * Lists the functions in a file, in source order.
  *
- * Symbols are unique per file so a challenge is unambiguous. A class
- * member is always `Class.member`. Any other function is its bare name,
- * or `container.name` (the enclosing function, class or `const` object)
- * when the bare name repeats. Names that still repeat, such as a getter
- * and setter pair, are left out. So is a function with no body line that
- * an answer could cite.
+ * Symbols are unique per file, so a challenge is never ambiguous. A
+ * class member is always written as `Class.member`. Any other function
+ * uses its bare name, or `container.name` (the enclosing function,
+ * class, or const object) when the bare name repeats. A name that
+ * still repeats, such as a getter and setter pair, is left out. So is
+ * a function with no body line an answer could cite.
  */
 export function listFunctions(text: string, options: { jsx: boolean }): FunctionSpan[] {
   return scanFile(text, options).functions;
 }
 
-/** Looks a symbol up the way `checkAnswer` does. */
+/** Looks up a symbol the same way `checkAnswer` does. */
 export function findFunction(text: string, symbol: string, options: { jsx: boolean }): FunctionSpan | undefined {
   return listFunctions(text, options).find((fn) => fn.symbol === symbol);
 }
@@ -109,22 +107,22 @@ const MEMBER_MODIFIERS = new Set([
 
 const DECLARATION_PREFIXES = new Set([...MEMBER_MODIFIERS, "export", "default", "const", "let", "var"]);
 
-/** A type can't end on these, so a `{` after one opens a type literal. */
+/** A type can't end on one of these. A `{` right after one opens a type literal instead. */
 const TYPE_OPERATOR_WORDS = new Set(["keyof", "typeof", "infer", "is", "asserts", "extends", "readonly", "unique", "new"]);
 
 const CHECK_KEYWORDS = new Set(["if", "throw", "switch"]);
 
-/** How far a type annotation or generic list is followed before giving up, so no input goes quadratic. */
+/** How far a type annotation or generic list is followed before giving up. Keeps scanning from going quadratic on bad input. */
 const LOOKAHEAD = 512;
 
 /**
- * Files over this many UTF-8 bytes aren't scanned; `checkAnswer` reports
- * them and `listSurfaceFunctions` lists nothing from them. Shared so the
- * server and `pnpm scan finish` refuse the same files.
+ * Files over this many UTF-8 bytes aren't scanned. `checkAnswer`
+ * reports them, and `listSurfaceFunctions` lists nothing from them.
+ * Shared so the server and `pnpm scan finish` refuse the same files.
  */
 export const MAX_SCAN_FILE_BYTES = 1_000_000;
 
-/** UTF-8 length is at least the UTF-16 length and at most three times it. */
+/** UTF-8 length is always between one and three times the UTF-16 length. */
 function exceedsScanLimit(text: string): boolean {
   if (text.length > MAX_SCAN_FILE_BYTES) return true;
   if (text.length * 3 <= MAX_SCAN_FILE_BYTES) return false;
@@ -188,7 +186,7 @@ export function scanFile(text: string, options: { jsx: boolean }): ScannedFile {
     return token.type === "string" || token.type === "number" || token.type === "template";
   }
 
-  /** From a parameter list's `)`, the index of the body's `{`, or -1. */
+  /** Given a parameter list's closing `)`, the index of the body's `{`, or -1. */
   function bodyAfterParams(close: number, arrow: boolean): number {
     let j = close + 1;
     if (!arrow && isPunct(j, "{")) return j;
@@ -217,7 +215,7 @@ export function scanFile(text: string, options: { jsx: boolean }): ScannedFile {
     return -1;
   }
 
-  /** At the start of a value: the body `{` of a function expression or block arrow, or -1. */
+  /** Given the start of a value, the body `{` of a function expression or block arrow, or -1. */
   function functionValueBody(start: number): number {
     let k = start;
     if (tokens[k]?.type === "ident" && tokens[k]!.value === "async" && !isPunct(k + 1, "=>")) k++;
@@ -257,7 +255,6 @@ export function scanFile(text: string, options: { jsx: boolean }): ScannedFile {
     containers.push({ kind: "function", name, open: bodyOpen, close: bodyClose });
   }
 
-  /** May a method or field name follow this token? */
   function startsMember(index: number): boolean {
     const previous = tokens[index - 1];
     if (!previous) return true;
@@ -268,8 +265,7 @@ export function scanFile(text: string, options: { jsx: boolean }): ScannedFile {
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]!;
     if ((isPunct(i, "[") || token.type === "string") && startsMember(i)) {
-      // A computed or string-keyed method has no symbol to give, but its body
-      // is still a function, so its guards don't count for the outer one.
+      // Has no symbol to give. Its body still counts as a function, so its guards aren't credited to the outer one.
       const k = isPunct(i, "[") ? match[i]! + 1 : i + 1;
       if (k > 0 && isPunct(k, "(") && match[k]! >= 0) {
         const body = bodyAfterParams(match[k]!, false);
@@ -346,8 +342,6 @@ export function scanFile(text: string, options: { jsx: boolean }): ScannedFile {
     }
   }
 
-  // Brace-matched containers nest, so one sweep with a stack gives each
-  // name token its innermost container.
   const opening = new Map(containers.map((container) => [container.open, container]));
   const nameIndexes = new Set(found.map((fn) => fn.nameIndex));
   const enclosing = new Map<number, Container | undefined>();

@@ -14,12 +14,8 @@ function credit(row: PointsRecentEntry): bigint {
   return "amountAtomic" in row ? BigInt(row.amountAtomic) : 0n;
 }
 
-/**
- * Groups the server's last 48 hours into the viewer's own today and
- * yesterday, biggest credit first. A day shows only when it has a credit:
- * a friend joining rides along at the end but never makes a day appear on
- * its own.
- */
+// A day shows only when it has a credit: a friend joining rides along at
+// the end but never makes a day appear on its own.
 export function recentDays(entries: readonly PointsRecentEntry[], now: Date): RecentDay[] {
   const today = startOfLocalDay(now);
   const yesterday = startOfLocalDay(new Date(today - 1));

@@ -1,50 +1,42 @@
 /**
- * The host must provide a key/value storage primitive so `core` never
- * calls `wxt/utils/storage` (or `chrome.storage.*`) directly — that API
- * is keyed on extension storage areas, and calling it from `core` would
- * make the package non-portable.
+ * The host provides a plain key/value store, so `core` never calls
+ * browser storage APIs directly. Calling those from `core` would tie
+ * it to the extension platform.
  *
- * Implemented by `apps/extension/src/adapters/storage.ts`, over
- * `wxt/utils/storage`. `core` never imports that adapter — only this
- * interface.
+ * Implemented by `apps/extension/src/adapters/storage.ts`. `core` never
+ * imports that adapter, only this interface.
  *
- * Which storage area (`local:` vs. `session:`) backs a given key is an
- * adapter-level wiring decision, not something this interface encodes —
- * it is shape-agnostic on purpose so the later layer can route
- * unlocked-session metadata to `chrome.storage.session` (memory-only,
- * cleared on browser close) while routing `Wallet` records to
- * `chrome.storage.local`, without either choice being visible here.
+ * Which storage area backs a given key is decided in the adapter, not
+ * here. This interface stays shape-agnostic on purpose, so the adapter
+ * can route session metadata to memory-only storage that clears on
+ * browser close, while routing wallet records to persistent storage,
+ * without either choice showing up in this interface.
  *
- * Every value read back through `get`/`watch` is untrusted input: it may
- * have been written by an older schema version or partially corrupted.
- * Callers (not this port) are responsible for re-validating shape on
- * every load — this interface only moves bytes.
+ * Every value read back through `get` or `watch` is untrusted. It may
+ * have come from an older schema version, or be partly corrupted.
+ * Callers, not this port, must re-validate its shape on every load.
+ * This interface only moves bytes.
  */
 export interface StoragePort {
   get<T>(key: string): Promise<T | null>;
   set<T>(key: string, value: T): Promise<void>;
   /**
-   * Writes every entry in one atomic step: a reader or watcher sees all of
-   * them or none. All keys must share one area prefix (`local:` or
-   * `session:`); mixed areas reject before anything is written, since not
-   * every platform can commit across both areas atomically. A `null` or
-   * `undefined` value rejects too, before anything is written: `set` treats
-   * those as a removal, which a single atomic write can't express, so use
-   * `remove` to delete. An empty `entries` resolves without writing.
+   * Writes every entry in one atomic step. A reader or watcher sees
+   * all of them or none. All keys must share one storage area; a mix
+   * is rejected before anything writes, because not every platform can
+   * commit across areas atomically. A null or undefined value is also
+   * rejected before anything writes. Use `remove` to delete a key
+   * instead. An empty list of entries resolves without writing anything.
    */
   setMany(entries: Record<string, unknown>): Promise<void>;
   remove(key: string): Promise<void>;
-  /**
-   * Subscribes to changes on `key`, invoking `cb` with the new value (or
-   * `null` if removed) on every change. Returns an unsubscribe function.
-   */
   watch<T>(key: string, cb: (value: T | null) => void): () => void;
 }
 
 /**
- * Throws when a `setMany` batch breaks the rules `StoragePort.setMany`
- * states: keys from more than one area, or a null or undefined value.
- * Each key must already be a valid `local:` or `session:` key.
+ * Throws when a `setMany` batch breaks its rules: keys from more than
+ * one storage area, or a null or undefined value. Each key must
+ * already be a valid, prefixed storage key.
  */
 export function assertSetManyEntries(entries: Record<string, unknown>): void {
   const keys = Object.keys(entries);

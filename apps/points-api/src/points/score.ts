@@ -2,21 +2,14 @@ import type { PointsRecentEntry, PointsScores, PointsWalletScore } from "@gleam/
 import type { Queryable } from "../db";
 import { MEMBER_SEAT_BALANCE_SQL, memberSeatsLeft } from "../wallets/invite";
 
-/** The wire shape with the fields older servers lacked always sent. */
 export type WalletScore = Required<PointsWalletScore>;
 
-/** Covers the start of "yesterday" in any time zone, so the client can group by its own day. */
 export const RECENT_WINDOW_MS = 2 * 86_400_000;
 
 export interface DeviceScores extends PointsScores {
   wallets: WalletScore[];
 }
 
-/**
- * Totals are recomputed from `points` on each read. That's a scan over
- * every credited day; once it shows up in latency, keep running totals in
- * a table the snapshot updates.
- */
 export async function scoresForDevice(db: Queryable, deviceId: string, pointsPhase: 1 | 2, now: Date): Promise<DeviceScores> {
   const latest = await db.query<{ day: string; completed_at: Date }>(
     "SELECT day::text AS day, completed_at FROM snapshot_runs ORDER BY day DESC LIMIT 1",
@@ -154,7 +147,6 @@ async function recentForWallets(db: Queryable, addresses: string[], since: Date)
   return byAddress;
 }
 
-/** Rounded up and never 0, so the leader reads "Top 1%" rather than "Top 0%". */
 function topPercent(rank: number, ranked: number): number {
   return Math.max(1, Math.ceil((rank / ranked) * 100));
 }

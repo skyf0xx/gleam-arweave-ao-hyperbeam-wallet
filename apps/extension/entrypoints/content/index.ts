@@ -17,39 +17,7 @@ import {
 } from "@gleam/messaging/src/page-protocol.ts";
 import { messenger } from "@/src/adapters/runtime";
 
-/**
- * The content-script half of the page ↔ content bridge: `document_start`,
- * top frame only (`allFrames: false` — a page's iframes never get their
- * own injected provider or bridge), injects `provider.js` via
- * `injectScript` (never `world: "MAIN"`, `keepInDom: false` so the
- * `<script>` tag is removed from the DOM right after it runs), and
- * relays every `PageRequestEnvelope` the page posts into a real
- * `ProtocolMap.providerCall` message to the background, then relays the
- * response back as a `PageResponseEnvelope`.
- *
- * This relay is the *only* path a page's request can take to reach the
- * background: it always goes through `providerCall`, which is the single
- * choke point `background.ts` enforces `PROVIDER_METHODS` against. The
- * only other calls this script makes are about its own tab:
- * `getSiteWalletMode` and `reportOtherWallet`, which route the page's
- * `window.arweaveWallet` between Gleam and another installed wallet.
- *
- * The relayed call carries no origin. The background takes it from
- * Chrome's `sender` for this frame, so a malicious page cannot claim to
- * be a different origin than the tab it's actually running in.
- *
- * Two testability notes (see `content.provider.test.ts`):
- * `defineContentScript`/`injectScript` are imported explicitly from
- * `wxt/utils/*` (pure, side-effect-free at import time) rather than
- * relied on as WXT's unimport-injected globals, which only exist inside
- * WXT's own build/dev pipeline, never under plain Vitest. Separately,
- * `defineExtensionMessaging<ProtocolMap>()` in `adapters/runtime.ts`
- * throws synchronously outside a real extension context (same
- * `@webext-core/messaging` behavior `App.tsx`'s own doc comment
- * documents) — its test file mocks `@webext-core/messaging` before
- * dynamically importing this module, the same pattern
- * `adapters/runtime.unlock.test.ts` already established.
- */
+// Relays page requests to the background as `providerCall`. This is the only path from a page to the background.
 
 function isPageRequestEnvelope(value: unknown): value is PageRequestEnvelope {
   return (
@@ -100,18 +68,11 @@ export default defineContentScript({
   runAt: "document_start",
   allFrames: false,
   async main() {
-    // The provider sends each of these once per page; a page posting them
-    // itself gets no further than that.
     let modeAsked = false;
-    // Permissions can change on a page (connect after getPermissions), so
-    // each distinct list goes through once.
     const relayed = createOtherWalletDedup();
 
-    // Listeners go first: the provider reports another wallet while it
-    // installs, before injectScript resolves.
+    // Listen before `injectScript`. A provider may report another wallet while it installs.
     window.addEventListener("message", (event: MessageEvent) => {
-      // Same origin/source guard as the page-side provider: only ever
-      // trust messages this exact window posted to itself.
       if (event.source !== window) return;
       const data = event.data as PageMessageEnvelope | undefined;
       if (isPageRequestEnvelope(data)) {
@@ -120,8 +81,6 @@ export default defineContentScript({
         modeAsked = true;
         messenger.sendMessage("getSiteWalletMode", undefined).then(
           ({ useGleam }) => postSiteMode(useGleam),
-          // Without an answer the other wallet keeps the site, so the page
-          // shouldn't wait for one.
           () => postSiteMode(false),
         );
       } else if (isOtherWalletEnvelope(data) && data.permissions !== undefined) {
@@ -136,17 +95,11 @@ export default defineContentScript({
       }
     });
 
-    // The background → content-script half of `ProtocolMap.providerEvent`.
-    // The background targets each tab whose origin held an active Grant
-    // when it queried the tabs, but a tab can navigate between that query
-    // and the send, so an event for another origin is dropped here.
+  // Drops events for another origin. A tab can navigate between the background's tab query and this send.
     messenger.onMessage("providerEvent", (message) => {
       if (message.data.origin !== location.origin) return;
       postProviderEvent(message.data.event, message.data.data);
     });
-    // Same navigation guard as `providerEvent` above: a tab can navigate
-    // between the background's tab query and the send, so a push for
-    // another origin is dropped here.
     messenger.onMessage("siteWalletMode", (message) => {
       if (message.data.origin !== location.origin) return;
       postSiteMode(message.data.useGleam);

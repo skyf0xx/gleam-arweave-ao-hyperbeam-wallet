@@ -1,16 +1,9 @@
 import { cn } from "../../primitives/cn";
 import { Beam } from "../../primitives/beam";
 
-/**
- * The five-color beam + wordmark brand moment. The beam is a signature,
- * never a decorative rainbow gradient elsewhere — this component is the
- * one sanctioned place it renders at brand size, composing the shared
- * `Beam` primitive rather than redefining its own copy of the five-stop
- * gradient.
- */
+/** The only place the beam shows at brand size. It reuses `Beam` instead of its own gradient. */
 export interface BeamMarkProps {
   tagline?: string;
-  /** Draws the beam in once on mount. */
   animated?: boolean;
   className?: string;
 }

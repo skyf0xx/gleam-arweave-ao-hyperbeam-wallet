@@ -7,6 +7,21 @@ const COMMON_PASSWORD_SET = new Set(
   COMMON_PASSWORDS.map((password) => password.toLowerCase()),
 );
 
+/** Digits and symbols at the end, which people add to meet a length rule. */
+const TRAILING_PADDING = /[^\p{L}]+$/u;
+
+/**
+ * A listed password, alone or padded at the end with digits and symbols
+ * (`password1234`), or nothing but digits and symbols (`123456789012`).
+ * Most listed passwords are under the minimum length, so the padded form
+ * is the one that reaches this check.
+ */
+function isCommon(password: string): boolean {
+  const lower = password.toLowerCase();
+  const base = lower.replace(TRAILING_PADDING, "");
+  return base === "" || COMMON_PASSWORD_SET.has(lower) || COMMON_PASSWORD_SET.has(base);
+}
+
 export type PasswordValidationResult =
   | { valid: true }
   | { valid: false; reason: string };
@@ -26,7 +41,7 @@ export function validatePassword(password: string): PasswordValidationResult {
     };
   }
 
-  if (COMMON_PASSWORD_SET.has(password.toLowerCase())) {
+  if (isCommon(password)) {
     return {
       valid: false,
       reason: userErrorMessage("passwordTooCommon"),

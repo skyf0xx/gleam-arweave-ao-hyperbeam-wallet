@@ -2,16 +2,11 @@ import * as Comlink from "comlink";
 import type { RuntimeMessage, RuntimePort } from "@gleam/core";
 import type { RuntimeHost } from "../worker/host";
 
-/**
- * `RuntimePort` over `comlink` to the runtime worker. Requests and replies
- * are structured clones, and a handler's `Error` arrives as an `Error` with
- * the same message, as it does over extension messaging.
- */
+/** Errors arrive as `Error`s with the same message. Extension messaging works the same way. */
 export function createWorkerRuntimePort(endpoint: Comlink.Endpoint): RuntimePort & Pick<RuntimeHost, "resume" | "pageCall" | "tabClosed" | "openLink"> {
   const host = Comlink.wrap<RuntimeHost>(endpoint);
-  // A worker that fails to load never answers, so without this every call
-  // would wait forever. Once it has answered, a later uncaught error in it
-  // isn't treated as fatal.
+  // A worker that fails to load never answers. Without this check, every call
+  // would wait forever. After the first answer, a later uncaught error is not fatal.
   let answered = false;
   const loadFailure = new Promise<never>((_, reject) => {
     endpoint.addEventListener("error", () => {
@@ -34,7 +29,7 @@ export function createWorkerRuntimePort(endpoint: Comlink.Endpoint): RuntimePort
     pageCall: (type, data, origin, tabId) => answer(host.pageCall(type, data, origin, tabId)),
     tabClosed: (tabId) => answer(host.tabClosed(tabId)),
     openLink: (url) => answer(host.openLink(url)),
-    // The worker sends the UI no runtime messages, so no handler would ever be called.
+    // The worker sends the UI no runtime messages. No handler would ever be called.
     onMessage: () => () => {},
   };
 }

@@ -27,13 +27,11 @@ import type { TokenRowControls } from "./useTokenRowControls";
 export interface TokensPanelProps {
   runtime: RuntimePort;
   wallet: WalletSummary;
-  /** No balances or activity read has finished yet. */
   showSkeleton: boolean;
   balances: WalletBalances | undefined;
   balancesWaiting: boolean;
   defaultTokenRows: DefaultTokenRow[];
   tokenPrices: TokenPrice[] | undefined;
-  /** A token's price change over the chart's range (`useRangeChanges`). */
   changeOf: (processId: string | null) => number | undefined;
   currency: DisplayCurrency | undefined;
   masked: boolean;
@@ -52,7 +50,6 @@ export interface TokensPanelProps {
   onAddToken: () => void;
 }
 
-/** The Tokens tab: the AR/AO rows, Gleam Points and watched tokens, with the hidden-tokens disclosure and its edit mode. */
 export function TokensPanel({
   runtime,
   wallet,
@@ -102,7 +99,6 @@ export function TokensPanel({
           value={
             row.value === undefined ? undefined : masked ? HIDDEN_AMOUNT : row.value.text
           }
-          // `amount @ price` would give the hidden holding away.
           unitPrice={masked || simpleRows ? undefined : row.unitPrice}
           change={simpleRows ? undefined : row.change}
           loading={balancesWaiting}
@@ -123,13 +119,11 @@ export function TokensPanel({
       const amountNumber =
         token.available === false ? 0 : Number(formatAtomicAsDisplay(token.quantity, token.denomination, token.denomination));
       const value = discovered || token.available === false ? undefined : valueFor(tokenPrices, currency, token.processId, amountNumber);
-      // The token's name, and its symbol only when it has none.
       const shownName = token.name?.trim() ? token.name : displayTicker(token.ticker);
       return {
         key: token.processId,
         label: shownName,
         processId: token.processId,
-        // Anyone can send a token, so one the user didn't add starts hidden.
         defaultHidden: discovered,
         node: (
           <TokenRow
@@ -139,6 +133,7 @@ export function TokensPanel({
               logoUrl: shownTokenLogo(token, rowVisibility, tokenLogos),
             }}
             name={shownName}
+            lookalike={token.lookalike}
             amount={
               token.available === false
                 ? unavailableBalanceLabel(t)
@@ -268,7 +263,6 @@ export function TokensPanel({
           {addTokenRow}
         </>
       ) : listDocked || hiddenExpanded ? (
-        // With nothing hidden there's no accordion to open, so this is the way into Show/Hide.
         <>
           {addTokenRow}
           <button

@@ -64,15 +64,7 @@ export class PriceReads {
     private readonly loadTrackedAddresses: () => Promise<string[]>,
   ) {}
 
-  /**
-   * Resolves the active wallet's plaintext `address` directly from
-   * storage — see `ReadsHandler`'s doc comment (`handlers/reads.ts`) for why `getPortfolioHistory`
-   * needs this and can't just take an `{ address }` request like every
-   * other read here. Returns `null` when there's no active wallet yet
-   * (matches `getState`'s own "no wallets" possibility) rather than
-   * throwing, since an empty/unresolvable portfolio is itself a valid,
-   * reportable state for the caller to handle.
-   */
+  /** Returns `null` rather than throwing when there's no active wallet yet: an empty portfolio is a valid, reportable state. */
   private async resolveActiveWalletAddress(): Promise<string | null> {
     const wallets = await loadWallets(this.storage);
     if (wallets.length === 0) return null;
@@ -93,37 +85,14 @@ export class PriceReads {
   }
 
   /**
-   * Drives the main screen's total-portfolio-value chart
-   * (`ProtocolMap.getPortfolioHistory`). Sources each registered token's
-   * (see `core/pricing`'s `DEFAULT_TOKEN_REGISTRY`) historical USD price
-   * series via `getHistoricalUsdPrices` (the Gleam server's price proxy) and reduces them through
-   * `estimateHistoricalPortfolioValue` at each AR series timestamp against
-   * the *current* balance of that token, either the active wallet's or,
-   * with `scope: "all"`, the sum across every stored wallet — this project models
-   * only a current/latest-known balance, not reconstructed historical
-   * balances (`estimateHistoricalPortfolioValue`'s own doc comment states
-   * this is out of scope), so the chart shows how today's holdings would
-   * have been valued over time, not a true historical balance curve.
-   *
-   * Only tokens in `DEFAULT_TOKEN_REGISTRY` (AR, AO) are priced — any other
-   * watched AO token has no confirmed CoinGecko/CoinPaprika listing, so
-   * it's left out of this estimate rather than guessed at (same HONESTY
-   * contract as `priceSourceForProcessId`). AR's price series is the
-   * timeline the chart is drawn against; if AO's own series fetch fails
-   * independently, AO is silently left out of that run's total rather than
-   * failing the whole chart — a temporary provider hiccup for one token
-   * shouldn't blank the entire portfolio value.
-   *
-   * The USD series is then converted to `currency`: a fiat currency at
-   * today's exchange rate, AR or AO at that token's price at each point,
-   * so a chart in AR shows what the holdings were worth in AR at the time.
-   *
-   * An unrecognized `range` throws a named error (never silently falls
-   * back to a different range than the one requested). An empty AR price
-   * series (both sources unavailable), or a currency that can't be priced,
-   * reports `series: []` per `PortfolioHistory`'s own contract — the popup
-   * shows `NetworkErrorBanner` for that case rather than this handler
-   * fabricating a flat line.
+   * Values today's current holdings at each historical price point, not a
+   * reconstructed historical balance — this project tracks only current
+   * balances. Only AR and AO are priced; a watched token outside
+   * `DEFAULT_TOKEN_REGISTRY` has no confirmed listing and is left out
+   * rather than guessed at. If AO's series fetch fails, AO alone drops out
+   * of the total rather than blanking the whole chart. An empty AR series
+   * or an unpriceable currency reports `series: []` rather than a
+   * fabricated flat line.
    */
   async getPortfolioHistory(req: {
     range: PortfolioHistoryRange;
@@ -150,9 +119,7 @@ export class PriceReads {
       Promise.all(addresses.map((address) => getArBalance(address, settings.gatewayUrl))),
       historyOf(AR_TOKEN.priceSource),
       historyOf(AO_TOKEN.priceSource),
-      // A failed read leaves that wallet's AO out rather than failing the
-      // whole chart whenever a peer hiccups — there's no way to tell whether
-      // the wallet even holds AO.
+      // A failed read leaves that wallet's AO out rather than failing the whole chart on a peer hiccup.
       Promise.all(
         (AO_TOKEN.priceSource ? addresses : []).map(async (address) => {
           try {
@@ -184,16 +151,12 @@ export class PriceReads {
       if (aoPriceSeries.length > 0) {
         tokens.push({ balance: aoQuantity, priceAt: buildPriceAtFromSeries(aoPriceSeries), spot: aoSpot });
       } else if (aoQuantity > 0) {
-        // A held AO balance with no price series would silently drop out of
-        // the total, so an AO-only portfolio would chart as $0. Reported as
-        // a failed range instead, like AR's own empty-series case.
+        // A held AO balance with no price series would otherwise chart an AO-only portfolio as $0.
         return empty;
       }
     }
 
-    // The last historical point lags the spot price the token rows use, so
-    // the headline total would drift from the rows' sum. The final point is
-    // re-priced at spot, falling back to the series price when spot is down.
+    // Re-prices the final point at spot, so the headline total matches the rows' sum rather than lagging them.
     const lastTimestamp = arPriceSeries[arPriceSeries.length - 1]?.timestamp ?? 0;
     const spotUsdValue = tokens.reduce((sum, token) => sum + token.balance * (token.spot ?? token.priceAt(lastTimestamp)), 0);
     const spotUnitUsd = (ticker: "AR" | "AO", fallback: number) => (ticker === "AR" ? arSpot : aoSpot) ?? fallback;
@@ -225,21 +188,12 @@ export class PriceReads {
   }
 
   /**
-   * Current spot price, in `currency`, for every token in
-   * `DEFAULT_TOKEN_REGISTRY` (`ProtocolMap.getTokenPrices`) — drives each
-   * `TokenRow`'s value line. A token whose price sources fail, or any
-   * token when the currency itself can't be priced, comes back with
-   * `price: null` (never a fabricated `0`).
-   *
-   * `processIds` adds tokens outside the registry, each priced from its own
-   * orderbook (`readBestAsk`) at AR's price. Only an exact process id is
-   * priced, never a ticker. One the node can't price is left out of the
-   * result, not returned as `null`, so the caller shows no price for it.
-   *
-   * `change24h` comes from the same 24H series the chart uses. A fiat
-   * display currency is treated as flat over the day; in AR or AO the move
-   * is relative to that token, and the token itself has no move to show.
-   * An orderbook token's move is against the device's own price samples.
+   * A token whose price sources fail, or any token when the currency can't
+   * be priced, comes back with `price: null`, never a fabricated `0`.
+   * `processIds` prices tokens outside the registry from their own
+   * orderbook (`readBestAsk`); one the node can't price is left out of the
+   * result entirely. `change24h` is relative to the display currency; an
+   * orderbook token's move is against the device's own price samples.
    */
   async getTokenPrices(req: { currency?: DisplayCurrency; processIds?: string[] } = {}): Promise<TokenPrice[]> {
     const currency = req.currency ?? "USD";
@@ -284,16 +238,7 @@ export class PriceReads {
     ];
   }
 
-  /**
-   * One registered token's price over `range` in `currency`
-   * (`ProtocolMap.getTokenPriceHistory`). Only `DEFAULT_TOKEN_REGISTRY`
-   * tokens have a price listing to chart; an orderbook-priced token has no
-   * history and gets `series: []`, as does a token shown in its own unit.
-   *
-   * In AR or AO each point is priced against that token at the same
-   * moment. The last point is re-priced at spot so the chart ends on the
-   * figure the Price row shows.
-   */
+  /** An orderbook-priced token has no history and gets `series: []`, as does a token shown in its own unit. */
   async getTokenPriceHistory(req: {
     processId: string | null;
     range: PortfolioHistoryRange;
@@ -342,7 +287,6 @@ export class PriceReads {
     return { range: req.range, series };
   }
 
-  /** USD price and 24h move of each token the node can price from its orderbook; the rest are absent. */
   private async getOrderbookPrices(
     requested: readonly string[],
     arUsd: number,

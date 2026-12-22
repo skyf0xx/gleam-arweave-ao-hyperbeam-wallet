@@ -10,7 +10,6 @@ export class KeyWatchers {
     return () => void listeners.delete(listener);
   }
 
-  /** The current subscribers of `key`; the caller decides how a failing one is handled. */
   of(key: string): Iterable<(value: unknown) => void> {
     return this.byKey.get(key) ?? [];
   }

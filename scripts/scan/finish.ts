@@ -48,14 +48,12 @@ import {
   type Problem,
 } from "./shared.ts";
 
-/** Server codes that mean the round's challenge can't be signed any more, so the area has to be answered again. */
 const DEAD_CHALLENGE = new Set(["challenge_unknown", "challenge_expired", "challenge_used", "challenge_wrong_release", "challenge_wrong_commit"]);
 
 export type Validated =
   | { ok: false; notes: string[]; issues: Problem[] }
   | { ok: true; notes: string[]; attestation: ParsedAttestation; id: string; challenge: ChallengeResponse; paidPlacesLeft: number | undefined };
 
-/** A failure that says nothing about the round: retrying the same command can pass. */
 export function isTransient(issue: Problem): boolean {
   return (
     issue.path === "network" ||
@@ -66,17 +64,11 @@ export function isTransient(issue: Problem): boolean {
   );
 }
 
-/** A failure that means the round's challenge can't be signed, so the area has to be answered again. */
 export function isDeadChallenge(issue: Problem): boolean {
   return issue.code !== undefined && DEAD_CHALLENGE.has(issue.code);
 }
 
-/**
- * Checks one round's attestation locally, then with `POST /attestations/check`.
- * `then` is what the agent runs after re-answering a dead challenge. A round
- * the check rejects is open again, so `start` may replace its challenge; a
- * network or server hiccup leaves it waiting, or a retry would drop it.
- */
+// A round the check rejects reopens, and start may replace its challenge. A network or server failure leaves it waiting.
 export async function validateRound(deps: Deps, area: ScanAreaId, rerun: string, then: string): Promise<Validated> {
   const result = await validate(deps, area, rerun, then);
   if (!result.ok && !result.issues.every(isTransient)) await rm(join(deps.root, roundPaths(area).finished), { force: true });
@@ -113,7 +105,7 @@ async function validate(deps: Deps, area: ScanAreaId, rerun: string, then: strin
   const notes: string[] = [];
   const push = (path: string, message: string) => issues.push({ path, message });
 
-  // Release, commit and challenge come from git and challenge.json, not from the agent.
+  // Git and challenge.json supply the release, commit and challenge. The agent does not.
   const draft: Record<string, unknown> =
     raw !== null && typeof raw === "object" && !Array.isArray(raw) ? { ...(raw as Record<string, unknown>) } : {};
   const head = await gitOrUndefined(deps, ["rev-parse", "HEAD"]);
@@ -141,7 +133,6 @@ async function validate(deps: Deps, area: ScanAreaId, rerun: string, then: strin
     push("challenge", `challenge differs from ${paths.challenge}; set it to "${challenge.challenge}".`);
   }
 
-  // Code at the attested commit, for the answer check and for naming line spans.
   const commit = head ?? challenge.commit;
   const files = new Map<string, string>();
   const filePaths = new Set(challenge.functions.map((fn) => fn.file));
@@ -180,7 +171,6 @@ async function validate(deps: Deps, area: ScanAreaId, rerun: string, then: strin
     });
   }
 
-  // Core checks: shape first, then the answers against the committed code.
   const core: ScanIssue[] = [];
   const parsed = parseAttestation(draft);
   if (!parsed.ok) core.push(...parsed.issues);
@@ -200,7 +190,6 @@ async function validate(deps: Deps, area: ScanAreaId, rerun: string, then: strin
   issues.push(...(await draftProblems(deps, paths.dir, commit)));
   if (issues.length > 0 || !parsed.ok) return failed(issues, notes);
 
-  // Local checks pass, so ask the server (latest release, unexpired and unused challenge).
   const attestation = parsed.attestation;
   const sent = await callApi(
     deps,
@@ -209,7 +198,6 @@ async function validate(deps: Deps, area: ScanAreaId, rerun: string, then: strin
     rerun,
   );
   if (!sent.ok) {
-    // The server's sentence says "run `pnpm scan start`", which would start another area; name this one.
     const fixed = sent.issues.map((issue) =>
       isDeadChallenge(issue)
         ? { ...issue, message: `${issue.message.replace(/;.*$/, "")}; ${restart}.` }
@@ -237,7 +225,6 @@ async function validate(deps: Deps, area: ScanAreaId, rerun: string, then: strin
 
 const rewardsSchema = z.object({ scanRewardAtomic: atomicSchema, day: z.string().optional().catch(undefined) });
 
-/** `GET /scan/rewards`, or undefined when it can't be read: the offer then leaves the amount out. */
 async function fetchRewards(deps: Deps): Promise<{ day: string | null; full: string } | undefined> {
   const fetched = await callApi(deps, "/scan/rewards", undefined, "pnpm scan finish");
   const body = fetched.ok ? rewardsSchema.safeParse(fetched.body) : null;
@@ -245,7 +232,6 @@ async function fetchRewards(deps: Deps): Promise<{ day: string | null; full: str
   return { day: body.data.day ?? null, full: body.data.scanRewardAtomic };
 }
 
-/** Resolves `--area`, or the current round, to an area id. */
 export async function resolveArea(deps: Deps, command: Outcome["command"], area: string | undefined): Promise<ScanAreaId | Outcome> {
   if (area !== undefined) {
     if (isScanAreaId(area)) return area;
@@ -284,7 +270,6 @@ export async function runFinish(deps: Deps, options: { area?: string } = {}): Pr
   const nextRound = base + waiting.length + 1;
   let nextAmountAtomic: string | undefined;
   if (suggestion !== undefined) {
-    // Every waiting round takes a paid place when it is signed, before the next round does.
     const placesAfter = paidPlacesLeft === undefined ? undefined : paidPlacesLeft - waiting.length;
     if (placesAfter !== undefined && placesAfter <= 0) nextAmountAtomic = "0";
     else {

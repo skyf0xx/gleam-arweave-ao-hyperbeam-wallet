@@ -14,7 +14,6 @@ export type RegisterRequest = z.infer<typeof registerRequest>;
 export interface RegisterResult {
   address: string;
   inviteCode: string;
-  /** Whether the wallet is credited as referred, by this or an earlier registration. */
   referred: boolean;
 }
 
@@ -28,24 +27,7 @@ const INVITE_REQUIRED = { ok: false, status: 403, error: "Invite required.", cod
 const MAX_INVITE_CODE_ATTEMPTS = 5;
 
 
-/**
- * Binds a wallet to the install's device key. Registering also counts as
- * a heartbeat, so the wallet is live from its first snapshot.
- *
- * Registering an already-known wallet adds the new device to its installs
- * and makes it the wallet's newest install, keeping its invite code and
- * referrer, so a second install or a reinstall both work. An invite code
- * counts only for the first wallet an install registers; an unknown code
- * is ignored rather than failing the registration.
- *
- * During Phase 1 a new wallet needs an install that redeemed an invite or
- * already has a registered wallet. Re-registering is always allowed, so a
- * founder who reinstalls gets back in.
- *
- * A new wallet registered during Phase 1 takes the next founding number
- * from a sequence, which is atomic across concurrent registrations and
- * never hands a number out twice, even after its wallet leaves.
- */
+// Phase 1: a new wallet needs an install that redeemed an invite or already has a registered wallet. Founding numbers come from a sequence and are never reused.
 export async function register(
   db: Db,
   request: RegisterRequest,
@@ -69,15 +51,13 @@ export async function register(
   const { kty, crv, x, y } = request.devicePublicKey;
 
   return db.transaction(async (tx): Promise<RegisterOutcome> => {
-    // Leave deletes a device under this same lock, so the invite check
-    // below can't pass on a device that is about to disappear.
+    // Leave deletes devices under this same lock.
+    // The invite check below must not pass for a device that is about to be deleted.
     await tx.query("SELECT 1 FROM devices WHERE id = $1 FOR UPDATE", [deviceId]);
     const existing = await tx.query<{ invite_code: string; referred_by: string | null }>(
       "SELECT invite_code, referred_by FROM wallets WHERE address = $1 FOR UPDATE",
       [address],
     );
-    // Checked before the device upsert, so a refused install leaves no
-    // device row and an existing device's heartbeat isn't bumped.
     if (!existing.rows[0] && pointsPhase === 1 && !(await installMayAddWallet(tx, deviceId))) return INVITE_REQUIRED;
 
     await tx.query(
@@ -148,8 +128,8 @@ async function insertWallet(
       [wallet.address, wallet.deviceId, inviteCode, wallet.referredBy, wallet.now, wallet.pointsPhase === 1],
     );
     if (inserted.rows[0]) return inserted.rows[0].invite_code;
-    // A concurrent registration of the same new address committed first;
-    // retrying with another invite code would conflict again.
+    // A concurrent registration of the same address committed first.
+    // Retrying with another invite code would conflict again.
     const taken = await tx.query("SELECT 1 FROM wallets WHERE address = $1", [wallet.address]);
     if (taken.rows.length > 0) return null;
   }

@@ -13,13 +13,7 @@ export const IDENTITY = { extensionId: "gleam-id", keyringUrl: "chrome-extension
 
 const wire = <T>(message: T): T => JSON.parse(JSON.stringify(message)) as T;
 
-/**
- * Stands in for `chrome.offscreen` and `runtime.connect`. A created
- * document runs the real `keepKeyringConnected` over a fresh `Keyring`;
- * its connection reaches `OffscreenKeyring.accept` as Chrome's
- * `runtime.onConnect` would. Messages go through JSON as Chrome's do, and
- * what the background posts on its end reaches only that port's opener.
- */
+// Stands in for `chrome.offscreen` and `runtime.connect`. Runs the real `keepKeyringConnected` over a new `Keyring`.
 export class FakeOffscreen implements OffscreenHost {
   keyring: OffscreenKeyring | null = null;
   document: { id: string; ports: Array<() => void>; receivers: KeyringBackgroundPort[] } | null = null;
@@ -71,7 +65,6 @@ export class FakeOffscreen implements OffscreenHost {
     return isKeyringSender(sender, IDENTITY, this.document ? [this.document.id] : []);
   }
 
-  /** A connection from some extension context, delivered to the background's `onConnect`. */
   open(name: string, sender: KeyringPortSender) {
     const toOpener: Array<(message: unknown) => void> = [];
     const toReceiver: Array<(message: unknown) => void> = [];

@@ -48,22 +48,15 @@ function keepCallerTags(transaction: unknown, signed: unknown): unknown {
 }
 
 /**
- * The ArConnect-compatible wallet behind `window.arweaveWallet` and
- * `window.gleam` (walletName "Gleam"). Each method is one call through
- * the `ProviderTransport`, and every call:
- *
- * 1. Settles once. A `settled` flag drops a result that arrives after a
- *    timeout or an abort.
- * 2. Times out and rejects, so a hung or killed service worker can't hang
- *    the calling dApp forever. Methods that can open an approval window
- *    wait longer than the background's own approval timeout, so the dApp
- *    never sees a timeout for a request the user can still approve.
- * 3. Accepts an `AbortSignal` (`options.signal`) on every method that
- *    takes options. An abort only rejects the page-side promise. There is
- *    no cancel message, and it must never send a real method such as
- *    `disconnect`: the background would run it and revoke the dApp's grant.
- * 4. Tags `ArrayBuffer`/`Uint8Array` params and untags results, since
- *    neither survives every hop to the background intact.
+ * Each method is one call through the `ProviderTransport`. A `settled`
+ * flag drops a result that arrives after a timeout or an abort. Methods
+ * that can open an approval window wait longer than the background's own
+ * approval timeout, so the dApp never sees a timeout for a request the
+ * user can still approve. An abort only rejects the page-side promise:
+ * there is no cancel message, and it must never send a real method such as
+ * `disconnect`, which the background would run and revoke the dApp's
+ * grant for. `ArrayBuffer`/`Uint8Array` params and results are tagged,
+ * since neither survives every hop to the background intact.
  *
  * The transport is held in a `#private` field: this object is reachable
  * from page scripts, and they must not get a handle on the transport.
@@ -73,7 +66,6 @@ export class GleamProvider {
   readonly walletVersion: string;
   readonly #transport: ProviderTransport;
 
-  /** `signal` stops relaying pushed events; `installProvider`'s teardown uses it. */
   constructor(transport: ProviderTransport, walletVersion: string, signal?: AbortSignal) {
     this.#transport = transport;
     this.walletVersion = walletVersion;
@@ -118,7 +110,6 @@ export class GleamProvider {
       response.then(
         (result) => {
           if (!settle()) return;
-          // The timeout is already cleared, so a malformed result must reject here or the call never settles.
           try {
             resolve(decodeTaggedBinary(result));
           } catch (error) {
@@ -133,8 +124,7 @@ export class GleamProvider {
   }
 
   connect(permissions?: unknown, appInfo?: unknown, gateway?: unknown): Promise<void> {
-    // Read now, while the click that led here still counts: the wallet shows
-    // its "connected with Gleam" notice only for a connect the user made.
+    // Read now, while the click that led here still counts: the wallet shows its "connected with Gleam" notice only for a connect the user made.
     const userGesture = navigator.userActivation?.isActive === true;
     return this.call("connect", { permissions, appInfo, gateway, userGesture }).then(() => undefined);
   }
@@ -171,7 +161,6 @@ export class GleamProvider {
     return this.call("getBalances", {});
   }
 
-  /** Every `options`-accepting method below pulls `signal` out of it (point 3) before forwarding the rest as params. */
   private static extractSignal(options: unknown): { signal?: AbortSignal; rest: unknown } {
     if (options !== null && typeof options === "object" && "signal" in options) {
       const { signal, ...rest } = options as { signal?: AbortSignal; [key: string]: unknown };
@@ -223,13 +212,7 @@ export class GleamProvider {
     return this.callWithOptions("signDataItem", { dataItem }, options);
   }
 
-  /**
-   * AO token transfer, per `AoTokenTransferRequest`/`AoTokenTransferResult`
-   * (`@gleam/core`'s `transfer.ts` models) — not part of ArConnect's own
-   * surface, so no `options`/`signal` parameter to stay parallel with
-   * `sign`/`dispatch`; the connection-approval/signing-approval flow is
-   * identical either way.
-   */
+  /** Not part of ArConnect's own surface, so no `options`/`signal` parameter. */
   transferAoTokens(request: { token: string; recipient: string; amount: string }): Promise<unknown> {
     return this.call("transferAoTokens", request);
   }

@@ -3,7 +3,6 @@ import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
 import { useT } from "../../../i18n";
 import { InlineInput } from "@gleam/ui/src/primitives/inline-input.tsx";
 
-/** An address typed in place of its row, with the save and cancel buttons under it. */
 export function InlineUrlEditor({
   placeholder,
   value,
@@ -23,7 +22,6 @@ export function InlineUrlEditor({
   submitDisabled: boolean;
   onSubmit: () => void;
   onCancel: () => void;
-  /** Pushed to the right of the buttons. */
   extraAction?: ReactNode;
 }) {
   const t = useT();

@@ -60,11 +60,15 @@ function runtimeFor(review: AirgapSignReview | Error) {
   return { runtime: { send: send as unknown as RuntimePort["send"], onMessage: () => () => {} }, send };
 }
 
-function mount(review: AirgapSignReview | Error = TRANSFER, cameraPermission: CameraPermissionPort = camera("granted")) {
+function mount(
+  review: AirgapSignReview | Error = TRANSFER,
+  cameraPermission: CameraPermissionPort = camera("granted"),
+  port: AirgapSignerPort = signer,
+) {
   const { runtime, send } = runtimeFor(review);
   const onDone = vi.fn();
   render(
-    <AirgapSignView runtime={runtime} wallet={wallet} signer={signer} onDone={onDone} />,
+    <AirgapSignView runtime={runtime} wallet={wallet} signer={port} onDone={onDone} />,
     fakeAppPlatform({ runtime, cameraPermission }),
   );
   return { send, onDone };
@@ -95,6 +99,28 @@ describe("AirgapSignView: signing", () => {
     expect((await screen.findByTestId("signature-qr")).textContent).toBe("c2ln:9b1d");
     expect(send).toHaveBeenCalledWith({ type: "signAirgapRequest", payload: { id: "review-1" } });
     expect(screen.getByText("Click I've signed on my phone and show it this QR")).toBeTruthy();
+  });
+
+  it("guards Sign against overlay taps only while the review is up", async () => {
+    let blocked: (() => void) | undefined;
+    const release = vi.fn();
+    const guardTaps = vi.fn((onBlocked: () => void) => {
+      blocked = onBlocked;
+      return release;
+    });
+    mount(TRANSFER, camera("granted"), { ...signer, guardTaps });
+    await screen.findByTestId("scanner");
+    expect(guardTaps).not.toHaveBeenCalled();
+
+    await scan();
+    await screen.findByRole("button", { name: "Sign" });
+    expect(guardTaps).toHaveBeenCalledTimes(1);
+    act(() => blocked!());
+    expect(screen.getByText(/another app/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign" }));
+    await screen.findByTestId("signature-qr");
+    expect(release).toHaveBeenCalledTimes(1);
   });
 
   it("drops the request when the user rejects it", async () => {

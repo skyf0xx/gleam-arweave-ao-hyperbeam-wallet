@@ -16,14 +16,8 @@ export type Language = (typeof LANGUAGES)[number]["code"];
 
 type Translated<T extends Record<string, string>> = Record<keyof T, string>;
 
-/** English is the source: the other languages must carry exactly the same keys, or tsc fails. */
 export type MessageSet<T extends Record<string, string>> = { en: T } & Record<Exclude<Language, "en">, Translated<T>>;
 
-/**
- * Declares one namespace of UI text. Values may hold `{name}` placeholders,
- * filled by `t(key, { name })`; every language must use the same ones
- * (`catalog.i18n.test.ts`).
- */
 export function defineMessages<const T extends Record<string, string>>(messages: MessageSet<T>): MessageSet<T> {
   return messages;
 }

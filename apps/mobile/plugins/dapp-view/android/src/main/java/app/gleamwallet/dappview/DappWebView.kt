@@ -12,6 +12,8 @@ import android.os.Looper
 import android.os.Message
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -68,6 +70,12 @@ internal class DappWebView(
     private var loading = false
     /** The main frame's URL, loaded again into the view a crash replaces. */
     private var lastUrl: String? = null
+    /**
+     * The main frame's committed URL, which the address bar shows.
+     * `WebView.getUrl()` can report a load that hasn't committed, while the
+     * page before it still runs.
+     */
+    private var committedUrl: String? = null
     private var lastNavigation: String? = null
     private var leavePrompt: AlertDialog? = null
     /**
@@ -275,7 +283,7 @@ internal class DappWebView(
 
     private fun emitNavigation() {
         val view = webView ?: return
-        val url = view.url ?: return
+        val url = committedUrl ?: return
         val canGoBack = view.canGoBack()
         val title = view.title ?: ""
         val key = "$url\n$canGoBack\n$loading\n$title"
@@ -324,6 +332,7 @@ internal class DappWebView(
             loading = true
             if (url != null) {
                 lastUrl = url
+                committedUrl = url
                 if (isWeb(Uri.parse(url))) declinedToLeave = false
             }
             emitNavigation()
@@ -339,7 +348,10 @@ internal class DappWebView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             if (view !== webView) return
-            if (url != null) lastUrl = url
+            if (url != null) {
+                lastUrl = url
+                committedUrl = url
+            }
             emitNavigation()
         }
 
@@ -393,6 +405,29 @@ internal class DappWebView(
      * destroyed before anything loads.
      */
     private inner class ChromeClient : WebChromeClient() {
+        // Android's default shows these as native dialogs above the whole
+        // activity, approval sheet included, so a page could draw a password
+        // prompt over Gleam. iOS shows none of them; this matches it.
+        override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+            result.cancel()
+            return true
+        }
+
+        override fun onJsConfirm(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+            result.cancel()
+            return true
+        }
+
+        override fun onJsPrompt(view: WebView, url: String?, message: String?, defaultValue: String?, result: JsPromptResult): Boolean {
+            result.cancel()
+            return true
+        }
+
+        override fun onJsBeforeUnload(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+            result.confirm()
+            return true
+        }
+
         override fun onReceivedTitle(view: WebView, title: String?) {
             if (view !== webView) return
             emitNavigation()

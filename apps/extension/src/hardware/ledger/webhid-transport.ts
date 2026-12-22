@@ -1,12 +1,6 @@
 import { USER_ERRORS, createSerializer, type LedgerTransport } from "@gleam/core";
 
-/*
- * Ledger's HID framing is implemented here rather than through
- * @ledgerhq/hw-transport-webhid: that package pulls in Buffer, the
- * @ledgerhq/errors stack and a device registry, and throws
- * TransportStatusError on non-0x9000 status words, which the core client
- * wants to see as plain bytes. The framing is ~60 lines.
- */
+// Frames HID packets here, not with @ledgerhq/hw-transport-webhid. That package pulls in Buffer and an error stack. It also throws on status words other than 0x9000, which the core client reads as bytes.
 
 export const LEDGER_VENDOR_ID = 0x2c97;
 const CHANNEL = 0x0101;
@@ -14,7 +8,6 @@ const TAG_APDU = 0x05;
 const PACKET_SIZE = 64;
 const HEADER_SIZE = 5;
 
-/** The slice of the WebHID `HIDDevice` this adapter uses. */
 export interface HidDeviceLike {
   readonly opened: boolean;
   readonly productName: string;
@@ -26,7 +19,6 @@ export interface HidDeviceLike {
   removeEventListener(type: "inputreport", listener: (event: { data: DataView }) => void): void;
 }
 
-/** The slice of `navigator.hid` this adapter uses. */
 export interface HidLike {
   getDevices(): Promise<HidDeviceLike[]>;
   requestDevice(options: { filters: { vendorId: number }[] }): Promise<HidDeviceLike[]>;
@@ -64,7 +56,6 @@ export function getWebHid(): HidLike | null {
   return hid ?? null;
 }
 
-/** Splits one APDU into 64-byte HID packets: channel, tag, sequence, then a 2-byte length on the first. */
 export function frameApdu(apdu: Uint8Array): Uint8Array<ArrayBuffer>[] {
   const payload = new Uint8Array(2 + apdu.byteLength);
   payload[0] = apdu.byteLength >> 8;
@@ -87,7 +78,6 @@ export function frameApdu(apdu: Uint8Array): Uint8Array<ArrayBuffer>[] {
 }
 
 export class WebHidLedgerTransport implements LedgerTransport {
-  /** The HID product name, e.g. "Nano S Plus". */
   readonly model: string | undefined;
 
   private readonly queue: Uint8Array[] = [];
@@ -118,7 +108,6 @@ export class WebHidLedgerTransport implements LedgerTransport {
     this.model = device.productName || undefined;
   }
 
-  /** Opens the device. Rejects with `busy` when another page or app holds it. */
   static async open(device: HidDeviceLike, hid: HidLike | null = getWebHid()): Promise<WebHidLedgerTransport> {
     if (!device.opened) {
       try {
@@ -146,7 +135,7 @@ export class WebHidLedgerTransport implements LedgerTransport {
     try {
       await this.device.close();
     } catch {
-      // Already gone (unplugged); nothing left to release.
+    // The device is already gone, so there is nothing to release.
     }
   }
 
@@ -206,11 +195,7 @@ export class WebHidLedgerTransport implements LedgerTransport {
   }
 }
 
-/**
- * Connects to a Ledger. Reuses a device the user already granted, so a
- * later connection needs no chooser; otherwise `requestDevice` shows it,
- * which Chrome only allows from a user gesture.
- */
+// Reuses a device that is already granted. `requestDevice` shows the chooser and needs a user gesture.
 export async function connectLedger(hid: HidLike | null = getWebHid()): Promise<WebHidLedgerTransport> {
   if (!hid) throw new LedgerTransportError("unsupported");
   const granted = await hid.getDevices();

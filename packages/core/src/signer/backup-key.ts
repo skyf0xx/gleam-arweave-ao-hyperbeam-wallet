@@ -1,5 +1,5 @@
 import type { VaultEnvelope, VaultEnvelopeV2 } from "../models/wallet";
-import { decryptFromEnvelope, encryptToEnvelope, VaultKdfError, type EncryptOptions, type VaultKeys } from "./envelope";
+import { encryptToEnvelope, openEnvelope, VaultKdfError, type EncryptOptions, type VaultKeys } from "./envelope";
 import { zeroize } from "./zeroize";
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -44,12 +44,26 @@ export async function unwrapBackupKey(
   password: string | VaultKeys,
   backupId: string,
 ): Promise<Bytes> {
-  const raw = (await decryptFromEnvelope(wrapped, password, ENVELOPE_RECORD_ID, backupId)) as Bytes;
+  return (await openBackupKey(wrapped, password, backupId)).raw;
+}
+
+/**
+ * `unwrapBackupKey`, also reporting whether only the password as typed
+ * opened it (`OpenedEnvelope.sealedAsTyped`), so it can be wrapped again
+ * under the NFC form.
+ */
+export async function openBackupKey(
+  wrapped: VaultEnvelope,
+  password: string | VaultKeys,
+  backupId: string,
+): Promise<{ raw: Bytes; sealedAsTyped: boolean }> {
+  const { plaintext, sealedAsTyped } = await openEnvelope(wrapped, password, ENVELOPE_RECORD_ID, backupId);
+  const raw = plaintext as Bytes;
   if (raw.length !== BACKUP_KEY_BYTES) {
     zeroize(raw);
     throw new VaultKdfError("This backup's key is corrupted and can't be read.");
   }
-  return raw;
+  return { raw, sealedAsTyped };
 }
 
 /** A non-extractable handle on a backup key. The caller zeroizes `raw`. */

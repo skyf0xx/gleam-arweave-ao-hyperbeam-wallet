@@ -928,6 +928,34 @@ describe("ReadsHandler: getWatchedTokens / previewWatchedToken / addWatchedToken
     expect(await handler.getWatchedTokens({ address: "addr1" })).toEqual([]);
   });
 
+  it("adds a token in a script drawn like Latin, marked as a lookalike", async () => {
+    const storage = createFakeStorage();
+    await peerSettings(storage);
+    const lisu = "L".repeat(43);
+    globalThis.fetch = vi.fn(async (url: string) =>
+      url.includes("/graphql")
+        ? graphqlNodes([
+            {
+              id: lisu,
+              tags: [
+                { name: "device", value: "process@1.0" },
+                { name: "execution-device", value: "token@1.0" },
+                { name: "hint-ui-style", value: "fungible" },
+                // Lisu letters drawn as "AR": no lookalike table folds them onto a registered token.
+                { name: "ticker", value: "ꓮꓣ" },
+                { name: "name", value: "ꓮꓣ" },
+                { name: "denomination", value: "12" },
+              ],
+            },
+          ])
+        : new Response("1000000"),
+    ) as unknown as typeof fetch;
+
+    const handler = new ReadsHandler(storage, undefined, noDiscovery);
+    await expect(handler.addWatchedToken({ address: "addr1", processId: lisu })).resolves.toMatchObject({ lookalike: true });
+    expect(await handler.getWatchedTokens({ address: "addr1" })).toEqual([lisu]);
+  });
+
   it("does not add a duplicate when the process id is already watched", async () => {
     const storage = createFakeStorage();
     await storage.set("local:watchedProcessIds:addr1", [FODDER]);
@@ -1719,6 +1747,7 @@ describe("ReadsHandler: discovered tokens", () => {
   const SPAM = "S".repeat(43);
   const FAKE_AO = "F".repeat(43);
   const EMPTY = "E".repeat(43);
+  const LISU = "L".repeat(43);
 
   /** Every gateway's spawn tags for `tokens`, as `loadTokenMetadata` reads them; null for anything else. */
   function spawnTags(tokens: ReturnType<typeof meta>[], init?: RequestInit): Response | null {
@@ -1752,11 +1781,17 @@ describe("ReadsHandler: discovered tokens", () => {
     };
   }
 
-  it("lists a discovered token with a balance, and drops empty, hidden and AO-impersonating ones", async () => {
+  it("lists a discovered token with a balance, marks a script lookalike, and drops empty, hidden and AO-copying ones", async () => {
     const storage = createFakeStorage();
     await peerSettings(storage);
     await storage.set(`local:hiddenProcessIds:${WALLET}`, [SPAM]);
-    const found = [meta(FODDER, "FODDER"), meta(SPAM, "SPAM"), meta(FAKE_AO, "w\u200BA0"), meta(EMPTY, "NONE")];
+    const found = [
+      meta(FODDER, "FODDER"),
+      meta(SPAM, "SPAM"),
+      meta(FAKE_AO, "w\u200BA0"),
+      meta(EMPTY, "NONE"),
+      meta(LISU, "ꓮꓣ"),
+    ];
     const discover = vi.fn(async () => found);
     globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.includes("/graphql")) return spawnTags(found, init);
@@ -1767,8 +1802,10 @@ describe("ReadsHandler: discovered tokens", () => {
     const handler = new ReadsHandler(storage, undefined, discover);
     const balances = await handler.getTokenBalances({ address: WALLET });
 
-    expect(balances.map((b) => b.processId)).toEqual([AO, FODDER]);
+    expect(balances.map((b) => b.processId)).toEqual([AO, FODDER, LISU]);
     expect(balances[1]).toMatchObject({ ticker: "FODDER", source: "discovered", quantity: "1000000000000" });
+    expect(balances[1]!.lookalike).toBeUndefined();
+    expect(balances[2]).toMatchObject({ source: "discovered", lookalike: true });
     // Discovery doesn't seed token details: they come from the lookup that checks the decimals across gateways.
     expect(await storage.get(`local:tokenMetadata:${FODDER}`)).toMatchObject({ denomination: 12 });
 

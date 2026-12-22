@@ -8,15 +8,14 @@ export interface CopyButtonProps {
   title: string;
   iconSize?: number;
   /**
-   * Shows only on hover or focus of a `group` parent (always on a phone) and
-   * turns green once copied; `tone` is its idle colour.
+   * Shows on hover or focus of a `group` parent. It always shows on a phone.
+   * Turns green once copied. `tone` sets its idle color.
    */
   reveal?: boolean;
   tone?: "muted" | "faint";
   className?: string;
 }
 
-/** The icon button that copies a value and shows a check for a moment after. */
 export function CopyButton({ copied, onCopy, label, title, iconSize, reveal = false, tone = "faint", className }: CopyButtonProps) {
   return (
     <button

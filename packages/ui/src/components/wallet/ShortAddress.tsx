@@ -5,7 +5,7 @@ export interface ShortAddressProps {
   address: string;
   /** Chunks kept at each end. */
   ends?: 1 | 2;
-  /** `quiet` sits beside a name, a step dimmer than an address that is the row's own text. */
+  /** `quiet` sits beside a name, one step dimmer than an address that is the row's main text. */
   tone?: "default" | "quiet";
   className?: string;
 }
@@ -15,13 +15,7 @@ const TONES = {
   quiet: { end: "text-muted", inner: "text-faint" },
 } as const;
 
-/**
- * An address's ends, cut on the same 4-character chunks as
- * `MemorableAddress`, so the short form reads as a slice of the whole one.
- * The end chunks keep the whole form's emphasis, and the cut is a faint mark
- * rather than a full-weight character. A copied selection is the raw text
- * of the chunks shown, without the mark.
- */
+/** Cuts on the same 4-character chunks as `MemorableAddress`. The short form is a slice of the full one. */
 export function ShortAddress({ address, ends = 2, tone = "default", className }: ShortAddressProps) {
   const chunks = chunkAddress(address, null).flat();
   const colours = TONES[tone];

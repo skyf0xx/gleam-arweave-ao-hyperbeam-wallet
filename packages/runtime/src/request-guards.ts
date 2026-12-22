@@ -12,14 +12,7 @@ export function requireWebOrigin(origin: unknown): string {
   throw new Error(dappError("Expected a web origin such as https://example.com."));
 }
 
-/**
- * `TransferDraft` types `walletId` as optional. Every real
- * caller (`SendView`) always supplies it, but the wire type
- * itself can't promise that — this guard turns a missing field into a
- * named rejection rather than `undefined` silently reaching the
- * key-session lookup as a wallet id. The request carries no signing
- * material — see `key-session.ts`.
- */
+/** Turns a missing `walletId` into a named rejection instead of letting `undefined` reach the key-session lookup. */
 export function requireWalletId<T extends { walletId?: string }>(draft: T): T & { walletId: string } {
   if (!draft.walletId) {
     throw new Error(dappError("This action requires a wallet id."));

@@ -23,26 +23,22 @@ import {
   plural,
   readJson,
   readText,
+  releaseSchema,
   roundPaths,
   shapeProblem,
   type ChallengeResponse,
   type Deps,
 } from "./shared.ts";
 
-/** `signed.json`: what `GET /scan/next` said once the server had the round's signature. */
 export interface SignedRecord {
   attestationId: string;
-  /** Null for a scan the server recorded before rounds. */
   round: number | null;
   points: string;
 }
 
 export type RoundStatus = "open" | "waiting" | "signed";
 
-/**
- * One area's round in this checkout. **Open** until `finish` passes,
- * **waiting** from then until `next` sees the signature, then **signed**.
- */
+// Open until finish passes. It then waits for next to see the signature. After that it is signed.
 export interface Round {
   area: ScanAreaId;
   label: string;
@@ -83,7 +79,6 @@ export async function readRound(deps: Deps, area: ScanAreaId): Promise<Round> {
   };
 }
 
-/** Every round folder in this checkout, in the order the rounds started (signing order). */
 export async function listRounds(deps: Deps): Promise<Round[]> {
   let names: string[];
   try {
@@ -96,18 +91,15 @@ export async function listRounds(deps: Deps): Promise<Round[]> {
   return rounds.sort((a, b) => (a.startedAt ?? Infinity) - (b.startedAt ?? Infinity) || tier(a) - tier(b));
 }
 
-/** The wallet's last signed round number known here, from `signed.json`; 0 before any. */
 export function signedRoundBase(rounds: readonly Round[]): number {
   return rounds.reduce((max, round) => Math.max(max, round.signed?.round ?? (round.signed ? 1 : 0)), 0);
 }
 
-/** The round's attestation, if `finish` has filled it in. */
 export async function roundAttestation(deps: Deps, round: Round): Promise<{ attestation: ParsedAttestation; payload: string } | undefined> {
   const parsed = parseAttestation(await readJson(deps, round.paths.attestation));
   return parsed.ok ? { attestation: parsed.attestation, payload: encodeAttestationPayload(parsed.attestation) } : undefined;
 }
 
-/** The round's advisory and PR drafts, and how many of them `filed.txt` lists as filed. */
 export async function roundReports(deps: Deps, round: Round): Promise<{ drafts: string[]; unfiled: number; filed: number }> {
   const drafts = [...(await advisoryDrafts(deps, round.paths.dir)), ...(await prDrafts(deps, round.paths.dir))];
   const listed = new Set(
@@ -120,7 +112,6 @@ export async function roundReports(deps: Deps, round: Round): Promise<{ drafts: 
   return { drafts, unfiled: drafts.length - filed, filed };
 }
 
-/** The unfiled and filed reports across `rounds`. */
 export async function sumReports(deps: Deps, rounds: readonly Round[]): Promise<{ unfiled: number; filed: number }> {
   let unfiled = 0;
   let filed = 0;
@@ -132,7 +123,6 @@ export async function sumReports(deps: Deps, rounds: readonly Round[]): Promise<
   return { unfiled, filed };
 }
 
-/** One area of `GET /scan/areas`. */
 export interface AreaSummary {
   id: ScanAreaId;
   label: string;
@@ -142,7 +132,7 @@ export interface AreaSummary {
 }
 
 const isAreasResponse = guardOf<{ release: string; areas: AreaSummary[] }>(
-  z.object({ release: z.string(), areas: z.array(areaCountsSchema) }),
+  z.object({ release: releaseSchema, areas: z.array(areaCountsSchema) }),
 );
 
 export async function fetchAreas(deps: Deps, rerun: string): Promise<{ ok: true; release: string; areas: AreaSummary[] } | Extract<ApiResult, { ok: false }>> {
@@ -154,15 +144,10 @@ export async function fetchAreas(deps: Deps, rerun: string): Promise<{ ok: true;
   return { ok: true, release: fetched.body.release, areas: fetched.body.areas.map((a) => ({ ...a, tier: scanArea(a.id).tier })) };
 }
 
-/** The server's order: smallest examined share first, then lower tier. Cross-multiplied so no float decides it. */
 export function byLeastCovered(a: AreaSummary, b: AreaSummary): number {
   return a.examined * b.functions - b.examined * a.functions || a.tier - b.tier;
 }
 
-/**
- * Areas with no round folder here, least covered first. Without the
- * server's figures it falls back to tier order and leaves the counts out.
- */
 export function freeAreas(areas: readonly AreaSummary[] | undefined, taken: ReadonlySet<ScanAreaId>): Suggestion[] {
   if (areas === undefined) return SCAN_AREAS.filter((area) => !taken.has(area.id)).map((area) => ({ id: area.id, label: area.label }));
   return areas
@@ -171,7 +156,6 @@ export function freeAreas(areas: readonly AreaSummary[] | undefined, taken: Read
     .map(({ id, label, functions, examined }) => ({ id, label, functions, examined }));
 }
 
-/** The area a round offer names; `functions` and `examined` are left out when the server's figures are unknown. */
 export interface Suggestion {
   id: ScanAreaId;
   label: string;
@@ -187,7 +171,6 @@ function coverageClause(area: Suggestion): string {
   return `nobody has examined ${unexamined} of the ${area.functions} functions in ${area.label} yet`;
 }
 
-/** `amountAtomic` undefined means the reward couldn't be read. */
 function rewardClause(round: number, amountAtomic: string | undefined): string {
   if (amountAtomic === undefined) return `Round ${round} earns points even with no findings`;
   if (amountAtomic === "0") return `Round ${round} is recorded but earns no points`;
@@ -201,7 +184,6 @@ function signList(rounds: number, reports: number): string {
   return reports > 0 ? `${what} and file ${plural(reports, "report")}` : what;
 }
 
-/** `finish`'s closing message: this round is ready, and the next one or "file". */
 export function roundOffer(input: {
   round: number;
   label: string;
@@ -222,12 +204,10 @@ export function roundOffer(input: {
   return [`${ready} ${waiting} ${offer} Reply "next" to scan it, or "file" to sign and file everything.`];
 }
 
-/** Every area has a round here, so "file" is the only reply left. */
 export function everyAreaHere(release: string, waiting: number, reports: number): string {
   return `Every area of v${release} is done in this checkout. Reply "file" to sign ${signList(waiting, reports)}.`;
 }
 
-/** `file`'s closing message, and `next`'s while a round is unsigned. */
 export function signRequest(input: { rounds: number; link: string; unfiled: number; filed: number }): string[] {
   const { rounds, link, unfiled, filed } = input;
   const head =
@@ -236,7 +216,7 @@ export function signRequest(input: { rounds: number; link: string; unfiled: numb
       : `${plural(rounds, "round")} ${rounds === 1 ? "is" : "are"} ready to sign.`;
   const reply =
     unfiled > 0
-      ? // Names each gh action, so this one question is the "ask me before any gh action" the scan prompt requires.
+      ?
         `2. Reply "signed" and I'll file ${unfiled === 1 ? "the report" : "the reports"}: file each advisory as a private report on GitHub.`
       : filed > 0
         ? `2. Reply "signed" and I'll add the attestation ${rounds === 1 ? "id" : "ids"} to the filed ${filed === 1 ? "report" : "reports"}.`
@@ -244,7 +224,6 @@ export function signRequest(input: { rounds: number; link: string; unfiled: numb
   return [head, "", `1. Open this link and sign ${rounds === 1 ? "it" : "each round"} in Gleam: ${link}`, reply];
 }
 
-/** `next`'s closing message once every round here is signed. */
 export function nextOffer(input: {
   signedRounds: number;
   pointsAtomic: string;
@@ -260,7 +239,6 @@ export function nextOffer(input: {
   return [`${earned} ${rewardClause(input.nextRound, input.nextAmountAtomic)}, and ${coverageClause(input.suggestion)}. Reply "next" to scan it.`];
 }
 
-/** The `attest.html` link for several rounds: each payload in signing order, joined with `.`. */
 export function attestLink(deps: Deps, payloads: readonly string[]): string {
   return `${deps.siteUrl.replace(/\/*$/, "/")}attest.html#${payloads.join(".")}`;
 }

@@ -2,21 +2,7 @@ import { storage } from "wxt/utils/storage";
 import type { StorageArea, StorageItemKey } from "wxt/utils/storage";
 import { assertSetManyEntries, type StoragePort } from "@gleam/core";
 
-/**
- * Implements `StoragePort` over WXT's `storage` API (`wxt/utils/storage`,
- * itself `@wxt-dev/storage`'s `storage.getItem`/`setItem`/`removeItem`/
- * `watch`) — the only place `chrome.storage.*` is reached in this repo,
- * per the ports/adapters split. `core` never imports this file; it only
- * sees `StoragePort`.
- *
- * `StoragePort.get`/`set`/`remove`/`watch` are shape-agnostic on storage
- * area on purpose (`core/ports/storage.ts`'s doc comment) — the caller's
- * `key` must already carry the `local:`/`session:`/`sync:` prefix WXT's
- * `StorageItemKey` requires. This adapter validates that prefix rather
- * than assuming callers get it right, since a missing/invalid prefix
- * would otherwise throw deep inside `@wxt-dev/storage` with a less
- * actionable message.
- */
+// Keys need a `local:`, `session:` or `sync:` prefix. The adapter rejects a key without one, since `@wxt-dev/storage` would throw a vaguer error.
 const VALID_AREAS: readonly StorageArea[] = ["local", "session", "sync", "managed"];
 
 function assertStorageItemKey(key: string): StorageItemKey {
@@ -43,8 +29,8 @@ export class WxtStoragePort implements StoragePort {
     const keys = Object.keys(entries).map(assertStorageItemKey);
     if (keys.length === 0) return;
     assertSetManyEntries(entries);
-    // `setItems` groups by area into a single `chrome.storage.<area>.set`,
-    // which Chrome commits atomically; per-key `setItem` calls would not be.
+    // `setItems` groups keys by area into one `chrome.storage.<area>.set` call.
+    // Chrome commits that call atomically. Per-key `setItem` calls are not atomic.
     await storage.setItems(keys.map((key) => ({ key, value: entries[key] })));
   }
 

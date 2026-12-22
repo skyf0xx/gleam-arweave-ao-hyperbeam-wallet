@@ -37,44 +37,36 @@ import { InputArmedContext } from "./ArmingLabel";
 import { useIsAirgapWallet } from "../airgap-wallet";
 
 /**
- * The approval UI's top-level state machine, in a window or a sheet: loads the pending
- * `ApprovalRequest` for `requestId` via `getApproval`, then renders
- * `ConnectionRequestScreen`, `AddTokenScreen` or `SigningApprovalScreen`
- * depending on `request.kind`. The dApp keeps waiting while the window first runs
- * onboarding (no wallet yet) or unlock (wallet locked) in place, and the
- * request shows once that's done.
+ * The approval UI's top-level state machine, shown in a window or a
+ * sheet. It loads the pending request and renders the right screen for
+ * its kind: connection, add-token or signing.
  *
- * The `RuntimePort` and the device panels come from `AppPlatform`; the
- * `runtime` prop replaces the former, which tests use to stub the background.
+ * The dApp keeps waiting while the window first runs onboarding, if
+ * there's no wallet yet, or unlock, if the wallet is locked. The request
+ * shows once that finishes.
  *
- * Theme: this window never mounts `<App>` (`approval/index.tsx`'s own
- * doc comment — a genuinely separate root, its own state machine), so
- * `App.tsx`'s `applyTheme`/`data-theme` wiring never runs here. Mirrors
- * `applyTheme` exactly (same fetch, same light fallback on any failure,
- * including the dispatcher not yet registering the method) so the
- * two surfaces apply identically instead of reimplementing the read
- * differently.
+ * This window never mounts `<App>`, so it applies the theme itself,
+ * copying `App.tsx`'s logic so both surfaces look the same.
  *
- * A scan attestation from the Gleam site renders `ScanAttestationScreen`,
- * and its window stays open after signing to show the points it earned
- * or why it was refused.
+ * A scan attestation from the Gleam site renders its own screen and
+ * stays open after signing to show the points earned, or why it was
+ * refused.
  *
- * A hardware wallet's request goes on to `AwaitingDeviceView` once
- * approved (or straight there if the window reopens on it), which drives
- * the device with the `DeviceSignPanel` for the wallet's method.
+ * A hardware wallet's request moves on to the device-waiting view once
+ * approved, or straight there if the window reopens on it.
  */
 export interface ApprovalRootProps {
   requestId: string | null;
   runtime?: RuntimePort;
-  /** Closes the surface the request shows in, once the user is finished with it. Defaults to closing the window. */
+  /** Closes the surface once the user is done with the request. Defaults to closing the window. */
   onClose?: () => void;
-  /** How long a review screen waits before it accepts clicks (`input-arming.ts`). */
+  /** How long a review screen waits before it accepts clicks. */
   armDelayMs?: number;
 }
 
 export function ApprovalRoot(props: ApprovalRootProps) {
-  // A short-lived window: a failed read shows its error rather than retrying behind it.
-  // Reads go to the local runtime, so they don't pause when the OS reports offline.
+  // This window is short-lived: a failed read shows its error instead of retrying behind it.
+  // Reads go to the local runtime and don't pause when the OS reports offline.
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: "always" }, mutations: { networkMode: "always" } } }),
   );
@@ -115,21 +107,19 @@ function ApprovalRootContent({
 
   const load = async (runtime: RuntimePort, id: string) => {
     try {
-      // The request is read first so a stale window says so instead of
-      // asking the user to set up or unlock a wallet for nothing.
       const request = await runtime.send<{ requestId: string }, ApprovalRequest>({
         type: "getApproval",
         payload: { requestId: id },
       });
       const walletState = await runtime.send<{ recordActivity: boolean }, WalletState>({ type: "getState", payload: { recordActivity: false } });
       // The review wallet is the one the request signs or sends from,
-      // pinned when it was made — not the wallet that happens to be active
-      // when the window loads. A wallet-origin transfer survives a switch,
-      // so the active wallet can be a different one from the sender, and
-      // the review would show the wrong wallet as From. Without a pinned
-      // wallet (connect, addToken) the active wallet is the review wallet,
-      // as before; a pinned wallet that no longer exists leaves no From,
-      // and the recipient assessment is skipped with it.
+      // pinned when the request was made. It is not whatever wallet
+      // happens to be active when the window loads: a wallet-origin
+      // transfer survives a switch, and the active wallet can later
+      // differ from the sender. Without a pinned wallet (connect,
+      // addToken) the active wallet is the review wallet, as before. If
+      // the pinned wallet no longer exists, there is no From, and the
+      // recipient assessment is skipped too.
       const reviewWalletId = request.signingWallet?.id ?? walletState.activeWalletId;
       const wallet = walletState.wallets.find((candidate) => candidate.id === reviewWalletId) ?? null;
       if (request.device) {
@@ -181,24 +171,23 @@ function ApprovalRootContent({
   }, [requestId]);
 
   const rejectRequest = async (runtime: RuntimePort, request: ApprovalRequest) => {
-    const rejected = () => setState({ kind: "done", message: t("approval.requestRejected") });
     try {
       await runtime.send<{ requestId: string; approved: boolean }, void>({
         type: "resolveApproval",
         payload: { requestId: request.requestId, approved: false },
       });
     } catch (error) {
-      // An approval already under way decides the outcome, so the reject never happened.
+      // An approval already under way decides the outcome instead. The reject never happened.
       if (error instanceof Error && matchUserError(error.message)?.code === "approvalResolving") return;
-      rejected();
-      throw error;
+      setState({ kind: "failed", message: errorText(error) });
+      return;
     }
-    rejected();
+    setState({ kind: "done", message: t("approval.requestRejected") });
   };
 
   const reviewing = state.kind === "ready" || state.kind === "awaiting-device" ? state : null;
-  // Clicks on a review screen count only once it has been on screen and
-  // focused for a moment: the site picks when this window opens.
+  // Clicks on a review screen count only after it has been on screen and
+  // focused for a moment. The site picks when this window opens.
   const armed = useInputArmed(`${state.kind}:${requestId ?? ""}`, armDelayMs);
   const guardClicks = reviewing !== null && !armed;
   const transferContext = useApprovalTransferContext(
@@ -301,7 +290,7 @@ function ApprovalRootContent({
     const handleReject = () => rejectRequest(runtime, request);
 
     // A failed approval has already rejected the dApp and dropped the
-    // request, so there's nothing to retry: show the error and stop.
+    // request. There's nothing to retry, so this just shows the error.
     const handleApprove = async (doneKey: MessageKey, failureKey: MessageKey) => {
       try {
         const next = await runtime.send<{ requestId: string; approved: boolean }, ApprovalRequest | ApprovalShown | undefined>({

@@ -7,7 +7,6 @@ export interface StoredPrice {
   expiresAt: number;
 }
 
-/** Where the price cache keeps its last good answers across restarts. */
 export interface PriceStore {
   load(): Promise<StoredPrice[]>;
   save(entry: StoredPrice): Promise<void>;

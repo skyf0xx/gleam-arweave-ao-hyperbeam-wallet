@@ -10,12 +10,9 @@ export interface DiscoverHyperBeamPeersOptions {
   gatewayUrl: string;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
-  /** Pages (100 each) read per tag query. */
   maxPages?: number;
-  /** Candidate nodes probed, newest first. */
   maxProbes?: number;
   concurrency?: number;
-  /** Per-request timeout for each GraphQL page and probe. */
   timeoutMs?: number;
 }
 
@@ -42,8 +39,8 @@ const QUERY = `query($tags: [TagFilter!], $after: String) {
   }
 }`;
 
-// Hosts that only make sense on the publisher's own machine or network, or
-// that are throwaway tunnels which rotate before anyone else could use them.
+// Hosts that only work on the publisher's own machine or network, or
+// throwaway tunnels that rotate before anyone else could use them.
 const BLOCKED_HOST_SUFFIXES = [
   ".local",
   ".internal",
@@ -73,7 +70,6 @@ function isPrivateIpv4(host: string): boolean {
   );
 }
 
-/** The bare https origin a location record's `Url` names, or null if it isn't a usable public node. */
 export function normalizePeerUrl(raw: string): string | null {
   let url: URL;
   try {
@@ -85,8 +81,8 @@ export function normalizePeerUrl(raw: string): string | null {
   if (url.username || url.password || url.search || url.hash) return null;
   if (url.pathname !== "/" && url.pathname !== "") return null;
   const host = url.hostname.toLowerCase();
-  // A fully-qualified "localhost." or "x.local." would slip past every exact
-  // and suffix check below, and no public node is announced that way.
+  // A trailing dot, like "localhost." or "x.local.", would slip past the
+  // checks below. No public node is ever announced with one.
   if (host.endsWith(".")) return null;
   if (host === "localhost" || host.startsWith("[")) return null;
   if (isPrivateIpv4(host)) return null;
@@ -100,13 +96,12 @@ function withTimeout(signal: AbortSignal | undefined, timeoutMs: number): AbortS
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
-// Probe answers are short — an Arweave address, or a slot number — so a
-// probe response never needs more than this. A peer that serves more is
-// not a usable probe answer, and reading it all would let any probed peer
-// allocate unbounded memory in the worker.
+// A probe answer is always short: an Arweave address or a slot number.
+// A peer that sends more than this isn't giving a usable answer, and
+// reading all of it would let any probed peer use unlimited memory in the worker.
 const PROBE_RESPONSE_MAX_BYTES = 4096;
 
-// A page is at most 100 location records, each a few tags.
+// A page holds at most 100 location records, each with a few tags.
 const LOCATION_PAGE_MAX_BYTES = 1024 * 1024;
 
 async function readLocationRecords(
@@ -134,7 +129,6 @@ async function readLocationRecords(
       if (!parsed.success) break;
       const edges = parsed.data.data?.transactions?.edges ?? [];
       for (const edge of edges) nodes.push(edge.node);
-      // Without a cursor the next request would read the first page again.
       const cursor = edges[edges.length - 1]?.cursor;
       if (!parsed.data.data?.transactions?.pageInfo?.hasNextPage || cursor === undefined) break;
       after = cursor;
@@ -164,11 +158,10 @@ async function answersAsNode(
 }
 
 /**
- * Public HyperBEAM nodes announced on-chain through location records
- * (`Type: Location | Scheduler-Location`, `type: location`), keeping each
- * owner's newest announcement and only nodes that answer
- * `/~meta@1.0/info/address`. Newest first. Never throws: any failure yields
- * fewer (or no) nodes.
+ * Public HyperBEAM nodes announced on chain through location records.
+ * Keeps each owner's newest announcement, and only nodes that actually
+ * answer a basic info request, newest first. Never throws: any failure
+ * just means fewer nodes come back, maybe none.
  */
 export async function discoverHyperBeamPeers({
   gatewayUrl,
@@ -184,8 +177,8 @@ export async function discoverHyperBeamPeers({
       LOCATION_TAG_FILTERS.map((tags) => readLocationRecords(gatewayUrl, tags, fetchImpl, maxPages, timeoutMs, signal)),
     );
 
-    // An owner may re-announce many times; only its latest address counts.
-    // Unconfirmed records have no block yet and are the newest of all.
+    // An owner may re-announce many times. Only the latest address
+    // counts. A record with no block yet is unconfirmed and counts as the newest.
     const newestByOwner = new Map<string, { url: string; at: number }>();
     for (const node of pages.flat()) {
       const raw = node.tags?.find((tag) => tag.name === "Url" || tag.name === "url")?.value;
@@ -225,9 +218,9 @@ export interface FindL1TokenNodesOptions {
 }
 
 /**
- * The `candidates` that compute `arweave-scheduler@1.0` processes: those
- * that answer `L1_CANARY_PROCESS_ID`'s current slot with a number. In the
- * order given. Never throws.
+ * The candidates that can compute L1-scheduled processes: those that
+ * answer the canary process's current slot with a number, in the order
+ * given. Never throws.
  */
 export async function findL1TokenNodes({
   candidates,

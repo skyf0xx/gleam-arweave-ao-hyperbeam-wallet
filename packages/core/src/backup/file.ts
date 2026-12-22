@@ -14,28 +14,22 @@ type Bytes = Uint8Array<ArrayBuffer>;
 
 export const BACKUP_FORMAT_VERSION = 1;
 
-/**
- * A vault is a few kilobytes per wallet. Anything near this size is not a
- * Gleam backup, and is refused before it is parsed.
- */
+/** A vault is a few kilobytes per wallet. Anything near this size isn't a Gleam backup and is refused before parsing. */
 export const MAX_BACKUP_FILE_BYTES = 8 * 1024 * 1024;
 
-/** Which backup a file is, and which install wrote it when. */
 export interface BackupStamp {
   v: typeof BACKUP_FORMAT_VERSION;
-  /** Minted at setup; the same for every device sharing the file. */
   backupId: string;
   updatedAt: number;
-  /** A random id per install. */
   writer: string;
 }
 
 /**
- * A passkey that can stand in for the password on restore: the vault
- * password wrapped under the passkey's PRF output, exactly as
- * `local:passkey` holds it. Only the authenticator holding the passkey can
- * compute the key that opens it, so it sits in the clear header beside
- * the password-wrapped backup key.
+ * A passkey that can stand in for the password on restore. It holds the
+ * vault password wrapped under the passkey's output, the same way it's
+ * stored on the device. Only the authenticator holding the real passkey
+ * can unwrap it. That's why it can sit in the clear header, beside the
+ * password-wrapped backup key.
  */
 export interface BackupPasskey {
   credentialId: string;
@@ -47,43 +41,41 @@ export interface BackupPasskey {
 /**
  * The clear part of the file. `wrapped` is the backup key wrapped under
  * the vault password. `passkeys`, newest install first, lets a restore
- * offer a passkey before the body can be opened; a release that doesn't
- * know the field ignores it.
+ * offer a passkey before opening the body. An older release that
+ * doesn't know this field just ignores it.
  */
 export interface BackupHeader extends BackupStamp {
   wrapped: VaultEnvelopeV2;
   passkeys?: BackupPasskey[];
 }
 
-/** Storage values by storage key. */
 export type BackupData = Record<string, unknown>;
 
 /**
- * What an install removed that another install's copy still holds, by
- * storage key: wallet and contact addresses, token process ids and site
- * origins. A pull never adds these back (`planPull`).
+ * What this install removed that another install's copy still holds,
+ * by storage key: wallet and contact addresses, token process ids and
+ * site origins. A pull never adds these back.
  */
 export type BackupRemoved = Record<string, string[]>;
 
-/** One install's vault, as of its last write. */
 export interface BackupDevice {
   updatedAt: number;
   data: BackupData;
-  /** Absent in files older releases wrote. Read through `removedOf`, since nothing here checks it. */
+  /** Missing in files older releases wrote. Nothing here checks it; read it through `removedOf`. */
   removed?: BackupRemoved;
 }
 
-/** Past this many installs the file is not one Gleam wrote. */
+/** Past this many installs, the file isn't one Gleam wrote. */
 export const MAX_BACKUP_DEVICES = 16;
 
 /**
  * The encrypted part of the file. It repeats the stamp so the header,
  * which nothing authenticates, can be checked against it after decryption.
  *
- * Each install sharing the backup keeps its own vault under its `writer`
- * id and replaces only that on a write, so no device overwrites what
- * another added, and a wallet deleted on every device that had it is gone
- * from the backup. A restore merges them all (`mergeBackupDevices`).
+ * Each install sharing the backup keeps its own vault under its own
+ * writer id and only replaces that on a write. No device overwrites
+ * what another added. A wallet deleted on every device that had it
+ * disappears from the backup. A restore merges them all.
  */
 export interface BackupBody extends BackupStamp {
   devices: Record<string, BackupDevice>;
@@ -91,19 +83,16 @@ export interface BackupBody extends BackupStamp {
 
 export interface BackupFile {
   header: BackupHeader;
-  /** The body as `sealBackup` returned it. */
   sealed: Bytes;
 }
 
 export const WALLETS_BACKUP_KEY = "local:wallets";
 export const ACTIVE_WALLET_BACKUP_KEY = "local:activeWalletId";
 export const CONTACTS_BACKUP_KEY = "local:contacts";
-/** Followed by a wallet's address. */
 export const WATCHED_TOKENS_BACKUP_PREFIX = "local:watchedProcessIds:";
 export const SAVED_SITES_BACKUP_KEY = "local:browserSavedSites";
 
 interface BackupRule {
-  /** A list is checked item by item, so one bad item costs only itself when a backup is built. */
   list: boolean;
   ok(value: unknown): boolean;
 }
@@ -113,8 +102,8 @@ function isTokenId(value: unknown): boolean {
 }
 
 /**
- * Any named theme, since a theme comes and goes between releases and an
- * unknown one must not refuse the wallets beside it. Reading the setting
+ * Any named theme. Themes come and go between releases, and an unknown
+ * one must not block the wallets stored beside it. Reading the setting
  * checks the name and falls back to the default.
  */
 function isThemeRecord(value: unknown): boolean {
@@ -123,8 +112,8 @@ function isThemeRecord(value: unknown): boolean {
 
 /**
  * Everything a backup carries: the vault as its owner knows it. Nothing
- * bound to a device or a site is here: no dApp grants (a new device
- * approves each site again), sessions, caches or dismissals.
+ * tied to a device or a site is included, such as dApp grants (a new
+ * device approves each site again), sessions, caches or dismissals.
  */
 const RULES: Readonly<Record<string, BackupRule>> = {
   [WALLETS_BACKUP_KEY]: { list: true, ok: isValidWallet },
@@ -141,7 +130,6 @@ const RULES: Readonly<Record<string, BackupRule>> = {
 
 const WATCHED_TOKENS_RULE: BackupRule = { list: true, ok: isTokenId };
 
-/** The storage keys a backup always looks at; the watched-token keys follow from its wallets. */
 export const BACKUP_KEYS: readonly string[] = Object.keys(RULES);
 
 export function watchedTokensBackupKey(address: string): string {
@@ -156,16 +144,15 @@ function ruleFor(key: string): BackupRule | null {
   return null;
 }
 
-/** Whether a change to this storage key changes what a backup holds. */
 export function isBackedUpKey(key: string): boolean {
   return ruleFor(key) !== null;
 }
 
 /**
- * What a stored value contributes to a backup: the value, a list without
- * its malformed items, or `undefined` for a key that isn't backed up or a
- * value that doesn't pass its guard. Storage may hold a shape an older
- * release wrote, and that must not make the whole backup unrestorable.
+ * What a stored value contributes to a backup: the value, a list with
+ * its bad items dropped, or `undefined` for a key that isn't backed up
+ * or a value that fails its check. Storage can hold a shape an older
+ * release wrote. That must never block the whole backup from restoring.
  */
 export function backupValueOf(key: string, stored: unknown): unknown {
   const rule = ruleFor(key);
@@ -182,10 +169,10 @@ export function walletsOf(data: BackupData): Wallet[] {
 }
 
 /**
- * Whether every value is one Gleam could have stored. Strict, unlike
- * `backupValueOf`: on restore one malformed value refuses the whole
- * backup. A key this release doesn't know is allowed here and never
- * written (`writeBackupData`), so a newer release's file still restores.
+ * Whether every value is one Gleam could have stored. Unlike
+ * `backupValueOf`, this is strict: on restore, one bad value fails the
+ * whole backup. A key this release doesn't know stays allowed here and
+ * is never written back. That keeps a newer release's file restorable.
  */
 export function isValidBackupData(value: unknown): value is BackupData {
   if (!isPlainRecord(value)) return false;
@@ -243,10 +230,7 @@ function isBackupPasskey(value: unknown): value is BackupPasskey {
   return [credentialId, prfSalt, iv, ciphertext].every((field) => typeof field === "string" && field.length > 0);
 }
 
-/**
- * The header's passkeys, keeping only well-formed ones. A bad entry costs
- * only itself: the password still restores.
- */
+/** A bad entry is skipped on its own. The password still restores. */
 function readBackupPasskeys(value: unknown): BackupPasskey[] {
   if (!Array.isArray(value)) return [];
   return value
@@ -256,9 +240,9 @@ function readBackupPasskeys(value: unknown): BackupPasskey[] {
 }
 
 /**
- * The passkeys the installs in `devices` have enrolled, newest install
- * first and each credential once. Built from the decrypted body at write
- * time, never copied from a header, which nothing authenticates.
+ * The passkeys enrolled across all the devices, newest install first,
+ * each credential listed once. Built fresh from the decrypted body at
+ * write time, never copied from a header, which nothing authenticates.
  */
 export function backupPasskeysOf(devices: Record<string, BackupDevice>): BackupPasskey[] {
   const passkeys: BackupPasskey[] = [];
@@ -271,10 +255,31 @@ export function backupPasskeysOf(devices: Record<string, BackupDevice>): BackupP
   return passkeys;
 }
 
+/**
+ * A device's values are checked when they are used (`readableBackupData`),
+ * not here. Another install may run a newer release whose values this one
+ * can't read, and its copy must still be carried through a write.
+ */
 function isBackupDevice(value: unknown): value is BackupDevice {
   if (!isRecord(value)) return false;
   const { updatedAt, data } = value;
-  return typeof updatedAt === "number" && Number.isSafeInteger(updatedAt) && isValidBackupData(data);
+  return typeof updatedAt === "number" && Number.isSafeInteger(updatedAt) && isPlainRecord(data);
+}
+
+/**
+ * The values of a device's copy this release can read. A value that fails
+ * its guard is dropped alone, and so is a list item. The active wallet goes
+ * with its wallet.
+ */
+export function readableBackupData(data: BackupData): BackupData {
+  const readable: BackupData = {};
+  for (const [key, value] of Object.entries(data)) {
+    const kept = backupValueOf(key, value);
+    if (kept !== undefined) readable[key] = kept;
+  }
+  const active = readable[ACTIVE_WALLET_BACKUP_KEY];
+  if (active !== undefined && !walletsOf(readable).some((wallet) => wallet.id === active)) delete readable[ACTIVE_WALLET_BACKUP_KEY];
+  return readable;
 }
 
 export function isValidBackupBody(value: unknown): value is BackupBody {
@@ -289,17 +294,16 @@ export function isValidBackupBody(value: unknown): value is BackupBody {
   );
 }
 
-/** Whether a decrypted body belongs under this header. A mismatch means the clear header was altered. */
+/** Whether a decrypted body belongs under this header. A mismatch means the clear header was changed. */
 export function bodyMatchesHeader(body: BackupStamp, header: BackupStamp): boolean {
   return body.backupId === header.backupId && body.updatedAt === header.updatedAt && body.writer === header.writer;
 }
 
-/** A random `backupId` or `writer`. */
 export function newBackupId(): string {
   return crypto.randomUUID();
 }
 
-/** Throws for a file `decodeBackupFile` would refuse, so a write never replaces a readable backup with one. */
+/** Throws for a file that `decodeBackupFile` would reject. A write never replaces a readable backup with a broken one. */
 export function encodeBackupFile({ header, sealed }: BackupFile): Bytes {
   const { v, backupId, updatedAt, writer, wrapped, passkeys } = header;
   const bytes = new TextEncoder().encode(
@@ -309,7 +313,7 @@ export function encodeBackupFile({ header, sealed }: BackupFile): Bytes {
   return bytes;
 }
 
-/** The file's header and sealed body, or null for bytes that are not a backup this release can read. */
+/** The file's header and sealed body, or null if the bytes aren't a backup this release can read. */
 export function decodeBackupFile(bytes: Uint8Array): BackupFile | null {
   if (bytes.length > MAX_BACKUP_FILE_BYTES) return null;
   try {
@@ -332,7 +336,6 @@ export function encodeBackupBody(body: BackupBody): Bytes {
   return new TextEncoder().encode(JSON.stringify(body));
 }
 
-/** A decrypted body, or null when it is not one. */
 export function decodeBackupBody(bytes: Uint8Array): BackupBody | null {
   try {
     const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));

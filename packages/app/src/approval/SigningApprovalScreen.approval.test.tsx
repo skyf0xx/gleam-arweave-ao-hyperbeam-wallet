@@ -291,6 +291,13 @@ describe("SigningApprovalScreen primary action and warning", () => {
     await screen.findByText(/signing kind not implemented yet/i);
   });
 
+  it("disables Reject while the request is signing", async () => {
+    const onSign = vi.fn(() => new Promise<void>(() => {}));
+    renderScreen({ preview: AO_PREVIEW, onSign });
+    fireEvent.click(primary("Sign"));
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Reject" }).hasAttribute("disabled")).toBe(true));
+  });
+
   it("calls onReject from Reject", () => {
     const props = renderScreen({ preview: AO_PREVIEW });
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));

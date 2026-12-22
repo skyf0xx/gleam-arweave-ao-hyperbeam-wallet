@@ -6,11 +6,10 @@ import { useT } from "../../../i18n";
 import { formatPoints } from "./formatPoints";
 
 /**
- * The place leads because it's what a member acts on, with the gap to the
- * next place under it. The total reads as a balance in the top corner and
- * turns into the percentile on a tap, so only one of them is on screen. Before the first snapshot ranks the
- * wallet, the total leads instead, with the join welcome in the line the
- * gap to the next rank uses later.
+ * The total reads as a balance in the top corner and turns into the
+ * percentile on a tap, so only one of them is on screen. Before the
+ * first snapshot ranks the wallet, the total leads instead, with the
+ * join welcome in the line the gap to the next rank uses later.
  */
 export function Standing({
   score,
@@ -36,7 +35,6 @@ export function Standing({
       {total}
     </span>
   );
-  // The leader skips "Top N%" because an only ranked wallet is also "Top 100%".
   const percent = rank !== 1 && score?.topPercent != null ? t("points.top", { percent: score.topPercent }) : null;
   const [showPercent, setShowPercent] = useState(false);
   const line = welcome ?? toNext;
@@ -49,10 +47,8 @@ export function Standing({
           <p className="text-display-lg font-semibold dark:font-medium leading-[1.1] tracking-[-0.03em] tabular-nums text-foreground">
             {t("points.rank", { rank })}
           </p>
-          {/* After the rank in reading order, drawn on the beam's row. */}
           <div className="absolute right-0 top-[1.5px] -translate-y-1/2 text-body text-muted">
             {percent ? (
-              // The dashed underline says the figure has another reading: the percentile.
               <button
                 type="button"
                 aria-pressed={showPercent}

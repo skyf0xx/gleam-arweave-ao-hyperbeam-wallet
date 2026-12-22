@@ -1,26 +1,15 @@
-/**
- * The runtime worker's view of the approval sheet. It imports nothing
- * native, so the worker bundle stays free of Capacitor; the UI thread draws
- * the sheet and serves it (`serveApprovalSheet`).
- */
 import * as Comlink from "comlink";
 import type { ApprovalPresenterPort } from "@gleam/core";
 import { exposeMethods } from "./comlink-guard";
 
-/** The message a worker sends to ask for the sheet, carrying its ends of both channels. */
 export const APPROVAL_SHEET_REQUEST = "gleam:approval-sheet";
 
-/** What the UI thread answers: the sheet's own queue of requests. */
 export interface SheetControls {
   show(requestId: string): Promise<void>;
   hide(requestId: string): Promise<void>;
 }
 
-/**
- * `ApprovalPresenterPort` for the runtime worker. Two channels, because a
- * comlink endpoint serves one direction: the worker calls the sheet on one,
- * and the sheet reports the user's dismissals on the other.
- */
+// Uses two channels. Each comlink endpoint serves one direction. The worker calls the sheet on one channel. The sheet reports dismissals on the other.
 export function createWorkerApprovalPresenter(scope: { postMessage(message: unknown, transfer: Transferable[]): void }): ApprovalPresenterPort {
   const controls = new MessageChannel();
   const dismissals = new MessageChannel();

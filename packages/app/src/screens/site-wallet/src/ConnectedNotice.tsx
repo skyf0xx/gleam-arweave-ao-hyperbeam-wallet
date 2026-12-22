@@ -17,11 +17,6 @@ export interface ConnectedNoticeProps {
   onClose?: () => void;
 }
 
-/**
- * The small window that opens the first time a site switched to Gleam
- * connects from a click. The site's button still names the other wallet,
- * so this says Gleam answered, and offers the way back.
- */
 export function ConnectedNotice(props: ConnectedNoticeProps) {
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false, networkMode: "always" }, mutations: { networkMode: "always" } } }),

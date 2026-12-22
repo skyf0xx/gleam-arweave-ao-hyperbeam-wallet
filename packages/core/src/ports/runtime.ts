@@ -13,20 +13,16 @@ export interface RuntimeMessage<TPayload = unknown> {
 }
 
 export interface RuntimePort {
-  /**
-   * Sends a message to the given extension context (or the background
-   * context by default when `target` is omitted) and resolves with its
-   * response, or rejects if the receiving context is unreachable.
-   */
+  /** Targets the background context by default when `target` is omitted. */
   send<TPayload, TResponse>(
     message: RuntimeMessage<TPayload>,
     target?: string,
   ): Promise<TResponse>;
 
   /**
-   * Registers a handler for messages of `type`. Returns an unsubscribe
-   * function. Only one handler per `type` is expected to produce a
-   * response — additional listeners observe without responding.
+   * Registers a handler for messages of this type. Returns a function
+   * to remove it. Only one handler per type is expected to send back a
+   * response; any others just observe.
    */
   onMessage<TPayload, TResponse>(
     type: string,

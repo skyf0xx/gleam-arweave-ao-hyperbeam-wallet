@@ -3,11 +3,9 @@ import { trimTrailingSlashes } from "../models/network";
 import { isSuccessStatus } from "../models/http";
 
 /**
- * POSTs an already-signed ANS-104 data item's raw bytes to
- * `<bundlerUrl>/tx`. The bundler's own path is kept, so a bundler that
- * serves under one (`https://upload.ardrive.io/v1`) works as entered.
- * Throws on any non-2xx response, so a caller never reports an id for
- * data the bundler didn't accept.
+ * Posts an already-signed data item's raw bytes to the bundler's `/tx`
+ * path, appended to whatever URL was given. This lets a bundler served
+ * under its own path work as entered.
  */
 export async function postDataItemToBundler(bundlerUrl: string, rawBytes: Uint8Array<ArrayBuffer>): Promise<void> {
   const endpoint = `${trimTrailingSlashes(bundlerUrl)}/tx`;

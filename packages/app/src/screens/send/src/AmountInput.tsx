@@ -2,12 +2,6 @@ import { useLayoutEffect, useRef } from "react";
 import { useLocale } from "../../../i18n";
 import { caretAfter, formatAmountInput, parseAmountEdit } from "./amountInputFormat";
 
-/**
- * The amount field. `value` is the canonical amount (ASCII digits, one "."),
- * shown with the locale's digit grouping as the user types so a long figure
- * stays readable. The caret keeps its place among the digits across the
- * regrouping.
- */
 export function AmountInput({
   value,
   onChange,
@@ -47,7 +41,6 @@ export function AmountInput({
         const caret = event.target.selectionStart ?? raw.length;
         const { inputType, data } = event.nativeEvent as InputEvent;
         const edit = { inputType, data };
-        // The canonical length up to the caret is its place among the digits and the decimal point.
         pendingCaret.current = parseAmountEdit(raw.slice(0, caret), caret, edit, locale).length;
         onChange(parseAmountEdit(raw, caret, edit, locale));
       }}

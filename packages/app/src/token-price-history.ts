@@ -1,10 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { DisplayCurrency, PortfolioHistoryRange, RuntimePort, TokenPriceHistory } from "@gleam/core";
 
-/** Same as the portfolio chart's: a range already loaded this session shows instantly. */
 const STALE_TIME_MS = 5 * 60 * 1000;
 
-/** One token's price over `range`; the token chart and the home rows' range change share its cache entry. */
 export function tokenPriceHistoryQuery(
   runtime: RuntimePort,
   processId: string | null,
@@ -36,7 +34,6 @@ export function useTokenPriceHistory(
   return useQuery({
     ...query,
     enabled: enabled && query.enabled,
-    // The previous range's line stays up while the next one loads, so the chart doesn't collapse between tabs.
     placeholderData: keepPreviousData,
   });
 }

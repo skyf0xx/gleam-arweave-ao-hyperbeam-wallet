@@ -12,7 +12,7 @@ import {
   tokenLogoUrl,
   type TokenMetadataCheck,
 } from "@gleam/core/src/arweave/token-metadata.ts";
-import { AO_TOKEN } from "@gleam/core/src/pricing/index.ts";
+import { AO_TOKEN, impersonatesRegisteredToken, isRegisteredProcessId } from "@gleam/core/src/pricing/index.ts";
 import { errorMessage } from "@gleam/core";
 import type { NetworkSettings, StoragePort, TokenBalance, TokenMetadata } from "@gleam/core";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
@@ -50,10 +50,6 @@ function hostOf(url: string): string {
   }
 }
 
-/**
- * The row fields that come from metadata alone. The ticker falls back to the process id, as the popup expects.
- * A discovered token's logo is still the sender's claim; the popup draws it only once the user shows the row.
- */
 function tokenIdentity(
   address: string,
   metadata: TokenMetadata,
@@ -73,6 +69,11 @@ function tokenIdentity(
     // A token that mints later spawns with a supply of 0, which isn't its supply.
     ...(totalSupply !== null && /^\d+$/.test(totalSupply) && BigInt(totalSupply) > 0n ? { totalSupply } : {}),
     ...(description?.trim() ? { description: description.trim() } : {}),
+    // A process may name itself anything, so a registered token's name is shown as a lookalike.
+    ...(!isRegisteredProcessId(metadata.processId) &&
+    impersonatesRegisteredToken({ ticker: metadata.ticker, name: metadata.name })
+      ? { lookalike: true as const }
+      : {}),
   };
 }
 
@@ -101,11 +102,7 @@ export const isDiscoveredTokensCache = schemaGuard<DiscoveredTokensCache>(
   z.object({ savedAt: z.number(), processIds: z.array(z.string()) }),
 );
 
-/**
- * A token balance, failing over to the other enabled peers when the
- * active one is down. An L1 token reads the peer only as a last resort
- * after the gateway and L1 nodes, so it gets one pass.
- */
+/** An L1 token reads the peer only as a last resort after the gateway and L1 nodes, so it gets one pass, not failover. */
 export async function readBalance(
   storage: StoragePort,
   settings: NetworkSettings,
@@ -127,14 +124,7 @@ export async function loadHiddenProcessIds(storage: StoragePort, address: string
   return stringList(await storage.get<unknown>(`${HIDDEN_PROCESS_IDS_KEY_PREFIX}${address}`));
 }
 
-/**
- * A token's identity and transport. AO is fixed. Any other token comes
- * from its spawn tags, plus, for a legacy token whose Lua sets its
- * ticker and denomination, its `Info` reply. Cached by process id once
- * complete; reviews read `Info` decimals again
- * (`loadTokenMetadataWithFreshDecimals`).
- * Throws with a message the add-token preview can show as-is.
- */
+/** Cached by process id once complete; a review reads `Info` decimals again (`loadTokenMetadataWithFreshDecimals`). */
 export async function loadTokenMetadata(storage: StoragePort, processId: string, settings: NetworkSettings): Promise<TokenMetadata> {
   const gatewayUrl = settings.gatewayUrl;
   if (processId === DEFAULT_AO_PROCESS_ID) return AO_TOKEN_METADATA;
@@ -154,7 +144,7 @@ export async function loadTokenMetadata(storage: StoragePort, processId: string,
         : userErrorMessage("tokenLookupUnreachable", { host: hostOf(gatewayUrl) }),
     );
   }
-  // Gateways that disagree on the decimals leave them unknown, so amounts show unscaled. Not cached: asked again next time.
+  // Gateways disagreeing on decimals leaves them unknown (amounts show unscaled), and uncached, so asked again next time.
   if (check === "disagreed") return metadata;
   if (metadata.transport === "mu" && (metadata.ticker === null || metadata.denomination === null)) {
     try {
@@ -163,28 +153,24 @@ export async function loadTokenMetadata(storage: StoragePort, processId: string,
         ...metadata,
         ticker: info.ticker ?? metadata.ticker,
         name: info.name ?? metadata.name,
-        // Only when the gateways agreed the spawn tags carry none: unconfirmed decimals stay unknown, whatever one CU says.
+        // Only set from Info when gateways agreed the spawn tags carry none; unconfirmed decimals stay unknown either way.
         denomination: metadata.denomination ?? (check === "agreed" ? (info.denomination ?? null) : null),
         logo: info.logo ?? metadata.logo,
       };
     } catch {
-      // Spawn tags alone; not cached, so the next read retries Info.
       return metadata;
     }
   }
   if (metadata.logo === null && metadata.assetClass !== "unique") {
-    // Current `token@1.0` processes keep `logo` in live state, not in spawn tags.
-    // The host that serves this token's balance: arweave-scheduler tokens live on the gateway's node, legacy ones on the peer.
+    // arweave-scheduler tokens serve state from the gateway's node, legacy ones from the peer.
     const stateHost = metadata.transport === "l1" ? gatewayUrl : settings.activePeerUrl;
     try {
       if (stateHost === null) return metadata;
       metadata = { ...metadata, logo: await readTokenStateLogo(processId, stateHost) };
     } catch {
-      // Not cached, so the next read asks again; the row just shows letters meanwhile.
       return metadata;
     }
   }
-  // Unchecked decimals aren't kept, so the next read checks them again.
   if (check === "unconfirmed") return metadata;
   // A cache fill: the value comes from the network, not from what was stored.
   // eslint-disable-next-line gleam/no-storage-read-modify-write
@@ -192,15 +178,7 @@ export async function loadTokenMetadata(storage: StoragePort, processId: string,
   return metadata;
 }
 
-/**
- * `loadTokenMetadata`, with a legacy token's decimals read again from its
- * `Info`. The token's owner can change them by upgrading its Lua, so a
- * review reads them fresh. Spawn-tag decimals are fixed at spawn, and a
- * failed read keeps the cached value. The spawn tags are checked across
- * gateways as on the first load: only gateways that agree the tags carry
- * no decimals let `Info` set them, so one gateway can't hand the scale to
- * a single `Info` reply.
- */
+/** A token's owner can change decimals by upgrading its Lua; a failed read keeps the cached value. Only gateways that agree the spawn tags carry none let `Info` set them, so one gateway can't hand the scale to a single `Info` reply. */
 export async function loadTokenMetadataWithFreshDecimals(
   storage: StoragePort,
   processId: string,
@@ -235,12 +213,7 @@ export async function tryTokenMetadata(storage: StoragePort, processId: string, 
   }
 }
 
-/**
- * One token row. A failed read marks only this row unavailable, with the
- * reason, rather than failing every other token's balance too. A token
- * whose denomination can't be confirmed is unavailable as well: scaling
- * its quantity by a guess could be off by orders of magnitude.
- */
+/** A failed read marks only this row unavailable, rather than failing every other token's balance too. */
 export async function tokenRow(
   storage: StoragePort,
   address: string,

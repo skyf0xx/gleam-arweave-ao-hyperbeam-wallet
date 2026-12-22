@@ -9,17 +9,10 @@ export interface PointsTokenRowProps {
   runtime: RuntimePort;
   wallet: WalletSummary;
   onOpen: () => void;
-  /** Draws the Gleam mark; without it the row shows GLM letters, like any token with logos off. */
   showLogo?: boolean;
   className?: string;
 }
 
-/**
- * Gleam Points as a row in the token list. It reads
- * like a balance but isn't a token: no USD value and no send action, and
- * its icon is the Gleam mark rather than a ticker glyph, marking it as
- * Gleam's own. Clicking opens the Points screen.
- */
 export function PointsTokenRow({ runtime, wallet, onOpen, showLogo = true, className }: PointsTokenRowProps) {
   const t = useT();
   const standing = usePointsStanding(runtime, wallet);
@@ -46,7 +39,6 @@ export function PointsTokenRow({ runtime, wallet, onOpen, showLogo = true, class
   );
 }
 
-/** Same footprint as `TokenGlyph`, holding the Gleam mark instead of a ticker. */
 function PointsIcon() {
   return <img src={GLEAM_POINTS_ICON_URL} alt="" aria-hidden="true" className="h-[30px] w-[30px] flex-shrink-0 object-contain dark:opacity-90" />;
 }

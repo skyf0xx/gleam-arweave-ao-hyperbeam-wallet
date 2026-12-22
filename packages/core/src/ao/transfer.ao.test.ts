@@ -150,6 +150,21 @@ describe("AO submitTransfer", () => {
     await expect(submitTransfer(signerFromJwk(jwk, ""), PROCESS_ID, RECIPIENT, "1")).rejects.toThrow(/failed \(400\): bad item/);
   });
 
+  it("posts through the fetch it is given", async () => {
+    globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new Error("used the global fetch"));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
+    const unsigned = prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "1");
+
+    await finishTransfer(unsigned, await signDataItemWithSigner(unsigned, signerFromJwk(jwk, "")), jwk.n, fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledWith(AO_LEGACY_MU_URL, expect.objectContaining({ method: "POST" }));
+  });
+
+  it("says the send may have gone through when the MU post times out", async () => {
+    globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new DOMException("signal timed out", "TimeoutError"));
+    await expect(submitTransfer(signerFromJwk(jwk, ""), PROCESS_ID, RECIPIENT, "1")).rejects.toThrow(/may have gone through/);
+  });
+
   it("propagates a network failure reaching the MU", async () => {
     globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new Error("network error"));
     await expect(submitTransfer(signerFromJwk(jwk, ""), PROCESS_ID, RECIPIENT, "1")).rejects.toThrow(/network error/);
@@ -198,5 +213,32 @@ describe("AO prepareTransfer / finishTransfer", () => {
     expect(() => prepareTransfer(jwk.n, PROCESS_ID, "not-an-id", "1")).toThrow(/recipient must be a 32-byte Arweave id/);
     expect(() => prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "1.5")).toThrow(/whole number/);
     expect(() => prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "-1")).toThrow(/whole number/);
+    expect(() => prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "0")).toThrow(/positive whole number/);
+    expect(() => prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "007")).toThrow(/positive whole number/);
+  });
+});
+
+describe("AO finishTransfer's post to the MU", () => {
+  async function signedTransfer() {
+    const unsigned = prepareTransfer(jwk.n, PROCESS_ID, RECIPIENT, "42");
+    return { unsigned, signature: await signRsaPss(signerFromJwk(jwk, ""), await dataItemSignatureData(unsigned)) };
+  }
+
+  it("gives the post a timeout", async () => {
+    const fetchMock = stubMu();
+    const { unsigned, signature } = await signedTransfer();
+    await finishTransfer(unsigned, signature, jwk.n);
+    expect(fetchMock.mock.calls[0]![1]!.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("cuts the MU's error body short in the message", async () => {
+    stubMu(new Response("x".repeat(100_000), { status: 500 }));
+    const { unsigned, signature } = await signedTransfer();
+    const message = await finishTransfer(unsigned, signature, jwk.n).then(
+      () => "",
+      (caught: unknown) => (caught as Error).message,
+    );
+    expect(message).toContain("(500)");
+    expect(message.length).toBeLessThan(400);
   });
 });

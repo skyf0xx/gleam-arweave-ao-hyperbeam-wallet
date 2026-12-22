@@ -1,33 +1,5 @@
 #!/usr/bin/env node
 // @ts-check
-// Walks a full release end to end, pausing at each step a human has to do
-// (merge a PR, watch CI, upload to the Chrome Web Store) rather than trying
-// to script past them.
-//
-//   pnpm release:all <major|minor|patch> --kdbx <path-to-keepassxc-db>
-//   pnpm release:all <major|minor|patch> --key <path-to-private-key>
-//
-// Stages:
-//   1. Refuse unless CHANGELOG.md has notes for the new version (they may
-//      be uncommitted), bump the extension and both mobile apps
-//      (scripts/app-versions.mjs), commit both, push a branch, open a PR.
-//      Stops here: merge it yourself (release-gate.mjs also requires
-//      security/audits/v<version>.md to exist with no open critical/high
-//      findings — write that first if it's missing).
-//   2. Pull master, check the app versions and the invite-link host's
-//      .well-known files, run scripts/release.mjs --yes (signed tag + push).
-//      Confirms before tagging, since a tag CI has already built on is not
-//      something to casually re-push.
-//   3. Wait for you to confirm the draft GitHub Release (with its zip and
-//      release-manifest.json) exists for that tag. release-app.sh
-//      android-apk publishes it later, after adding the APK.
-//   4. Ask you to run scripts/verify-release.sh in another terminal (it
-//      rebuilds from source, running npm code), then run
-//      scripts/pack-release.sh, which checks the Release's zip against the
-//      manifest and its attestation, runs no npm code, and signs a .crx with
-//      your local key, unlocking the KeePassXC database if you passed --kdbx.
-//      The key is never read by CI, only passed to this script.
-//   5. Remind you to upload the .crx by hand; that step stays manual.
 import { execFileSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import process from "node:process";
@@ -40,7 +12,6 @@ import { checkWellKnown } from "./well-known.mjs";
 
 const REMOTE = "origin";
 const BRANCH = "master";
-// A release must not ship apps whose invite and attest links cannot verify.
 const WELL_KNOWN_REQUIRED = true;
 
 /**
@@ -79,11 +50,7 @@ const signWith = kdbx ? ["--kdbx", kdbx] : ["--key", /** @type {string} */ (key)
 
 const root = repoRoot(process.cwd());
 if (root === null) refuse("not inside a git repository");
-// The new version's notes may be written but not yet committed: they go
-// into the bump PR.
 assertCleanBranch(root, BRANCH, `; start release:all from ${BRANCH}`, refuse, [CHANGELOG_FILE]);
-
-// --- stage 1: bump, commit, PR -------------------------------------------
 
 const current = readVersions(root).extension;
 const [maj, min, patch] = current.split(".").map(Number);
@@ -122,8 +89,6 @@ process.stdout.write(
 );
 await pause("Merge the PR, then");
 
-// --- stage 2: tag and push -------------------------------------------------
-
 process.stdout.write("\n== Stage 2: tag and push ==\n");
 run("git", ["checkout", BRANCH], root);
 run("git", ["pull", "--ff-only", REMOTE, BRANCH], root);
@@ -149,27 +114,17 @@ process.stdout.write(`about to create signed tag v${next} and push it to ${REMOT
 await pause(`Confirm you want to tag and push v${next},`);
 run("node", ["scripts/release.mjs", "--yes"], root);
 
-// --- stage 3: wait for the GitHub Release -----------------------------------
-
 process.stdout.write("\n== Stage 3: CI build ==\n");
 process.stdout.write(`release.yml is now building and attesting v${next} from the pushed tag.\n`);
 await pause(`Watch it finish, confirm the draft GitHub Release for v${next} has its zip and release-manifest.json, then`);
 
-// --- stage 4: pack and sign -------------------------------------------------
-
-// The rebuild runs the whole dependency tree, so it stays out of the
-// process that unlocks the key.
 await pause(
   `In another terminal session, run scripts/verify-release.sh v${next} and check it passes, then`,
 );
 
-// Readline keeps the terminal in raw mode while open, which would swallow the
-// Enter on keepassxc-cli's password prompt.
 rl.close();
 process.stdout.write("\n== Stage 4: verify and sign ==\n");
 run("scripts/pack-release.sh", [`v${next}`, ...signWith], root);
-
-// --- stage 5: upload ---------------------------------------------------------
 
 process.stdout.write(
   `\n== Stage 5 ==\nUpload ${root}/v${next}.crx to the Chrome Web Store Developer Dashboard.\n` +

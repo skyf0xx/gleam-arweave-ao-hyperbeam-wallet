@@ -6,18 +6,15 @@ export interface ThemeContextValue {
   setTheme: (theme: ThemePreference) => void;
 }
 
-/**
- * `App` drives its root `data-theme` from its own state, so a toggle has to
- * change that state too: writing only `documentElement` leaves the root on
- * the theme it had at init. Null outside `App` (screen tests).
- */
+// `App` drives its root `data-theme` from its own state. A toggle must go
+// through `setTheme`. Writing only `documentElement` leaves the root on
+// whatever theme it had at startup.
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function useSharedTheme(): ThemeContextValue | null {
   return useContext(ThemeContext);
 }
 
-/** Light is the unmarked default; every other theme names itself in `data-theme`. */
 export function themeAttribute(theme: ThemePreference): string | undefined {
   return theme === "light" ? undefined : theme;
 }
@@ -28,7 +25,6 @@ export function applyDocumentTheme(theme: ThemePreference) {
   else document.documentElement.removeAttribute("data-theme");
 }
 
-/** The stored theme; a read failure falls back to light rather than blocking the caller. */
 export async function loadStoredTheme(runtime: RuntimePort): Promise<ThemePreference> {
   try {
     const settings = await runtime.send<void, ThemeSettings>({ type: "getThemePreference", payload: undefined });
@@ -38,19 +34,15 @@ export async function loadStoredTheme(runtime: RuntimePort): Promise<ThemePrefer
   }
 }
 
-/**
- * Reads the stored theme and applies it to the document and the caller's
- * state. A document that outlives a view keeps whatever attribute the last
- * toggle left, and `[data-theme="dark"]` matches any ancestor, so reset it
- * from the stored preference rather than trust it.
- */
+// A document that outlives a view keeps whatever theme attribute the last
+// toggle set, and a dark ancestor's attribute matches too. Reset it from
+// the stored preference instead of trusting what's already there.
 export async function applyStoredTheme(runtime: RuntimePort, setTheme: (theme: ThemePreference) => void): Promise<void> {
   const stored = await loadStoredTheme(runtime);
   setTheme(stored);
   applyDocumentTheme(stored);
 }
 
-/** Silica's sky, behind every screen (theme.css). */
 export function Sky() {
   return <div aria-hidden="true" data-testid="sky" className="gleam-sky" />;
 }

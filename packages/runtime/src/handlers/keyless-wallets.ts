@@ -27,12 +27,7 @@ const HARDWARE_METHOD_NAME: Record<HardwareWalletMethod, string> = {
 };
 const AIRGAP_WALLET_NAME = "Air-gapped phone";
 
-/**
- * Adds a wallet whose key lives on a Keystone or Ledger. Only the public
- * key and device details are stored. No password is asked for, so a
- * vault that has one must already be unlocked: otherwise this would add
- * a wallet to a locked Gleam.
- */
+/** Asks for no password. A vault that has one must already be unlocked, or this would add a wallet to a locked Gleam. */
 export async function addHardwareWallet(
   storage: StoragePort,
   keySession: KeySession,
@@ -97,18 +92,13 @@ export async function addHardwareWallet(
     wallets.push(wallet);
     await saveWallets(storage, wallets);
     await storage.set(ACTIVE_WALLET_ID_KEY, wallet.id);
-    // loadSession lists every hardware wallet, so this adds the new one to
-    // an unlocked session, or starts one for a vault without a password.
+    // loadSession lists every hardware wallet. This adds the new one to an unlocked session, or starts one for a vault with no password.
     await loadSession(storage, keySession, wallets);
 
     return toSummary(wallet);
   });
 }
 
-/**
- * Why a keyfile can't be imported for an address a hardware or watch
- * wallet already holds, or null when `existing` is a keyfile wallet.
- */
 export async function keylessAddressError(existing: Wallet): Promise<Error | null> {
   const { name } = existing;
   if (existing.method === "watch") return new Error(userErrorMessage("addressInGleamWatch", { name }));
@@ -116,10 +106,7 @@ export async function keylessAddressError(existing: Wallet): Promise<Error | nul
   return new Error(userErrorMessage((await isAirgapWallet(existing)) ? "addressAdded" : "addressInGleamHardware", { name }));
 }
 
-/**
- * Adds an address to follow, with no key. Like a hardware wallet it asks
- * for no password, so a vault that has one must already be unlocked.
- */
+/** Like a hardware wallet, asks for no password. A vault that has one must already be unlocked. */
 export async function addWatchWallet(
   storage: StoragePort,
   keySession: KeySession,
@@ -210,11 +197,7 @@ export async function renameWallet(
   });
 }
 
-/**
- * Records that the user confirmed they backed up this wallet's keyfile.
- * Called by `downloadKeyfile` once the keyfile is saved, never on a
- * cancelled or failed download.
- */
+/** Called by `downloadKeyfile` once the keyfile is saved, never on a cancelled or failed download. */
 export async function confirmWalletBackup(
   storage: StoragePort,
   keySession: KeySession,

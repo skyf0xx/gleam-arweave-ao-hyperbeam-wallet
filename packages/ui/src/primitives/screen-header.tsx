@@ -4,25 +4,15 @@ import { cn } from "./cn";
 import { useUiLabels } from "../labels";
 import { BackIcon } from "./icons";
 
-/**
- * The back-button + centered title header shared by every multi-step
- * screen. The token-consuming, shared version of the pattern
- * `components/onboarding/ScreenHeader.tsx` built ad hoc with hardcoded
- * hex values before this package's token layer existed.
- */
 export interface ScreenHeaderProps {
   title?: string;
-  /** Takes the title's place, e.g. a row of tabs. */
+  /** Replaces the title, such as with a row of tabs. */
   center?: ReactNode;
   onBack?: () => void;
-  /**
-   * While true the system back press (Android) is consumed without leaving, for a screen whose
-   * action is in flight. The arrow on screen is the caller's own business and is unchanged.
-   */
+  /** While true, the Android back press doesn't leave the screen. Use it while the screen's action is in flight. */
   busy?: boolean;
   end?: ReactNode;
   subtitle?: ReactNode;
-  /** Accessible name of the back arrow. */
   backLabel?: string;
   className?: string;
 }

@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { LANGUAGES, type Language } from "./define";
 
-/** `system` follows the device; anything else is the user's pick. */
 export type LanguagePreference = "system" | Language;
 
 const STORAGE_KEY = "gleam:language";
@@ -12,16 +11,13 @@ function isLanguage(value: unknown): value is Language {
   return LANGUAGES.some((language) => language.code === value);
 }
 
-/** Maps a BCP 47 tag from the browser or OS to the closest language we ship, or English. */
 export function matchLanguage(tag: string | undefined): Language {
   if (!tag) return "en";
   const lower = tag.toLowerCase();
   const base = lower.split(/[-_]/)[0];
   if (base === "zh") {
-    // Traditional script or the regions that write it; a bare `zh` is Simplified.
     return /hant|[-_](tw|hk|mo)\b/.test(lower) ? "zh-TW" : "zh-CN";
   }
-  // European Portuguese readers get Brazilian rather than English.
   if (base === "pt") return "pt-BR";
   // `in` is the legacy code Android still reports for Indonesian.
   if (base === "in") return "id";
@@ -60,10 +56,6 @@ export function getLanguage(): Language {
   return resolveLanguage(preference);
 }
 
-/**
- * The choice lives in `localStorage` so the popup, side panel and approval
- * windows of the extension (one origin) agree; the phone keeps its own.
- */
 export function setLanguagePreference(next: LanguagePreference): void {
   preference = next;
   try {
@@ -103,7 +95,6 @@ export function useLanguagePreference(): LanguagePreference {
   return useSyncExternalStore(subscribe, getLanguagePreference, () => "system");
 }
 
-/** The language in use now; components re-render when it changes. */
 export function useLanguage(): Language {
   return useSyncExternalStore(subscribe, getLanguage, () => "en");
 }

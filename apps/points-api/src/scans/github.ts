@@ -16,45 +16,32 @@ import {
 export const DEFAULT_GITHUB_REPO = "skyf0xx/gleam-arweave-ao-hyperbeam-wallet";
 
 export interface Release {
-  /** `x.y.z`, the tag without its `v`. */
   release: string;
-  /** The commit the tag points at. */
   commit: string;
 }
 
-/** A surface function and the area (its file's tier) it is scanned in. */
 export interface ReleaseFunction extends SurfaceFunction {
   area: ScanAreaId;
-  /** SHA-256 of the function's lines, so a scan of it on one release counts on another where it is unchanged. */
   fingerprint: string;
 }
 
-/**
- * Hex SHA-256 of lines `startLine`..`endLine` (1-based, split on `\n` as the
- * scan lexer numbers them) of `text`: the function's text, wherever in the
- * file it sits.
- */
+// Hashes lines startLine to endLine. Lines are 1-based and split on newlines, as the scan lexer counts them.
 export function functionFingerprint(text: string, fn: { startLine: number; endLine: number }): string {
   const lines = text.split("\n").slice(fn.startLine - 1, fn.endLine);
   return createHash("sha256").update(lines.join("\n")).digest("hex");
 }
 
-/** The security-surface files at a commit, read once and kept. */
 export interface ReleaseFiles {
   files: ReadonlyMap<string, string>;
-  /** Every function a challenge may name, and the coverage denominator. */
   functions: readonly ReleaseFunction[];
 }
 
 export interface GithubClient {
-  /** The newest published, non-draft, non-prerelease release; null when there is none. */
   latestRelease(): Promise<Release | null>;
-  /** The commit a release's tag points at; null when the tag doesn't exist. */
   releaseCommit(release: string): Promise<string | null>;
   filesAt(commit: string): Promise<ReleaseFiles>;
 }
 
-/** GitHub didn't answer usefully; the request can be retried later. */
 export class GithubUnavailableError extends Error {}
 
 export interface GithubClientOptions {
@@ -62,17 +49,13 @@ export interface GithubClientOptions {
   repo?: string;
   token?: string;
   now?: () => number;
-  /** Per request. */
   requestTimeoutMs?: number;
-  /** For reading all of a commit's files. */
   loadTimeoutMs?: number;
 }
 
-/** How long answers and failures are remembered; also what callers tell clients to wait. */
 export const GITHUB_RETRY_SECONDS = 60;
 const POSITIVE_TTL_MS = 5 * 60_000;
 const NEGATIVE_TTL_MS = GITHUB_RETRY_SECONDS * 1000;
-/** An expired answer is still served this long while GitHub fails. */
 const STALE_GRACE_MS = 10 * 60_000;
 const MAX_CACHED_COMMITS = 4;
 const MAX_CACHED_RELEASES = 32;
@@ -82,15 +65,8 @@ const MAX_TAG_DEPTH = 3;
 const SHA = /^[0-9a-f]{40}$/;
 const API = "https://api.github.com";
 
-/**
- * Answers keyed by name, with three rules that keep one slow or failing
- * GitHub from using up its unauthenticated quota (60 an hour):
- * concurrent loads of a key share one request; a failure (or a `ttl`
- * shorter than the success one, such as a 404) is remembered for a minute,
- * during which an answer that expired less than ten minutes ago is served
- * instead; and the oldest-used entries go first once `max` is reached,
- * except a pinned key.
- */
+// Concurrent loads share one request. A failure is remembered for a minute.
+// This stops one slow or failing GitHub call from using up the 60-an-hour unauthenticated quota.
 class Memo<T> {
   private readonly entries = new Map<string, { value: T; expiresAt: number }>();
   private readonly failures = new Map<string, { error: Error; expiresAt: number }>();
@@ -154,7 +130,7 @@ export function createGithubClient(options: GithubClientOptions = {}): GithubCli
   const loadTimeoutMs = options.loadTimeoutMs ?? 60_000;
 
   async function get(url: string, signal?: AbortSignal): Promise<Response> {
-    // The token goes to the API only; raw.githubusercontent.com needs none for a public repo.
+    // The token is sent only to the API. raw.githubusercontent.com needs no token for a public repo.
     const headers: Record<string, string> = {
       accept: "application/vnd.github+json",
       "user-agent": "gleam-points-api",
@@ -179,8 +155,6 @@ export function createGithubClient(options: GithubClientOptions = {}): GithubCli
     }
   }
 
-  // Annotated tags (the release script signs them) point at a tag object,
-  // which points at the commit; a lightweight tag points at the commit.
   async function resolveTag(release: string): Promise<string | null> {
     type Ref = { object?: { type?: string; sha?: string } };
     let ref = await api<Ref>(`git/ref/tags/v${release}`);
@@ -195,8 +169,8 @@ export function createGithubClient(options: GithubClientOptions = {}): GithubCli
     throw new GithubUnavailableError(`The tag v${release} doesn't resolve to a commit.`);
   }
 
-  // The latest release's commit and files are never evicted, so listing an
-  // old release can't push out what challenges and submissions need.
+  // The latest release's commit and files are never evicted.
+  // Listing an old release cannot push out what challenges and submissions need.
   let latestCommit: string | undefined;
   let latestReleaseName: string | undefined;
 
@@ -244,7 +218,6 @@ export function createGithubClient(options: GithubClientOptions = {}): GithubCli
       throw new GithubUnavailableError(`security/surface.txt is malformed: ${String(cause)}`);
     }
 
-    // A file over the cap is left out; no challenge names it.
     const wanted = surfaceFiles(entries, [...blobs.keys()].filter(isScannablePath)).filter(
       (path) => blobs.get(path)! <= MAX_SCAN_FILE_BYTES,
     );

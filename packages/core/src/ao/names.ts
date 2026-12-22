@@ -5,26 +5,24 @@ import { tagMap, type Tag } from "../models/tag";
 import { isPlainRecord } from "../models/guards";
 
 /**
- * Permaweb Names: a name is a `carrier@1.0` process (a supply-1 asset on
- * `arweave-scheduler@1.0`) that this namespace's path manifest maps the
- * name to. The manifest, not the process's own `name` tag, is what makes
- * a carrier the name: anyone can spawn a carrier tagged `name=alice`.
+ * Permaweb Names: a name is a carrier process, a supply-1 asset, that
+ * this namespace's path manifest maps the name to. The manifest is what
+ * makes a carrier the real name, not its own name tag. Anyone can spawn
+ * a carrier tagged with any name they like.
  */
 export const PERMAWEB_NAMESPACE_ID = "fQXYPE9MAcfI1wV2CwJ3sJIhgT9btBOlYFOKFDGhAs0";
 
-/** The namespace's labels: lowercase, digits, `-`, and `_` for undername-style names. */
 const NAME_LABEL = /^[a-z0-9_-]{1,75}$/;
 const DID_PREFIX = "uri-did-ar-";
 const LIVE_ORDER_STATUSES: ReadonlySet<string> = new Set(["open", "reserved"]);
 
 export interface CarrierHolding {
-  /** `listed`: the holder escrowed it into an open sale order, so it can't be sent. */
+  /** `listed` means the holder put it into an open sale order. It can't be sent while listed. */
   status: "held" | "listed";
   /** The id the name points to, when the state names one. */
   target?: string;
 }
 
-/** The label a name carrier's spawn tags claim, or null when the tags aren't a name carrier's. */
 export function nameCarrierLabel(tags: Tag[]): string | null {
   const t = tagMap(tags);
   if (t.device !== "process@1.0" || t["execution-device"] !== "carrier@1.0") return null;
@@ -34,10 +32,10 @@ export function nameCarrierLabel(tags: Tag[]): string | null {
 }
 
 /**
- * HyperBEAM nodes return state keys lowercased, with `_` as `-`, and some
- * wrap an address as `uri-did-ar-<address><suffix>`. Both sides are
- * folded the same way before comparing: finding another address that
- * folds to the same 43 characters is out of reach.
+ * Node state keys come back lowercased, with underscores as dashes, and
+ * some wrap an address with a prefix and suffix. Both sides are folded
+ * the same way before comparing. Finding a different address that folds
+ * to the same 43 characters isn't practically possible.
  */
 function foldAccount(key: string): string {
   const bare = key.startsWith(DID_PREFIX) ? key.slice(DID_PREFIX.length) : key;
@@ -54,7 +52,6 @@ function isOne(value: unknown): boolean {
 
 const orderSchema = z.object({ creator: z.unknown().optional(), quantity: z.unknown().optional(), status: z.unknown().optional() });
 
-/** A carrier's `/now` state: what is read of `balances` and `orders` when each is an object, and nothing when it isn't. */
 const carrierStateSchema = z.object({
   "execution-device": z.literal("carrier@1.0"),
   value: z.unknown().optional(),
@@ -62,7 +59,6 @@ const carrierStateSchema = z.object({
   orders: z.record(z.string(), z.unknown()).catch({}),
 });
 
-/** What `address` has of the carrier whose `/now` state this is, or null when it has nothing. */
 export function readCarrierHolding(state: unknown, address: string): CarrierHolding | null {
   const parsed = carrierStateSchema.safeParse(state);
   if (!parsed.success) return null;
@@ -89,11 +85,8 @@ function carrierTarget(value: unknown): string | undefined {
   return typeof target === "string" && ARWEAVE_ID.test(target) ? target : undefined;
 }
 
-/**
- * The carrier's current state, from the first of `hosts` that returns it
- * as JSON. Throws when none does, so a caller can tell an outage from
- * "not held".
- */
+// Throws when no host returns valid JSON. That lets a caller tell an
+// outage apart from "not held".
 export async function readCarrierState(processId: string, hosts: readonly string[], fetchImpl: typeof fetch): Promise<unknown> {
   let lastError: unknown = new Error("no host to read the carrier from");
   for (const host of hosts) {
@@ -114,12 +107,11 @@ export async function readCarrierState(processId: string, hosts: readonly string
 }
 
 /**
- * Whether the namespace maps `label` to `processId`. A gateway resolving
- * `/<namespace>/<label>` answers with the entry's tags, and the last step
- * of its `hashpath` header is the process the path resolved to. Two hosts
- * must resolve it to the same process, so one lying gateway can't put a
- * name on a carrier the namespace doesn't give it. A host that can't
- * resolve the path proves nothing, so the next one is asked.
+ * Whether the namespace maps a label to a process id. A gateway
+ * resolving the namespace path returns a `hashpath` header whose last
+ * step is the resolved process. This needs two hosts to agree: a single
+ * lying gateway can't put a name on the wrong carrier. A host that
+ * can't resolve the path proves nothing, so the next one is asked instead.
  */
 export async function isNamespaceEntry(
   label: string,
@@ -135,13 +127,13 @@ export async function isNamespaceEntry(
       if (!response.ok) continue;
       if (hashpathTarget(response.headers.get("hashpath")) === processId && ++confirmations >= 2) return true;
     } catch {
-      // Ask the next host.
+      // Try the next host.
     }
   }
   return false;
 }
 
-/** `ao:<base>/ao:<step>.<id>` → `<id>`. */
+// The hashpath format is `ao:<base>/ao:<step>.<id>`.
 export function hashpathTarget(hashpath: string | null): string | undefined {
   if (!hashpath) return undefined;
   const last = hashpath.slice(hashpath.lastIndexOf("/") + 1);

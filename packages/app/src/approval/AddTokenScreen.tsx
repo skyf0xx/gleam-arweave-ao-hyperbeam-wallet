@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AddTokenApprovalPreview } from "@gleam/core";
-import { MemorableAddress } from "@gleam/ui/src/components/wallet/index.ts";
+import { LookalikeBadge, MemorableAddress } from "@gleam/ui/src/components/wallet/index.ts";
 import { useAddressIdentity } from "../address-identity";
 import { useT } from "../i18n";
 import { errorText } from "../i18n/errors";
@@ -57,9 +57,9 @@ export function AddTokenScreen({ origin, siteIcon, preview, onReject, onAdd }: A
               <UntrustedText text={preview.name} />
             </span>
           ) : null}
+          {preview.lookalike ? <LookalikeBadge /> : null}
         </div>
 
-        {/* In silica, one lens holds both addresses and what adding the token means. */}
         <div className="gleam-lens-down flex flex-col gap-5 silica:-mx-6 silica:px-6 silica:pb-6 silica:pt-4 phone:silica:-mx-5 phone:silica:px-5">
           <Field label={t("approval.processId")}>
             <MemorableAddress

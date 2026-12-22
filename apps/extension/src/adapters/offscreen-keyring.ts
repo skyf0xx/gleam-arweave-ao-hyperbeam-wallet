@@ -23,7 +23,6 @@ export interface KeyringPortSender extends MessageSenderLike {
   documentId?: string;
 }
 
-/** The background's end of a `runtime.onConnect` port. */
 export interface KeyringBackgroundPort {
   name: string;
   sender?: KeyringPortSender;
@@ -33,28 +32,19 @@ export interface KeyringBackgroundPort {
   onDisconnect: { addListener(listener: () => void): void };
 }
 
-/** The `chrome.offscreen` and `chrome.runtime` calls `OffscreenKeyring` needs. */
 export interface OffscreenHost {
   hasDocument(): Promise<boolean>;
   createDocument(): Promise<void>;
   closeDocument(): Promise<void>;
-  /** Whether a port named `KEYRING_PORT_NAME` really comes from the keyring document. */
   isKeyringSender(sender: KeyringPortSender | undefined): Promise<boolean>;
 }
 
 export interface KeyringIdentity {
   extensionId: string;
-  /** `runtime.getURL("/keyring.html")`. */
   keyringUrl: string;
 }
 
-/**
- * Chrome fills in the sender, so a page can't forge it. A content script
- * has a `tab` and the page's URL; the popup, side panel and approval
- * window have their own URLs; another extension has another id. When
- * Chrome reports a `documentId`, it must also be the live offscreen
- * document's.
- */
+// Chrome sets the sender, and a page cannot forge it. A reported `documentId` must match the live offscreen document.
 export function isKeyringSender(
   sender: KeyringPortSender | undefined,
   identity: KeyringIdentity,
@@ -75,21 +65,9 @@ interface Pending {
 const REQUEST_TIMEOUT_MS = 15_000;
 const CONNECT_TIMEOUT_MS = 5_000;
 
-/**
- * `SessionKeyStorePort` over the keyring offscreen document. The JWK
- * crosses to it once, in `importKey`; afterwards only signatures and
- * plaintexts come back.
- *
- * The keyring connects to the background, not the other way round: a
- * port the background opened would reach every extension page that
- * listens on `runtime.onConnect`, while a message posted on the
- * receiving end reaches only the opener. `accept` vets each incoming
- * port; requests wait for an accepted one.
- *
- * Only `importKey` creates the document. Every other call treats a
- * missing document (closed on lock, or gone after a crash) as "no keys",
- * so a wallet whose keys vanished reads as locked rather than failing.
- */
+// Keys live in the keyring offscreen document. The JWK crosses once, in `importKey`.
+// The keyring connects to the background. A port the background opened would reach every extension page.
+// Only `importKey`, `importBackupKey` and `fileUrl` create the document. Other calls treat a missing one as no keys. Vanished keys read as locked.
 export class OffscreenKeyring implements SessionKeyStorePort {
   private readonly createOnce = singleFlight(() =>
     this.host.createDocument().catch(async (error: unknown) => {
@@ -97,6 +75,9 @@ export class OffscreenKeyring implements SessionKeyStorePort {
     }),
   );
   private port: KeyringBackgroundPort | null = null;
+  /** True while the document is open only to serve file URLs, e.g. a keyfile saved while locked. */
+  private openForFilesOnly = false;
+  private liveFileUrls = 0;
   private portWaiters: Array<(port: KeyringBackgroundPort) => void> = [];
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
@@ -106,14 +87,13 @@ export class OffscreenKeyring implements SessionKeyStorePort {
     private readonly timeouts = { requestMs: REQUEST_TIMEOUT_MS, connectMs: CONNECT_TIMEOUT_MS },
   ) {}
 
-  /** For `runtime.onConnect`. Ignores other port names; disconnects an impostor using the keyring's. */
   async accept(port: KeyringBackgroundPort): Promise<void> {
     if (port.name !== KEYRING_PORT_NAME) return;
     let trusted = false;
     try {
       trusted = await this.host.isKeyringSender(port.sender);
     } catch {
-      // Treat an unverifiable sender as untrusted.
+    // A throw leaves the sender untrusted.
     }
     if (!trusted) {
       port.disconnect();
@@ -123,6 +103,7 @@ export class OffscreenKeyring implements SessionKeyStorePort {
   }
 
   async importKey(walletId: string, jwk: JWKInterface): Promise<void> {
+    this.openForFilesOnly = false;
     await this.ensureDocument();
     await this.request({ op: "import", walletId, jwk });
   }
@@ -151,6 +132,7 @@ export class OffscreenKeyring implements SessionKeyStorePort {
   }
 
   async importBackupKey(raw: Bytes): Promise<void> {
+    this.openForFilesOnly = false;
     await this.ensureDocument();
     await this.request({ op: "importBackup", raw: bytesToBase64(raw) });
   }
@@ -170,28 +152,60 @@ export class OffscreenKeyring implements SessionKeyStorePort {
     await this.request({ op: "removeBackup" });
   }
 
-  /** Clears the keys, then closes the document, so its whole heap goes too. */
+  // A document opened here holds no keys, so it closes once its last URL is revoked.
+  async fileUrl(bytes: Uint8Array, mimeType: string): Promise<string> {
+    if (!(await this.host.hasDocument())) this.openForFilesOnly = true;
+    await this.ensureDocument();
+    this.liveFileUrls += 1;
+    try {
+      return await this.request({ op: "fileUrl", mimeType, data: bytesToBase64(bytes) });
+    } catch (error) {
+      await this.releaseFileUrl();
+      throw error;
+    }
+  }
+
+  // A closed document has already dropped every URL it served.
+  async revokeFileUrl(url: string): Promise<void> {
+    try {
+      if (await this.host.hasDocument()) await this.request({ op: "revokeFileUrl", url });
+    } finally {
+      await this.releaseFileUrl();
+    }
+  }
+
   async clear(): Promise<void> {
     if (!(await this.host.hasDocument())) return;
     try {
       await this.request({ op: "clear" });
     } finally {
-      await this.host.closeDocument().catch(async (error: unknown) => {
-        if (await this.host.hasDocument()) throw error;
-      });
+      await this.closeDocument();
     }
   }
 
+  private async releaseFileUrl(): Promise<void> {
+    this.liveFileUrls = Math.max(0, this.liveFileUrls - 1);
+    if (this.liveFileUrls > 0 || !this.openForFilesOnly) return;
+    if (await this.host.hasDocument()) await this.closeDocument();
+  }
+
+  private async closeDocument(): Promise<void> {
+    this.openForFilesOnly = false;
+    this.liveFileUrls = 0;
+    await this.host.closeDocument().catch(async (error: unknown) => {
+      if (await this.host.hasDocument()) throw error;
+    });
+  }
+
   private attach(port: KeyringBackgroundPort): void {
-    // A second keyring connection means the document was recreated or
-    // reconnected before the old port's disconnect arrived.
+    // A second connection can arrive before the old port's disconnect, after the document is recreated.
     if (this.port !== null && this.port !== port) {
       const old = this.port;
       this.drop(old);
       try {
         old.disconnect();
       } catch {
-        // Already gone.
+      // Already gone.
       }
     }
     this.port = port;
@@ -202,7 +216,6 @@ export class OffscreenKeyring implements SessionKeyStorePort {
     waiters.forEach((resolve) => resolve(port));
   }
 
-  /** Fails every request still waiting on `port`: the document closed, crashed or was replaced. */
   private drop(port: KeyringBackgroundPort): void {
     if (this.port === port) this.port = null;
     for (const [id, entry] of this.pending) {
@@ -242,9 +255,7 @@ export class OffscreenKeyring implements SessionKeyStorePort {
 
   private async ensureDocument(): Promise<void> {
     if (await this.host.hasDocument()) return;
-    // Chrome allows one offscreen document per extension and rejects a
-    // second create, so concurrent callers share one attempt, and a
-    // rejection is fine when the document exists after all.
+    // Chrome allows one offscreen document and rejects a second create. A rejected create is fine if the document already exists.
     await this.createOnce();
   }
 

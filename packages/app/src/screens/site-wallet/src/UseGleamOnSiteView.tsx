@@ -15,17 +15,11 @@ export interface UseGleamOnSiteViewProps {
   runtime: RuntimePort;
   origin: string;
   favIconUrl: string | null;
-  /** What the site asked the other wallet for. Those groups start on in place of the defaults. */
   requestedPermissions?: readonly PermissionType[];
   onBack: () => void;
   onDone: () => void;
 }
 
-/**
- * The popup's own connect screen for a site that was using another wallet.
- * The user is already looking at Gleam, so this grants directly instead of
- * opening an approval window. Signing requests still open one each.
- */
 export function UseGleamOnSiteView({
   runtime,
   origin,

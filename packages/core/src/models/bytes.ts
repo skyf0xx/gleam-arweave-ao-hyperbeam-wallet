@@ -1,6 +1,5 @@
 type Bytes = Uint8Array<ArrayBuffer>;
 
-/** SHA-256 of `data` as a fresh `Uint8Array`. */
 export async function sha256(data: Bytes): Promise<Bytes> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", data));
 }

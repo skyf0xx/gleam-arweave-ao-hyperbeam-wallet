@@ -15,9 +15,9 @@ import {
 import type { OtherWalletReport, ProviderTransport } from "./transport";
 
 /**
- * 128 random bits as hex. Not `crypto.randomUUID()`: that exists only in
- * secure contexts, so on a plain-http page it would throw before the
- * request reached the wallet's "secure (https) sites" refusal.
+ * Not `crypto.randomUUID()`. That only works in secure contexts, so on a
+ * plain-http page it would throw before the request ever reaches the
+ * wallet's own https-only refusal.
  */
 function requestId(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -29,13 +29,7 @@ interface PendingRequest {
   forget: () => void;
 }
 
-/**
- * A `ProviderTransport` over any channel that carries page envelopes: each
- * call goes out as a `PageRequestEnvelope` and is settled by the
- * `PageResponseEnvelope` with its fresh random `id`. `send` may throw, which
- * rejects that call. `subscribe` hands over every envelope the channel
- * receives; the channel decides first what counts as the wallet's.
- */
+/** `send` may throw; that rejects the call. `subscribe` hands over every envelope the channel receives. */
 export function createEnvelopeTransport(
   send: (envelope: PageMessageEnvelope) => void,
   subscribe: (receive: (envelope: unknown) => void) => void,
@@ -51,7 +45,6 @@ export function createEnvelopeTransport(
     if (envelope.type === RESPONSE) {
       const response = envelope as PageResponseEnvelope;
       const call = pending.get(response.id);
-      // A duplicate or late response finds nothing left to settle.
       if (!call) return;
       pending.delete(response.id);
       call.forget();

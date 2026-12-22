@@ -5,20 +5,13 @@ import { useUiLabels } from "../../labels";
 
 export interface RecipientCardProps {
   address: string;
-  /**
-   * A saved contact's or one of the user's wallets' name; `null` when the
-   * address is neither ("New address"). Leave it out where that isn't
-   * known, and the card shows no name line.
-   */
+  /** `null` shows "New address". Omit it when unknown, and the card shows no name line. */
   name?: string | null;
   avatarSvg: string;
   emphasisPick: number | null;
   tone?: "default" | "confirm";
-  /** The address this one imitates; differing chunks are marked. */
   diffAgainst?: string;
-  /** Makes the whole card a button, for a card standing in for an address field. */
   onEdit?: () => void;
-  /** Visible and accessible text; English unless the caller passes its own. */
   labels?: RecipientCardLabels;
   className?: string;
 }
@@ -30,12 +23,6 @@ export interface RecipientCardLabels {
   change: (name: string | null) => string;
 }
 
-/**
- * Who you're sending to: the address's avatar, its name if known, and the
- * chunked address. With `onEdit` the whole card is the button that brings
- * the address field back, so it's built from spans (a button holds only
- * phrasing content).
- */
 export function RecipientCard({
   address,
   name,
@@ -58,7 +45,6 @@ export function RecipientCard({
             {name ?? labels.newAddress}
           </span>
         ) : null}
-        {/* Pulls the padded chunks back so the address lines up with the name. */}
         <MemorableAddress address={address} emphasisPick={emphasisPick} tone={tone} diffAgainst={diffAgainst} className="-ml-[0.35ch] phone:-ml-[0.25ch]" />
       </span>
     </>

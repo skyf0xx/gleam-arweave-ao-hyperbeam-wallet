@@ -4,17 +4,16 @@ import { isPlainRecord, isRecord } from "../models/guards";
 import { isArweaveId } from "../models/arweave-id";
 import { atomicStringSchema } from "../models/atomic-schema";
 /**
- * Spot price of an AO token from its own swap orderbook, the way Bazar
- * shows "Current unit price": the lowest open ask in the token process's
- * live HyperBEAM state, in AR per whole token. It is a listing, not a
- * trade, so it is only ever shown, never used for anything a signature
- * depends on.
+ * Spot price of an AO token from its own swap orderbook, the same way
+ * Bazar shows "Current unit price": the lowest open ask in the token
+ * process's live state, in AR per whole token. It's a listing, not a
+ * trade. It's only ever shown, never used for anything a signature depends on.
  *
- * The state's `orders` field is a link (`ao:<id>`) to a message whose
- * fields are one link per order, and each order is its own message. A
- * message's scalar fields come back as response headers on a `HEAD`, but
- * an order's `status` header is the HTTP status of that response, so the
- * real status is read from `/status` for the few orders that matter.
+ * The state's orders field links to a message with one link per order,
+ * and each order is its own message. A message's plain fields come
+ * back as response headers on a HEAD request. But an order's `status`
+ * header there is just the HTTP status, not the order's real status.
+ * The real status is read separately, only for the few orders that matter.
  */
 const STATE_DEVICES = new Set(["carrier@1.0", "name-token@1.0", "token@1.0"]);
 const UINT = /^(?:0|[1-9]\d*)$/;
@@ -22,20 +21,19 @@ const MAX_DENOMINATION = 255;
 const READ_TIMEOUT_MS = 10_000;
 
 /**
- * More open orders than this means the cheapest one can't be found
- * without an unbounded crawl, so the token goes unpriced.
+ * Past this many open orders, finding the cheapest one would need an
+ * unbounded crawl. The token is left unpriced instead.
  */
 const MAX_ORDERS = 150;
 
 /**
- * A listing below this (0.1 AR in Winston) can't set a price: a dust lot
- * for any amount is free to post, and is how a junk token fakes a value.
+ * A listing below this (0.1 AR) can't set a price. Posting a tiny,
+ * worthless lot is free, and is how a junk token fakes a value.
  */
 export const MIN_ASK_WINSTON = 100_000_000_000n;
 const WINSTON_PER_AR = 1_000_000_000_000;
 
 export interface BestAsk {
-  /** AR per whole token. */
   arPerToken: number;
 }
 
@@ -43,7 +41,7 @@ interface Order {
   id: string;
   asking: bigint;
   quantity: bigint;
-  /** Present when the order arrived inline, where its status is a real field, not an HTTP status. */
+  /** Present when the order arrived inline, where status is a real field, not an HTTP status. */
   status?: string;
 }
 
@@ -59,7 +57,7 @@ function headerFields(response: Response): Record<string, string> {
   return fields;
 }
 
-/** A `json@1.0` reply carries the message as its body, anything else as headers. */
+/** A JSON reply carries the message in its body. Any other reply carries it in headers. */
 async function readMessage(url: string, fetchImpl: typeof fetch, signal: AbortSignal): Promise<Record<string, unknown>> {
   const head = await fetchImpl(url, { method: "HEAD", signal });
   if (!head.ok) throw new Error(`HTTP ${head.status}`);
@@ -78,7 +76,7 @@ function link(value: unknown): string | null {
   return isArweaveId(id) ? id : null;
 }
 
-/** An order message's fields; `order-id` and `status` are checked where they are used. */
+/** An order message's fields. `order-id` and `status` are checked where they're used. */
 const orderFieldsSchema = z.object({
   asking: atomicStringSchema(UINT),
   quantity: atomicStringSchema(UINT),
@@ -98,7 +96,7 @@ async function readOrder(
   const parsed = orderFieldsSchema.safeParse(message);
   if (!parsed.success) return null;
   const fields = parsed.data;
-  // The key and the order's own id must agree, or the entry is not the order it claims to be.
+  // The key and the order's own id must match, or this isn't the order it claims to be.
   if (fields["order-id"] !== orderKey || fields.asking === null || fields.quantity === null) return null;
   const asking = BigInt(fields.asking);
   const quantity = BigInt(fields.quantity);
@@ -112,18 +110,19 @@ async function readStatus(base: string, orderId: string, fetchImpl: typeof fetch
 }
 
 /**
- * Winston per whole token, rounded up like Bazar so the shown price never
- * sits below what a buyer pays.
+ * Winston per whole token, rounded up like Bazar does. This keeps the
+ * shown price from ever sitting below what a buyer actually pays.
  */
 function winstonPerToken({ asking, quantity }: Order, denomination: number): bigint {
   return (asking * 10n ** BigInt(denomination) + quantity - 1n) / quantity;
 }
 
 /**
- * The best open ask of `processId` on `nodeUrl`, or `null` when it can't be
- * known: the node doesn't serve the process, it isn't a swap-capable token,
- * nothing is listed above the dust floor, or any read fails. Never throws.
- * The process id comes from the caller's own token list, never from a ticker.
+ * The best open ask for a process on a node, or null if it can't be
+ * known: the node doesn't serve the process, it isn't a swap-capable
+ * token, nothing is listed above the dust floor, or any read fails.
+ * Never throws. The process id always comes from the caller's own
+ * token list, never from a ticker.
  */
 export async function readBestAsk(processId: string, nodeUrl: string, fetchImpl: typeof fetch = fetch): Promise<BestAsk | null> {
   if (!isArweaveId(processId)) return null;

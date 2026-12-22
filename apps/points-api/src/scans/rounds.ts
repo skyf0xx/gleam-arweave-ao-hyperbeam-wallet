@@ -8,7 +8,6 @@ import { areaSummaries, areasLeft, walletAreas, type AreaSummary } from "./areas
 import { NO_RELEASE, failure, withGithub, type ScanFailure } from "./errors";
 import { paidPlaces } from "./places";
 
-/** `GET /scan/areas`: the latest release's areas in tier order. */
 export async function listAreas(
   db: Queryable,
   github: GithubClient,
@@ -29,7 +28,6 @@ export const nextQuery = z.object({
   attestation: z.string({ error: ATTESTATION_ERROR }).refine(isAttestationId, { error: ATTESTATION_ERROR }),
 });
 
-/** What the wallet that signed `attestation` earned, and what its next round on that release would. */
 export async function scanNext(
   db: Queryable,
   github: GithubClient,

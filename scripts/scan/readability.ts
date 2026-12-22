@@ -2,14 +2,8 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { readText, type Deps } from "./shared.ts";
 
-/** The limits `security/scan/REPORT.md` sets for the part of an advisory above `<details>`. */
 export const MAX_WORDS = 120;
 export const MAX_GRADE = 8;
-/**
- * The `### <label>` sections of a report in `.github/VULNERABILITY_REPORT.yml`'s
- * shape, keyed by lowercase label: each section's text up to the next
- * `### ` heading, trimmed. A label given twice keeps its first section.
- */
 export function reportSections(markdown: string): Map<string, string> {
   const out = new Map<string, string>();
   let label: string | undefined;
@@ -29,18 +23,15 @@ export function reportSections(markdown: string): Map<string, string> {
   return out;
 }
 
-/** About one sentence: REPORT.md § Advisory title. */
 export const MAX_TITLE_CHARS = 100;
 
 export interface Readability {
   words: number;
   sentences: number;
   syllables: number;
-  /** Flesch-Kincaid grade level; 0 for text with no words. */
   grade: number;
 }
 
-/** A vowel-group count with the usual English corrections. Close enough to rank prose, not to hyphenate it. */
 export function countSyllables(word: string): number {
   const parts = word.toLowerCase().split("-").filter(Boolean);
   if (parts.length > 1) return parts.reduce((sum, part) => sum + countSyllables(part), 0);
@@ -51,7 +42,6 @@ export function countSyllables(word: string): number {
   return Math.max(1, trimmed.match(/[aeiouy]{1,2}/g)?.length ?? 0);
 }
 
-/** Markdown reduced to prose blocks: code, tags and markup removed; each heading, list item or paragraph is one block. */
 function proseBlocks(markdown: string): string[] {
   const text = markdown
     .replace(/```[\s\S]*?(?:```|$)/g, "\n")
@@ -99,22 +89,16 @@ export function readability(markdown: string): Readability {
   return { words, sentences, syllables, grade: Math.round(grade * 10) / 10 };
 }
 
-/** The part a maintainer skims: everything before the first `<details>`. */
 export function aboveTheFold(markdown: string): string {
   const at = markdown.search(/<details[\s>]/i);
   return at === -1 ? markdown : markdown.slice(0, at);
 }
 
-/** An advisory draft's `Title: …` first line, and the body under it. */
 export function splitTitle(markdown: string): { title: string | undefined; body: string } {
   const m = /^Title:[ \t]*(.*)(?:\r?\n|$)/.exec(markdown);
   return m ? { title: m[1]!.trim(), body: markdown.slice(m[0].length) } : { title: undefined, body: markdown };
 }
 
-/**
- * The mechanical half of REPORT.md § Advisory title. Whether a title names the risk
- * is judgment; these catch the parser-facing habits: check ids, code names, riders.
- */
 export function titleProblems(title: string | undefined): string[] {
   if (title === undefined || title === "") return ["no title"];
   const problems: string[] = [];
@@ -125,10 +109,8 @@ export function titleProblems(title: string | undefined): string[] {
   return problems;
 }
 
-/** One `! <file>: …` line for a draft whose title or summary breaks REPORT.md, else undefined. */
 export function draftWarning(file: string, markdown: string): string | undefined {
   const { title, body } = splitTitle(markdown);
-  // A report in the form's shape is skimmed by its Summary section.
   const { words, grade } = readability(reportSections(body).get("summary") ?? aboveTheFold(body));
   const titled = titleProblems(title);
   const problems = [...titled];
@@ -144,12 +126,10 @@ export function draftWarning(file: string, markdown: string): string | undefined
   return `! ${file}: ${problems.join(", ")}; ${fixes.join(", and ")} (security/scan/REPORT.md).`;
 }
 
-/** The advisory drafts in a round folder, sorted, as paths relative to the checkout. */
 export async function advisoryDrafts(deps: Deps, dir: string): Promise<string[]> {
   return listDrafts(deps, dir, /^advisory-.*\.md$/);
 }
 
-/** The PR body drafts in a round folder, sorted, as paths relative to the checkout. */
 export async function prDrafts(deps: Deps, dir: string): Promise<string[]> {
   return listDrafts(deps, dir, /^pr-.*\.md$/);
 }
@@ -164,7 +144,6 @@ async function listDrafts(deps: Deps, dir: string, pattern: RegExp): Promise<str
   return names.filter((name) => pattern.test(name)).sort().map((name) => `${dir}/${name}`);
 }
 
-/** A warning line per advisory draft in a round folder that breaks REPORT.md's title rules or limits. Never fails the scan. */
 export async function draftWarnings(deps: Deps, dir: string): Promise<string[]> {
   const out: string[] = [];
   for (const file of await advisoryDrafts(deps, dir)) {

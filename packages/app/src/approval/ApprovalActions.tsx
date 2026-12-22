@@ -2,23 +2,20 @@ import type { ReactNode } from "react";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { useT } from "../i18n";
 
-/** The reject and confirm buttons at the foot of an approval. */
 export function ApprovalActions({
   onReject,
   confirmLabel,
   onConfirm,
   confirmVariant = "primary",
   submitting,
-  disableRejectWhileSubmitting = false,
   padTop = true,
 }: {
   onReject: () => void;
   confirmLabel: ReactNode;
   onConfirm: () => void;
   confirmVariant?: "primary" | "destructive";
-  /** Set by approvals that sign: disables the confirm button and marks it busy. */
+  /** Set by approvals that sign: disables both buttons and marks confirm busy, since the request can't be rejected once signing starts. */
   submitting?: boolean;
-  disableRejectWhileSubmitting?: boolean;
   padTop?: boolean;
 }) {
   const t = useT();
@@ -27,7 +24,7 @@ export function ApprovalActions({
       <Button
         type="button"
         variant="secondary"
-        disabled={disableRejectWhileSubmitting ? submitting : undefined}
+        disabled={submitting}
         onClick={onReject}
         className="flex-1"
       >

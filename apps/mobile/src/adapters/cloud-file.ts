@@ -5,11 +5,7 @@ import type { CloudFilePort } from "@gleam/core/src/ports/cloud-file.ts";
 import { requestChannel, type WorkerScope } from "./comlink-guard";
 import { CLOUD_FILE_REQUEST, type CloudFileHost } from "./cloud-file-channel";
 
-/**
- * `CloudFilePort` for the runtime worker: every call goes to the UI
- * thread, which holds the plugin. What comes back is checked for shape
- * here, and the bytes stay untrusted until the runtime decrypts them.
- */
+/** Every call goes to the UI thread, which holds the plugin. This checks the returned shape. The bytes stay untrusted until decrypted. */
 export function createWorkerCloudFile(scope: WorkerScope, provider: BackupProvider): CloudFilePort {
   const host = requestChannel<CloudFileHost>(scope, CLOUD_FILE_REQUEST);
   return {
@@ -25,7 +21,6 @@ export function createWorkerCloudFile(scope: WorkerScope, provider: BackupProvid
       return { bytes: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength).slice(), updatedAt };
     },
     async write(bytes) {
-      // The caller keeps its own bytes; the copy moves to the page.
       const copy = bytes.slice();
       await host.write(Comlink.transfer(copy, [copy.buffer]));
     },

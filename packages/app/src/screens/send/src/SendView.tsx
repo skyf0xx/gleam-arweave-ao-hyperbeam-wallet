@@ -29,55 +29,15 @@ import { formatAmount, priceFor, tickerFor } from "./sendTokenFormat";
 import { SuccessStep } from "./SuccessStep";
 import { TokenPickerStep } from "./TokenPickerStep";
 
-/**
- * Compose → review → success, internal step state only (same "no router"
- * pattern as Onboarding/UnlockView). `ComposeStep`/`ReviewStep`/
- * `SuccessStep` are pure render components, not independently-mounted
- * steps, matching how `OnboardingView` structures its own switch.
- * `TokenPickerStep`/`SavedAddressesStep` are two more pushed screens in
- * the same internal `Step` union, following this codebase's established
- * "pushed screen with ScreenHeader + rows" pattern (`WalletSwitcherView.tsx`)
- * rather than a dropdown/modal primitive.
- *
- * Address book (minimal, per `todo.md`'s "Address book, part 1"): the
- * label that used to read "Recent" is now "Saved contacts" everywhere in
- * this view, and that pushed screen shows saved contacts (`useContacts`)
- * above recent send recipients, deduped by address (a saved contact wins
- * over its plain recent-recipient row). Saving a new address is
- * deliberately quiet: pasting/bluring onto a full, valid, not-yet-saved
- * address reveals one line, "Save this address", which expands into a
- * name field in place — no modal, no separate screen. The same "Save as
- * contact" line reappears on the success screen for a send to an address
- * that still isn't saved.
- *
- * No password prompt here: `estimateTransfer`/`submitTransfer` read the
- * signing key from the background's in-memory unlocked-session cache
- * (`packages/runtime/src/handlers/key-session.ts`), not from this request —
- * see that file's doc comment. `App.tsx`'s `resolveTopView` already keeps
- * an unauthenticated user on the unlock screen, so `SendView` only ever
- * mounts once a wallet is unlocked.
- *
- * `token`: the initial value is `App.tsx`'s entry-point context (`null`
- * for the top-level "Send" action, a `TokenBalance` for a per-token row
- * click on `MainScreenView`), but the compose step's own token picker can
- * change it before continuing — `selectedToken` local state (not the
- * `token` prop) is what `handleContinue`/the compose/review/success steps
- * actually read from this point on. `null` is always the AR path; every
- * entry from `getTokenBalances` is an AO token. Every listed token — AR or
- * AO — is genuinely sendable through this one flow; there is no
- * disabled/"coming soon" branch.
- */
 export interface SendViewProps {
   runtime: RuntimePort;
   wallet: WalletSummary;
   token: TokenBalance | null;
-  /** Prefills the recipient, as when opened from an activity entry. */
   recipient?: string;
   onBack: () => void;
   onDone: () => void;
 }
 
-/** True for a full, valid Arweave address (`recipientSchema`'s own shape). */
 function isFullAddress(value: string): boolean {
   return recipientSchema.safeParse(value).success;
 }
@@ -86,31 +46,15 @@ export function SendView({ runtime, wallet, token, recipient, onBack, onDone }: 
   const t = useT();
   const locale = useLocale();
   const [step, setStep] = useState<Step>(() => ({ ...INITIAL_STEP, recipient: recipient ?? "" }));
-  // Store the compose step state when opening the token picker so we can restore it
   const [savedComposeStep, setSavedComposeStep] = useState<Extract<Step, { kind: "compose" }> | null>(null);
-  // The in-flow-selectable token: the compose step's own token picker can
-  // change this before continuing. Initialized from the `token` prop —
-  // `App.tsx`'s entry-point context — but from here on this state, not the
-  // prop, is authoritative; the prop never changes identity across
-  // `SendView`'s lifetime (no `useEffect` re-sync needed).
   const [selectedToken, setSelectedToken] = useState<TokenBalance | null>(token);
-  // Held here, not in the compose step, so a trip to the token picker
-  // comes back to the view it left.
   const [showInfo, setShowInfo] = useState(false);
-  // Shared cache with `MainScreenView` (`useBalances`, keyed by
-  // `wallet.address`) — the compose step's client-side "insufficient
-  // balance" check reads this same query's current data rather than
-  // issuing its own fetch.
   const balancesQuery = useBalances(runtime, wallet.address);
-  // AR-only network fee estimate, independent of the balances query — feeds
-  // the compose step's "Max" affordance and its balance check (see
-  // `useArFee`'s own doc comment for why it isn't wallet-address-keyed).
   const arFeeQuery = useArFee(runtime);
   const displaySettings = useDisplaySettings(runtime).settings;
   const currency = displaySettings?.currency;
   const tokenLogos = displaySettings?.tokenLogos ?? true;
   const tokenPricesQuery = useTokenPrices(runtime, currency);
-  // Only a token added by hand is priced from its orderbook, as on the main screen.
   const orderbookPricesQuery = useOrderbookPrices(
     runtime,
     currency,
@@ -121,18 +65,9 @@ export function SendView({ runtime, wallet, token, recipient, onBack, onDone }: 
       ? [selectedToken.processId]
       : [],
   );
-  // Invalidates the shared balances/activity cache for `wallet.address` on
-  // success so both Send and Main Screen reflect the updated balance
-  // without a manual popup reopen, wrapping the same `submitTransfer` call
-  // this view already made directly.
   const submitTransferMutation = useSubmitTransfer(runtime, wallet.address);
-  // Address book: one vault-wide list, not scoped to `wallet.address` (see
-  // `useContacts`'s own doc comment). Drives the saved-addresses screen,
-  // the "already saved" check that hides "Save this address", and the
-  // known-recipient framing on Review/Success.
   const known = useKnownAddresses(runtime, wallet.id);
   const { contacts, otherWallets, contactFor, ownWalletFor, knownNameFor, saveContactMutation } = known;
-  // Shared cache with the main screen; orders the recipient dropdown.
   const activityQuery = useActivity(runtime, wallet.address);
   const { emphasisPick } = useAddressIdentity();
   const queryClient = useQueryClient();
@@ -198,10 +133,9 @@ export function SendView({ runtime, wallet, token, recipient, onBack, onDone }: 
                 payload: { processId: selectedToken.processId },
               }),
         ]);
-        // A token's owner can change its decimals. The typed amount was read
-        // with the old ones, so the user checks it again. A read that can't
-        // confirm them keeps the scale the amount was typed at: taking it as
-        // 0 would re-read the typed amount and sign far less than shown.
+        // A read that can't confirm decimals keeps the scale the amount was
+        // typed at: taking it as 0 would re-read the typed amount and sign
+        // far less than shown.
         if (selectedToken !== null && decimals !== null && decimals !== selectedToken.denomination) {
           setSelectedToken({ ...selectedToken, denomination: decimals });
           void queryClient.invalidateQueries({ queryKey: walletQueryKeys.balances(wallet.address) });
@@ -209,9 +143,6 @@ export function SendView({ runtime, wallet, token, recipient, onBack, onDone }: 
           return;
         }
 
-        // getArFee's recipient-less quote underestimates for a first-seen
-        // recipient (see its doc comment) — recheck the balance now that
-        // estimateTransfer has the real, recipient-specific fee.
         const feeIsNewAddress =
           estimate.fee !== null && arFeeQuery.data !== undefined && BigInt(estimate.fee) > BigInt(arFeeQuery.data);
         const finalBalanceError = validateSendAmount(
@@ -331,7 +262,6 @@ export function SendView({ runtime, wallet, token, recipient, onBack, onDone }: 
         selectedToken={selectedToken}
         onSelect={(nextToken) => {
           setSelectedToken(nextToken);
-          // An amount typed for one token means nothing in another's units.
           const changed = (nextToken?.processId ?? null) !== (selectedToken?.processId ?? null);
           setStep(
             savedComposeStep && changed
@@ -401,9 +331,9 @@ export function SendView({ runtime, wallet, token, recipient, onBack, onDone }: 
       } catch (error) {
         console.error("submitTransfer failed:", error);
         const failed = errorText(error);
-        // The fee is pinned at review, so a quote the network has since
-        // outgrown fails every retry. Re-quote, and if the fee moved, show
-        // the new one and wait for another tap: it is never signed unseen.
+        // Re-quote: a fee the network has since outgrown fails every retry.
+        // If it moved, show the new one and wait for another tap — it is
+        // never signed unseen.
         const estimate = step.estimate.fee === null ? null : await requote(step.recipient);
         if (estimate === null || estimate.fee === null || estimate.fee === step.estimate.fee) {
           setStep({ ...step, submitting: false, error: failed });

@@ -2,10 +2,6 @@
 
 Accepted risks, ranked by risk within each group.
 
-## Project
-
-- **Gleam has not had an independent audit.**
-
 ## Keys and devices
 
 - **Keys stay in memory until auto-lock,** even after users leave the
@@ -25,6 +21,7 @@ Accepted risks, ranked by risk within each group.
   can return wrong balances.
 - **Pending figures trust the nodes Gleam ships with.** Balances can show
   wrong pending amounts.
+- **Some AO and AR lookalikes can still pass Gleam's filters.**
 - **Prices are display only.** Fiat figures and collectible listings can
   be wrong.
 - **A dApp's L1 token transfer can lose its quote.** The transfer fails
@@ -58,6 +55,8 @@ Accepted risks, ranked by risk within each group.
 - **`GET /scan/challenge` writes one row per call.**
 - **The scan CLI prints server-supplied error text into an agent's
   context.**
+- **The Airgap phone has no way of confirming the origin of Gleam Points
+  signature requests.**
 
 ## Build and CI
 

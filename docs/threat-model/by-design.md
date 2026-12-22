@@ -25,6 +25,7 @@ changes the setting without users.
     - Gleam saves or returns the keyfile without the correct password.
     - The keyfile reaches the popup, content scripts, pages or the dApp
       view, or pages can make Gleam save it.
+    - Other extensions can read the key from the download.
     - The extension's download history keeps the key after a download
       ends.
     - The app's copy outlives the share sheet past the next start.
@@ -57,7 +58,7 @@ changes the setting without users.
     - Code from remote sources runs in extension pages, the service
       worker, the wallet WebView or the runtime worker.
     - Gleam sends or receives wallet data over a non-https connection.
-- **Dependency advisories that affect only development tools** (`elliptic`, `css-what` 6).
+- **Dependency advisories that affect only development tools** (`elliptic`, `css-what` 6, `parse5` 7, `plist` 3).
   `osv-scanner.toml` lists them.
   - _Still a finding if:_
     - `.output/chrome-mv3` or `apps/mobile/dist` contains code from them.

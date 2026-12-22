@@ -5,11 +5,6 @@ import { useT } from "../../../i18n";
 import { usePlatform } from "../../../app-platform/context";
 import { gleamUrl, howItWorksUrl } from "./JoinNote";
 
-/**
- * The footer, folded so nothing competes with the screen's one action.
- * Opened, the two reading links lead and anything passed in (Leave) sits
- * apart below them, quieter.
- */
 export function AboutPoints({
   className,
   children,

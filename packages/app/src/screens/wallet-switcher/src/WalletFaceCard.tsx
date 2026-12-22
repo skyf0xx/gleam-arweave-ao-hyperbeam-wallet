@@ -13,21 +13,12 @@ import { CopyOnClick } from "./CopyOnClick";
 export interface WalletFaceCardProps {
   runtime: RuntimePort;
   wallet: Pick<WalletSummary, "address">;
-  /** Shown as typed, so a rename shows on the card before it is saved. */
   name: string;
-  /** Beside the name, for a wallet that isn't a plain keyfile. */
   label: string | null;
-  /** Set at the end of the address's last row. */
   copyButton: ReactNode;
-  /** A click on the address copies it too; the button is its visible sign. */
   onCopyAddress: () => void;
 }
 
-/**
- * A wallet's own page opens on the same card that was open in the switcher:
- * its colour, name, value and whole address. The page below it is the
- * card's back.
- */
 export function WalletFaceCard({ runtime, wallet, name, label, copyButton, onCopyAddress }: WalletFaceCardProps) {
   const t = useT();
   const locale = useLocale();
@@ -40,9 +31,7 @@ export function WalletFaceCard({ runtime, wallet, name, label, copyButton, onCop
     value === undefined || currency === undefined ? null : settings?.balancesHidden ? HIDDEN_AMOUNT : formatCurrencyValue(value, currency, locale);
 
   return (
-    // On the phone, a bank card's proportions (ID-1, 85.60 × 53.98 mm), with the address at its foot where a card's number sits.
-    // The wider extension popup takes a flatter 1.8:1, or the card fills the screen above the fold.
-    // Silica's sky is a tint itself, so there the fill alone loses the card's edge and it takes the stack's hairline.
+    // Phone aspect ratio matches a physical bank card (ID-1, 85.60 × 53.98 mm).
     <div
       className="relative flex aspect-[1.8] phone:aspect-[1.586] flex-col justify-between overflow-hidden rounded-2xl silica:shadow-[0_0_0_0.5px_rgba(15,23,42,0.07)]"
       style={{ background: cardWash(avatarSvg, "face") }}>

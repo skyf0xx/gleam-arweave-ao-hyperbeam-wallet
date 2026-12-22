@@ -25,34 +25,17 @@ import {
 } from "./model";
 
 export interface TransferReviewProps {
-  /** `RequestHeader` in an approval, the screen's own back header on Send. */
   header: ReactNode;
-  /** Above the hero, such as the hardware wallet's "Confirm on your device" strip. */
   banner?: ReactNode;
   request: TransferRequest;
-  /** The signing wallet. */
   from: { name: string | null; address: string } | null;
-  /** A saved contact's or own wallet's name for the recipient. */
   toName?: string | null;
   context: TransferContext;
-  /** `null` once the recipient has been accepted, as on a device step. */
   risk: RecipientRisk | null;
-  /** Errors, status lines or a device panel, between the summary and the buttons. */
   children?: ReactNode;
-  /** Gets whether the warning box shows, which makes the primary action destructive. */
   footer: (warned: boolean) => ReactNode;
 }
 
-/**
- * Every value-moving request in one layout and one order: who asks, the
- * amount, from and to, the token, fee and balance after, then the raw
- * details. Addresses are shown in full; the token is named by its id
- * as well as its self-chosen ticker. The warning box shows for a
- * first-time or lookalike recipient, for a token with no stated scale and
- * for a token transfer the wallet couldn't read, and only then is the
- * primary action red. That last case opens Details and the tags, since
- * the tags are what the token acts on.
- */
 export function TransferReview({
   header,
   banner,
@@ -97,7 +80,7 @@ export function TransferReview({
         <>
           <BatchHero request={request} context={context} />
           <div className={`flex flex-col gap-3 ${GUTTER}`}>
-            {/* Signing order, so a card's position matches its item number in Details. */}
+            {/* Cards render in signing order. Each card's position then matches its item number in Details. */}
             {[
               ...request.transfers.map((transfer) => ({
                 index: transfer.index,
@@ -122,7 +105,6 @@ export function TransferReview({
         <>
           <Hero transfer={first} context={context} />
           {from ? <FromParty from={from} /> : null}
-          {/* In silica, a lens runs from the recipient down through the summary. */}
           <div className="gleam-lens-down silica:pt-3.5 silica:pb-6">
             <ToParty to={first.recipient} toName={toName ?? null} diffAgainst={lookalikeOf ?? undefined} />
             {warning}
@@ -145,11 +127,6 @@ export function TransferReview({
   );
 }
 
-/**
- * A Permaweb Name change: `@name`, then the id it will point to, then who
- * signs and the fee (the reward plus the 1 winston the set carries). The
- * label and the id came from outside the wallet, so both render escaped.
- */
 export function NameTargetReview({
   header,
   banner,
@@ -193,7 +170,6 @@ export function NameTargetReview({
           <path d="M6 1v25M1.5 21.5 6 26l4.5-4.5" />
         </svg>
       </div>
-      {/* In silica, a lens runs from the new target down through the summary. */}
       <div className="gleam-lens-down silica:pb-6 silica:pt-4">
         <div className={`flex flex-col items-center gap-1 pb-8 text-center ${GUTTER}`}>
           <span className="text-label text-muted">{t("collectibles.pointsTo")}</span>
@@ -212,7 +188,6 @@ export function NameTargetReview({
   );
 }
 
-/** The two-button row at the bottom of a review. */
 export function ReviewButtons({
   secondaryLabel,
   onSecondary,
@@ -232,7 +207,7 @@ export function ReviewButtons({
 }) {
   return (
     <div className={cn("mt-auto grid gap-3 pb-6 pt-5", primaryLabel ? "grid-cols-2" : "grid-cols-1", GUTTER, className)}>
-      <Button type="button" variant="secondary" onClick={onSecondary} className="h-12">
+      <Button type="button" variant="secondary" disabled={busy} onClick={onSecondary} className="h-12">
         {secondaryLabel}
       </Button>
       {primaryLabel && onPrimary ? (
@@ -295,7 +270,6 @@ function ToParty({ to, toName, diffAgainst }: { to: string; toName: string | nul
   );
 }
 
-/** The hardware wallet's strip above a review once it waits for the device. */
 export function DeviceBanner({ text, dot = true }: { text: string; dot?: boolean }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-mist px-4 py-3.5">

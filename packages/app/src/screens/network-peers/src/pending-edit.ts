@@ -29,7 +29,7 @@ export async function savePendingEdit(store: EphemeralStatePort, edit: PendingNe
   try {
     await store.set(PENDING_EDIT_KEY, edit);
   } catch {
-    // Best-effort — if this fails, the user just has to re-paste the URL.
+    // Best-effort: on failure the user just re-pastes the URL.
   }
 }
 
@@ -37,6 +37,6 @@ export async function clearPendingEdit(store: EphemeralStatePort): Promise<void>
   try {
     await store.remove(PENDING_EDIT_KEY);
   } catch {
-    // Nothing to clean up if this fails.
+    // Best-effort cleanup.
   }
 }

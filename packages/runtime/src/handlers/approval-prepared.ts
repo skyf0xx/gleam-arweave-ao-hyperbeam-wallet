@@ -35,8 +35,12 @@ export function assertPreparedMatches(input: SigningRequestInput, payloads: Unsi
     case "sign":
     case "dispatch": {
       const [payload] = payloads;
-      if (payload?.kind === "dataItem") {
-        checkDataItem(payload, { target: input.target ?? "", tags: plainTags(input.tags), data: input.payload });
+      // The approval chose the kind, so the builder can't: a dispatch it
+      // bundled carries no reward, and everything else is an L1
+      // transaction with the reward the preview showed.
+      if (input.reward === undefined) {
+        if (input.kind !== "dispatch") mismatch("fee");
+        checkDataItem(payload, { target: input.target ?? "", tags: plainTags(input.tags), data: input.payload, anchor: "" });
       } else {
         checkTransaction(payload, {
           target: input.target ?? "",

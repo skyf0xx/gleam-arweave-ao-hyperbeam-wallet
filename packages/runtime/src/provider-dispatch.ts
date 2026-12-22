@@ -23,11 +23,7 @@ interface ProviderDispatchDeps {
   handlers: ProviderHandlers;
 }
 
-/**
- * Routes one `window.arweaveWallet` call by its `PAGE_METHODS` entry. The
- * refusals that don't depend on the origin's grant throw synchronously,
- * so every site gets the same answer and no window opens.
- */
+/** Refusals that don't depend on the origin's grant throw synchronously, so every site gets the same answer and no window opens. */
 export function createProviderDispatch({ lifecycle, approval, handlers }: ProviderDispatchDeps) {
   function dispatchProviderCall(origin: string, method: string, rawParams: unknown): Promise<unknown> {
     if (Object.hasOwn(REFUSED_PROVIDER_METHODS, method)) {
@@ -37,9 +33,7 @@ export function createProviderDispatch({ lifecycle, approval, handlers }: Provid
       throw new Error(dappError(`Provider method "${method}" is not reachable from a web page.`));
     }
     const providerMethod = method as ProviderMethod;
-    // Checked on every call, not only at connect, so a plain-http origin
-    // still holding an older grant can neither sign nor read addresses.
-    // `disconnect` only drops the grant, so such a site may still clear it.
+    // Checked on every call, not only at connect, so an old grant on a now-plain-http origin can't sign or read addresses.
     if (providerMethod !== "disconnect" && !isSecureSigningOrigin(origin)) {
       throw new Error(INSECURE_ORIGIN_ERROR);
     }

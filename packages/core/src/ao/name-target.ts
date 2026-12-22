@@ -8,14 +8,13 @@ import { readCarrierHolding, readCarrierState } from "./names";
 import { isArweaveId } from "../models/arweave-id";
 
 /**
- * Pointing a Permaweb Name somewhere else is a `set` on its carrier: an L1
- * transaction to the carrier with `action=set` and `reference-value=<id>`.
- * A `set` has no `quantity` tag, so the carrier reads the transaction's own
- * quantity as the message's, and every `set` on chain carries exactly 1
- * winston. The winston stays at the carrier's keyless address.
+ * Pointing a Permaweb Name somewhere else is a `set` on its carrier: an
+ * L1 transaction to the carrier with `action=set` and
+ * `reference-value=<id>`. A `set` has no quantity tag, so the carrier
+ * reads the transaction's own amount instead. Every `set` on chain
+ * moves exactly 1 winston, and it stays at the carrier's own address.
  */
 export const NAME_TARGET_WINSTON = "1";
-
 
 export function nameTargetTags(target: string): Tag[] {
   return [
@@ -24,13 +23,11 @@ export function nameTargetTags(target: string): Tag[] {
   ];
 }
 
-/** The network reward for a data-less transaction to the carrier, plus the 1 winston it carries. */
 export async function estimateNameTargetFee(gatewayUrl: string, carrier: string): Promise<Winston> {
   const { fee } = await estimateFee(gatewayUrl, carrier);
   return (BigInt(fee) + BigInt(NAME_TARGET_WINSTON)).toString();
 }
 
-/** The unsigned `set` that points `carrier` at `target`; `fee` is the approved `estimateNameTargetFee`. */
 export async function prepareNameTarget(
   gatewayUrl: string,
   ownerB64Url: string,
@@ -45,11 +42,8 @@ export async function prepareNameTarget(
   return prepareTransfer(gatewayUrl, ownerB64Url, carrier, NAME_TARGET_WINSTON, reward.toString(), nameTargetTags(target));
 }
 
-/**
- * Reads a transaction as `prepareNameTarget`'s output, or null. Strict:
- * exactly the two tags in order, no data, 1 winston. Anything else is not
- * shown as a name change.
- */
+// Strict match: exactly the two tags in order, no data, 1 winston.
+// Anything else doesn't show as a name change.
 export function readNameTarget(transaction: {
   target: string;
   quantity: string;
@@ -72,11 +66,8 @@ export function readNameTarget(transaction: {
   return { carrier: transaction.target, target: value.value };
 }
 
-/**
- * Throws unless `address` holds `carrier` right now: a balance of 1, not
- * escrowed into a sale. Read live, since the cached gallery can be an hour
- * old and a carrier ignores a `set` from anyone but its holder.
- */
+// Reads the carrier live instead of from the cached gallery, which can
+// be an hour old. A carrier ignores a `set` from anyone but its current holder.
 export async function assertHoldsName(
   carrier: string,
   address: string,

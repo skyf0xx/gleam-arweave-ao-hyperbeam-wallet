@@ -2,18 +2,14 @@ import type { ActiveSite, PermissionType } from "@gleam/core";
 import type { MessageKey } from "../../../i18n";
 
 export interface SiteCard {
-  /** `suggest`: the page called another wallet, so offer Gleam. `active`: the site uses Gleam, so offer to disconnect. */
   kind: "suggest" | "active";
   origin: string;
   favIconUrl: string | null;
-  /** What the site asked the other wallet for, to preselect in "Use Gleam here". */
   requestedPermissions: PermissionType[];
 }
 
-/**
- * Nothing shows when Gleam is the only wallet on the page: the dApp
- * already talks to Gleam, and Connected apps lists the grant.
- */
+// Nothing shows when Gleam is the only wallet on the page: the dApp
+// already talks to Gleam, and Connected apps lists the grant.
 export function siteCardFor(site: ActiveSite | null | undefined): SiteCard | null {
   if (!site || site.otherWallet === null) return null;
   const card = { origin: site.origin, favIconUrl: site.favIconUrl, requestedPermissions: site.otherWalletPermissions };
@@ -27,18 +23,10 @@ export interface PermissionGroup {
   titleKey: MessageKey;
   detailKey: MessageKey;
   permissions: PermissionType[];
-  /** Always granted: no dApp works without the address. */
   required?: boolean;
   defaultOn: boolean;
 }
 
-/**
- * What "Use Gleam here" can grant, in the same plain words as the
- * approval window's connect screen. The defaults cover what most dApps
- * ask for, and apply only when Gleam hasn't seen what this site asks for
- * (`initialGroupIds`). A dApp that later asks for more gets a normal
- * connect prompt for the rest.
- */
 export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
   {
     id: "address",
@@ -84,12 +72,8 @@ export function permissionsFor(enabledGroupIds: ReadonlySet<string>): Permission
   );
 }
 
-/**
- * The groups that start switched on: each one covering a permission the
- * site asked the other wallet for, or the defaults when that's unknown.
- * Without them, a site such as ArDrive finds a permission missing,
- * disconnects and asks again.
- */
+// Without this, a site such as ArDrive finds a permission missing,
+// disconnects and asks again.
 export function initialGroupIds(requested: readonly PermissionType[]): Set<string> {
   const groups =
     requested.length > 0

@@ -1,28 +1,24 @@
 /**
- * The daily points formula (POINTS.md § Rules). Points are atomic
- * integers with AR's and AO's 12 decimals, so a balance in atomic units
- * is already its daily holding points and no conversion is needed.
+ * The daily points formula (POINTS.md § Rules). Points use the same 12
+ * decimals as AR and AO, so a balance in atomic units is already its
+ * daily holding points. No conversion is needed.
  */
 
 import { curve } from "./curve";
 
 export interface WalletSnapshot {
   address: string;
-  /** Wallets of one install share a curve, so they share a device id. */
   deviceId: string;
   arAtomic: string;
   aoAtomic: string;
-  /** Whether the wallet's install sent a heartbeat inside the liveness window. */
   live: boolean;
   referredBy: string | null;
-  /** Backfilled before Phase 1, so never had a code to redeem. */
   originalFounder: boolean;
 }
 
 export interface DailyPoints {
   holdingAtomic: string;
   refereeBonusAtomic: string;
-  /** The referee bonus for an original founder with no referrer. */
   founderBonusAtomic: string;
   referrerBonusAtomic: string;
   totalAtomic: string;
@@ -30,14 +26,13 @@ export interface DailyPoints {
 
 const BONUS_DIVISOR = 10n;
 
-/** A wallet's AR + AO, before the curve. */
 export function rawBalance(arAtomic: string, aoAtomic: string): bigint {
   return parseAtomic(arAtomic) + parseAtomic(aoAtomic);
 }
 
 /**
- * A wallet's holding points: the curve applied once to its install's
- * combined balance, then split by each wallet's share of that balance.
+ * A wallet's holding points. The curve applies once to the whole
+ * install's combined balance, then splits by each wallet's share of it.
  */
 export function sharedBase(ownRaw: bigint, deviceRaw: bigint): bigint {
   if (deviceRaw === 0n) return 0n;
@@ -47,12 +42,12 @@ export function sharedBase(ownRaw: bigint, deviceRaw: bigint): bigint {
 /**
  * Points every wallet in one day's snapshot earns, keyed by address.
  *
- * Bonuses are always 10% of the referee's base, rounded down, so
- * referral points never earn referral points. A referrer that isn't live,
- * or isn't in the snapshot at all, earns nothing that day. The referee's
- * own bonus doesn't depend on its referrer being live. An original
- * founder with no referrer gets the same 10% with nobody paid for it; one
- * with a referrer gets it once, as a referee.
+ * Bonuses are always 10% of the referee's base, rounded down. Referral
+ * points never earn more referral points. A referrer that isn't live,
+ * or isn't in the snapshot, earns nothing that day. The referee's own
+ * bonus doesn't depend on the referrer being live. An original founder
+ * with no referrer still gets the 10% bonus, with nobody paying for it.
+ * One with a referrer gets it once, as a referee.
  */
 export function computeDailyPoints(snapshots: readonly WalletSnapshot[]): Map<string, DailyPoints> {
   const byAddress = new Map<string, WalletSnapshot>();
@@ -111,20 +106,17 @@ export function computeDailyPoints(snapshots: readonly WalletSnapshot[]): Map<st
 const MS_PER_DAY = 86_400_000n;
 
 export interface PointsEstimateInput {
-  /** Total points as of the last snapshot the server reported. */
   settledAtomic: string;
-  /** When that snapshot was taken, in epoch milliseconds. */
   settledAtMs: number;
-  /** Points per day the wallet currently earns. */
   dailyRateAtomic: string;
   nowMs: number;
 }
 
 /**
- * Projects the points total between snapshots so the header chip can
- * tick live. The projection stops after one day: past that the next
- * snapshot is overdue, and showing points the server may never credit
- * would overstate the total.
+ * Projects the points total between snapshots, so the header chip can
+ * tick up live. Capped at one day past the last snapshot: past that
+ * point the next snapshot is overdue, and showing more would overstate
+ * points the server may never credit.
  */
 export function estimatePoints(input: PointsEstimateInput): string {
   const elapsed = BigInt(Math.min(Math.max(input.nowMs - input.settledAtMs, 0), Number(MS_PER_DAY)));
@@ -134,10 +126,10 @@ export function estimatePoints(input: PointsEstimateInput): string {
 }
 
 /**
- * Daily rate from a wallet's own balance, its install's combined balance
- * and whether it was referred. The referrer share depends on other
- * wallets' balances, so callers add the server-reported
- * `referrerBonusAtomic` to this.
+ * Daily rate from a wallet's own balance, its install's combined
+ * balance, and whether it was referred. This doesn't include the
+ * referrer's share, since that depends on other wallets' balances.
+ * Callers add the server-reported referrer bonus on top.
  */
 export function ownDailyRate(
   ownAtomic: string,

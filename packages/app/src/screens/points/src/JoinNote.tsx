@@ -2,25 +2,19 @@ import { usePlatform } from "../../../app-platform/context";
 import { sitePageUrl } from "@gleam/core";
 import { useT } from "../../../i18n";
 
-/** points.html, which drops its install CTAs for a visitor the extension sent (?v=). */
 export function howItWorksUrl(version: string): string {
   return sitePageUrl("points", version);
 }
 
-/** gleam.html, what points convert to; it too drops its install CTAs for ?v= visitors. */
 export function gleamUrl(version: string): string {
   return sitePageUrl("gleam", version);
 }
 
-/** scan.html, where a member hands their AI agent the steps to audit Gleam for points. */
 export function scanUrl(version: string): string {
   return sitePageUrl("scan", version);
 }
 
-/**
- * The disclosure shown wherever joining Gleam Points is offered. The
- * Points screen drops the link because its About section carries it.
- */
+/** The Points screen passes `withLink={false}` because its About section carries the link. */
 export function JoinNote({ withLink = true }: { withLink?: boolean }) {
   const t = useT();
   const { version } = usePlatform().buildInfo;

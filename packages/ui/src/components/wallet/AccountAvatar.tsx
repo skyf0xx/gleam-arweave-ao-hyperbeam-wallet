@@ -1,15 +1,6 @@
 import { cn } from "../../primitives/cn";
 
-/**
- * An address's avatar — purely presentational. `svgMarkup` is drawn by
- * the caller (`packages/app/src/account-avatar.ts`, which wraps
- * `@dicebear/core`); this package has no `@dicebear/*` dependency of its
- * own and never reaches a network host.
- *
- * The markup is shown through an `<img>` data URI, never injected into
- * the DOM: an image-loaded SVG can't run script or reach the page, so a
- * bad string can only draw a broken picture.
- */
+/** Drawn through an `<img>` data URI, never injected into the DOM. A bad `svgMarkup` can only break the picture. */
 export interface AccountAvatarProps {
   svgMarkup: string;
   label: string;
@@ -17,13 +8,13 @@ export interface AccountAvatarProps {
   className?: string;
 }
 
-/** A cut-gem outline: Gleam's avatars are facets, not tiles. */
+/** Draws a cut gem, not a tile. */
 const FACETED = "polygon(50% 0%, 79% 10%, 95% 35%, 95% 65%, 79% 90%, 50% 100%, 21% 90%, 5% 65%, 5% 35%, 21% 10%)";
 
 export function AccountAvatar({ svgMarkup, label, size = 28, className }: AccountAvatarProps) {
   return (
-    // clip-path would cut a CSS border off, so the border is the outer gem
-    // showing around a second gem 1px smaller, with a thin gap inside it.
+    // clip-path would cut off a CSS border.
+    // The border is an outer gem. A second gem, 1px smaller, sits inside it.
     <span
       role="img"
       aria-label={label}

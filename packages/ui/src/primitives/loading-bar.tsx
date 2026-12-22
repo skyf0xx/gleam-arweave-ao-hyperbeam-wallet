@@ -3,9 +3,9 @@ import { cn } from "./cn";
 import { useUiLabels } from "../labels";
 
 /**
- * True from the moment `cached` goes from true to false, for the rest of the
- * mount: the one-shot `gleam-fresh` class runs its animation once when added.
- * Data that was never cached on this mount never gets it.
+ * Becomes true when `cached` goes from true to false. It stays true for the rest of the mount.
+ * The one-shot `gleam-fresh` class plays its animation once when added.
+ * Data never cached on this mount never gets it.
  */
 export function useFreshAfterCache(cached: boolean): boolean {
   const [wasCached, setWasCached] = useState(cached);
@@ -14,15 +14,14 @@ export function useFreshAfterCache(cached: boolean): boolean {
 }
 
 export interface LoadingBarProps {
-  /** A refresh the person asked for is in flight. Background reads never show the bar. */
+  /** Background reads never show the bar. */
   active: boolean;
   className?: string;
 }
 
-/** A 1px beam pinned to the top edge while a refresh the person asked for runs. */
 export function LoadingBar({ active, className }: LoadingBarProps) {
   const labels = useUiLabels();
-  // Kept mounted after a read ends so the bar fades out instead of cutting.
+  // Stays mounted after a read ends. The bar fades out instead of cutting off.
   const [shown, setShown] = useState(active);
   useEffect(() => {
     if (active) setShown(true);
@@ -44,7 +43,7 @@ export function LoadingBar({ active, className }: LoadingBarProps) {
             active ? "opacity-100" : "opacity-0",
           )}
         >
-          {/* The divider's own height and radius are clipped by this 1px box. */}
+          {/* This 1px box clips the divider's height and corner radius. */}
           <div className={"gleam-beam-divider gleam-loading-sweep w-full rounded-none"} />
         </div>
       ) : null}

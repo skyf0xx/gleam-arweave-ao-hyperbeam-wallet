@@ -46,28 +46,13 @@ import { assertNameTargetMatches, assertTransferMatches } from "./prepared-check
 import { readL1NodeUrls } from "../peers";
 
 /**
- * Background-side implementation of `ProtocolMap`'s `estimateTransfer`/
- * `submitTransfer`. Same constructor-injected-`StoragePort` shape as the
- * other handlers in this directory.
+ * `submitTransfer` throws a "wallet is locked" error if no key is cached
+ * for `req.walletId`: the caller (`SendView`) has no password field to
+ * fall back to, so the UI routes the user to the unlock screen instead.
  *
- * Signing key source: a transfer signs through `key-session.ts`'s
- * `getSigner`, backed by the key cached by
- * `WalletLifecycleHandler.unlockWallet`, rather than requiring a password
- * on every request. `submitTransfer`
- * throws a specific "wallet is locked" error if no key is cached for
- * `req.walletId` — the caller (`SendView`) has no password field to fall
- * back to asking for, so the UI's job is to route the user back to the
- * unlock screen when it sees that error, not to retry with a prompt here.
- *
- * A hardware wallet signs in the approval window, never here: its
- * `submitTransfer` opens that window through `DeviceTransferApprovals`
- * and resolves once the device-signed transfer is posted. The approval
- * handler builds and posts it with `prepareDeviceTransfer`/
- * `finishDeviceTransfer`, which write the same activity entry.
- *
- * Storage schema this handler owns:
- * - `local:activityLog:{address}` — see `ReadsHandler`'s doc comment;
- *   this handler is the writer, `ReadsHandler` the reader.
+ * A hardware wallet signs in the approval window, never here:
+ * `submitTransfer` opens it through `DeviceTransferApprovals` and
+ * resolves once the device-signed transfer is posted.
  */
 export interface SubmitTransferRequest extends TransferDraft {
   walletId: string;
@@ -75,10 +60,8 @@ export interface SubmitTransferRequest extends TransferDraft {
 
 export type EstimateTransferRequest = SubmitTransferRequest;
 
-/** Opens the approval window for a hardware wallet's send; `ApprovalHandler.requestWalletTransfer` behind the scenes. */
 export interface DeviceTransferApprovals {
   requestTransfer(req: SubmitTransferRequest): Promise<{ txId: string }>;
-  /** `ApprovalHandler.requestNameTarget` behind the scenes. */
   requestNameTarget?(req: NameTargetRequest): Promise<{ txId: string }>;
 }
 
@@ -87,21 +70,18 @@ export interface DeviceTransferApprovals {
  * to a fresh quote: that would let the gateway set the fee after the review.
  */
 function approvedFee(req: { fee?: Winston | null }): Winston {
-  // Checked by shape: arweave-js fetches its own price for an undefined reward.
+  // arweave-js fetches its own price for an undefined reward, so this must reject on shape, not just presence.
   if (typeof req.fee !== "string" || !/^\d+$/.test(req.fee)) throw new Error(userErrorMessage("noApprovedFee"));
   return req.fee;
 }
 
 const FIRST_SEEN_LOOKUP_LIMIT = 100;
 
-/** The collectibles cache a sent collectible is dropped from; `ReadsHandler` behind the scenes. */
 export interface CollectibleCache {
   forgetCollectible(req: { address: string; id: string }): Promise<void>;
-  /** Shows a name's new target before the next discovery reads it. */
   setCachedNameTarget?(req: { address: string; id: string; target: string }): Promise<void>;
 }
 
-/** Where a token's transfers go; `ReadsHandler` behind the scenes, which caches it with the token's metadata. */
 export interface TokenRoutes {
   tokenTransport(req: { processId: string }): Promise<TokenTransport>;
 }
@@ -115,10 +95,7 @@ export class TransferHandler {
     private readonly tokens?: TokenRoutes,
   ) {}
 
-  /**
-   * `"l1"` for an `arweave-scheduler@1.0` token, which takes a transfer as
-   * an L1 transaction; `"mu"` for a legacy token, or AR.
-   */
+  /** `"l1"` takes a transfer as an L1 transaction; `"mu"` is a legacy token, or AR. */
   private async transportOf(req: TransferDraft): Promise<TokenTransport> {
     if (req.collectible || req.token === null || !this.tokens) return "mu";
     return this.tokens.tokenTransport({ processId: req.token });
@@ -136,7 +113,6 @@ export class TransferHandler {
     await updateStored(this.storage, activityLogKey(address), (raw) => [entry, ...parseActivityLog(raw)]);
   }
 
-  /** The unlocked wallet's signer. Throws if the wallet isn't currently unlocked. */
   private async signerFor(walletId: string): Promise<Signer> {
     const signer = await this.keySession.getSigner(walletId);
     if (!signer) {
@@ -145,13 +121,7 @@ export class TransferHandler {
     return signer;
   }
 
-  /**
-   * A rough, recipient-less fee quote for the compose step's "Max"
-   * affordance, computed before a recipient is filled in. Underestimates
-   * for a first-seen recipient (the gateway adds a new-wallet fee once a
-   * target is known) — `estimateTransfer`'s recipient-specific quote is
-   * the one actually enforced before submission.
-   */
+  /** Underestimates for a first-seen recipient, since the gateway's new-wallet fee needs a known target; `estimateTransfer`'s quote is what's enforced. */
   async getArFee(): Promise<Winston> {
     const settings = await this.loadNetworkSettings();
     const { fee } = await estimateFee(settings.gatewayUrl);
@@ -159,13 +129,10 @@ export class TransferHandler {
   }
 
   /**
-   * `token: null` is the AR path. `token: <processId>` is an AO token
-   * transfer, which has no sender-side fee (see `core/ao/transfer.ts`'s
-   * `AO_TRANSFER_HAS_NO_FEE`) and returns `fee: null` rather than a
-   * fabricated `0`, unless the token moves on L1. Only the fee: the
-   * recipient checks read up to two pages of gateway GraphQL, which can
-   * take many seconds, so the send screen asks `assessRecipient` for them
-   * separately.
+   * An AO token transfer has no sender-side fee, returning `fee: null`
+   * rather than a fabricated `0`, unless the token moves on L1.
+   * Recipient checks take many seconds (gateway GraphQL), so the send
+   * screen asks `assessRecipient` for them separately.
    */
   async estimateTransfer(req: EstimateTransferRequest): Promise<TransferFeeQuote> {
     const settings = await this.loadNetworkSettings();
@@ -173,7 +140,6 @@ export class TransferHandler {
 
     if (req.token !== null) {
       if ((await this.transportOf(req)) === "mu") return { fee: null };
-      // An L1 token transfer costs an AR network reward, like a collectible send.
       const [fee, balance] = await Promise.all([
         estimateL1TransferFee(settings.gatewayUrl, req.token),
         getArBalance(wallet.address, settings.gatewayUrl),
@@ -193,7 +159,6 @@ export class TransferHandler {
     ]);
   }
 
-  /** Contacts and the user's own wallets: addresses trusted without any history. */
   private async loadKnownAddresses(): Promise<string[]> {
     const [contacts, wallets] = await Promise.all([
       this.storage.get<unknown>(CONTACTS_KEY),
@@ -204,7 +169,6 @@ export class TransferHandler {
     return addresses;
   }
 
-  /** What the approval window shows for a recipient; reads the same history as the send screen. */
   async assessRecipient(req: { walletId: string; recipient: string }): Promise<RecipientAssessment> {
     const settings = await this.loadNetworkSettings();
     const wallet = await this.loadWallet(req.walletId);
@@ -215,12 +179,6 @@ export class TransferHandler {
     return assessRecipient(req.recipient, [...localLog, ...gatewayEntries], known);
   }
 
-  /**
-   * The review step's quote for sending a collectible: the AR network
-   * reward for a data-less transaction to the asset process, plus the
-   * winston a process with no AR needs (`estimateL1TransferFee`). Fails early
-   * when the wallet's AR can't pay it.
-   */
   async estimateCollectibleSend(req: CollectibleSendDraft): Promise<TransferFeeQuote> {
     const settings = await this.loadNetworkSettings();
     const wallet = await this.loadWallet(req.walletId);
@@ -233,7 +191,6 @@ export class TransferHandler {
     return { fee };
   }
 
-  /** Sends one collectible through `submitTransfer`, so a hardware wallet signs it in the approval window too. */
   async sendCollectible(req: CollectibleSendRequest): Promise<{ txId: string }> {
     return this.submitTransfer({
       walletId: req.walletId,
@@ -249,13 +206,11 @@ export class TransferHandler {
     });
   }
 
-  /** Where the carrier's live state is read: the gateway, the L1 token nodes, then the active peer. */
   private async carrierHosts(settings: NetworkSettings): Promise<string[]> {
     const nodes = await readL1NodeUrls(this.storage);
     return [...new Set([settings.gatewayUrl, ...nodes, ...(settings.activePeerUrl ? [settings.activePeerUrl] : [])])];
   }
 
-  /** The review's quote for pointing a name elsewhere; fails early when the wallet's AR can't pay it. */
   async estimateNameTarget(req: NameTargetDraft): Promise<TransferFeeQuote> {
     const settings = await this.loadNetworkSettings();
     const wallet = await this.loadWallet(req.walletId);
@@ -267,11 +222,6 @@ export class TransferHandler {
     return { fee };
   }
 
-  /**
-   * Points a held name at `req.target`. A hardware wallet signs in the
-   * approval window; a keyfile signs here, after the same build is read
-   * back against the request.
-   */
   async setNameTarget(req: NameTargetRequest): Promise<{ txId: string }> {
     const method = await this.keySession.getWalletMethod(req.walletId);
     const refusal = method === null ? null : capabilityRefusal(method, "signTransaction", "change a name's target");
@@ -300,11 +250,7 @@ export class TransferHandler {
     return { txId };
   }
 
-  /**
-   * The unsigned `set` `ownerB64Url` signs. The carrier's state is read
-   * live first: a name sold or listed since the gallery loaded is refused
-   * before anything is signed.
-   */
+  /** Reads the carrier's state live first, so a name sold or listed since the gallery loaded is refused before signing. */
   async prepareDeviceNameTarget(req: NameTargetRequest, ownerB64Url: string): Promise<UnsignedPayload & { kind: "transaction" }> {
     const settings = await this.loadNetworkSettings();
     const wallet = await this.loadWallet(req.walletId);
@@ -318,7 +264,6 @@ export class TransferHandler {
     return { kind: "transaction", transaction };
   }
 
-  /** Posts a device-signed `set` and updates the cached name. */
   async finishDeviceNameTarget(
     req: NameTargetRequest,
     unsigned: UnsignedPayload,
@@ -348,10 +293,6 @@ export class TransferHandler {
     }
   }
 
-  /**
-   * Builds a collectible send and checks the wallet's AR covers the approved
-   * reward, before anything is signed.
-   */
   private async prepareCollectibleSend(req: SubmitTransferRequest, ownerB64Url: string): Promise<ArweaveTransactionJson> {
     const collectible = req.collectible;
     if (!collectible) throw new Error(userErrorMessage("notCollectibleSend"));
@@ -366,7 +307,6 @@ export class TransferHandler {
     return transaction;
   }
 
-  /** Builds an L1 token transfer and checks the wallet's AR covers its reward, before anything is signed. */
   private async prepareL1TokenSend(req: SubmitTransferRequest, ownerB64Url: string): Promise<ArweaveTransactionJson> {
     if (req.token === null) throw new Error(userErrorMessage("notTokenSend"));
     const settings = await this.loadNetworkSettings();
@@ -380,23 +320,16 @@ export class TransferHandler {
   }
 
   /**
-   * Writes an optimistic `ActivityEntry` immediately after a successful
-   * submit, before gateway/network confirmation — the entry is written
-   * here, synchronously with the response, not fire-and-forgotten after it.
-   *
-   * AO path (`req.token !== null`): "submitted" here means the
-   * Messenger Unit accepted and scheduled the signed data item, not that the token process has
-   * executed the `Transfer` handler or that the recipient's balance has
-   * updated yet. The entry is written `status: "pending"` on that
-   * acceptance, same tier of certainty the AR path already commits to for
-   * its own gateway-accepted-but-not-yet-mined case — see
-   * `core/ao/transfer.ts`'s doc comment for the full distinction.
+   * For an AO send, "submitted" means the Messenger Unit accepted and
+   * scheduled the signed data item, not that the process executed the
+   * `Transfer` handler or the recipient's balance updated — the entry is
+   * written `status: "pending"` on that acceptance, the same tier of
+   * certainty the AR path commits to for gateway-accepted-but-unmined.
    */
   async submitTransfer(req: SubmitTransferRequest): Promise<{ txId: string }> {
     const method = await this.keySession.getWalletMethod(req.walletId);
     const transport = await this.transportOf(req);
-    // A legacy AO send is a data item, which not every hardware wallet can
-    // sign. A collectible or L1 token send is an L1 transaction.
+    // Not every hardware wallet can sign a legacy AO send's data item.
     const refusal =
       method === null
         ? null
@@ -419,15 +352,13 @@ export class TransferHandler {
 
     let txId: string;
     try {
-      // The same build a hardware wallet signs, read back against the
-      // request before the keyfile signs it.
       const unsigned = await this.prepareDeviceTransfer(req, signer.owner);
       assertTransferMatches(
         {
           recipient: req.recipient,
           amount: req.amount,
           token: req.token,
-          // An AO data item carries no fee; every transaction carries the approved one.
+          // An AO data item carries no fee.
           fee: unsigned.kind === "transaction" ? approvedFee(req) : "",
           collectible: req.collectible,
         },
@@ -446,11 +377,7 @@ export class TransferHandler {
         throw new Error(dappError("A transfer can't be signed as a message."));
       }
     } catch (error) {
-      // Logged here, not just re-thrown: this runs in the background
-      // service worker, a separate console from wherever the caller
-      // (popup, or a connected dApp's approval flow) surfaces the error
-      // message — without this, the full error/stack is only ever visible
-      // by opening this worker's own devtools at the moment of failure.
+      // Logged here: the service worker's console is separate from the caller's, so a re-throw alone loses the stack.
       console.error(`submitTransfer failed (${describeSend(req)}):`, error);
       throw error;
     }
@@ -459,10 +386,7 @@ export class TransferHandler {
     return { txId };
   }
 
-  /**
-   * Never throws: the network has already accepted the send, and an error
-   * here would show it as failed and invite the user to send it again.
-   */
+  /** Never throws: the network already accepted the send, so an error here must not show it as failed. */
   private async recordSend(address: string, req: SubmitTransferRequest, txId: string): Promise<void> {
     try {
       await this.writeSendRecord(address, req, txId);
@@ -472,8 +396,7 @@ export class TransferHandler {
   }
 
   private async writeSendRecord(address: string, req: SubmitTransferRequest, txId: string): Promise<void> {
-    // A collectible send settles like an AR send, through the gateway
-    // index, so it carries no `token` for the AO result check to read.
+    // A collectible send settles through the gateway index like an AR send, so it carries no `token`.
     await this.appendActivityLog(address, {
       txId,
       type: "send",
@@ -488,7 +411,6 @@ export class TransferHandler {
     if (req.collectible) await this.collectibles?.forgetCollectible({ address, id: req.collectible.id });
   }
 
-  /** The unsigned AR transaction, collectible send or AO `Transfer` item `ownerB64Url` signs on its device. */
   async prepareDeviceTransfer(req: SubmitTransferRequest, ownerB64Url: string): Promise<UnsignedPayload> {
     if (req.collectible) {
       return { kind: "transaction", transaction: await this.prepareCollectibleSend(req, ownerB64Url) };
@@ -504,7 +426,6 @@ export class TransferHandler {
     return { kind: "dataItem", raw: prepareAoTransfer(ownerB64Url, req.token, req.recipient, req.amount) };
   }
 
-  /** Applies the device's signature, posts the transfer, and writes the same activity entry `submitTransfer` does. */
   async finishDeviceTransfer(
     req: SubmitTransferRequest,
     unsigned: UnsignedPayload,

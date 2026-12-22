@@ -1,4 +1,3 @@
-/** One point on a value-over-time line chart. */
 export interface ChartPoint {
   timestamp: number;
   value: number;
@@ -6,14 +5,13 @@ export interface ChartPoint {
 
 export const CHART_WIDTH = 100;
 export const CHART_HEIGHT = 40;
-/** Keeps the highest and lowest points off the box's edges, where half the stroke would be clipped flat. */
+/** Keeps the highest and lowest points off the box's edges. Half the stroke would be clipped there. */
 const CHART_INSET_Y = 3;
 
 /**
- * Places a series in a `0..CHART_WIDTH x 0..CHART_HEIGHT` box, flat-lining
- * a single-point or zero-range series at the vertical midpoint rather than
- * dividing by zero. `bottomInset` raises the lowest point further off the
- * baseline, which leaves room for the shading under it.
+ * Places a series in a `0..CHART_WIDTH x 0..CHART_HEIGHT` box.
+ * A single point or a flat series sits at the vertical middle.
+ * `bottomInset` lifts the lowest point off the baseline, leaving room for the shading.
  */
 export function chartCoordinates(points: readonly ChartPoint[], bottomInset = CHART_INSET_Y): { x: number; y: number }[] {
   if (points.length === 0) return [];
@@ -38,19 +36,17 @@ export function chartCoordinates(points: readonly ChartPoint[], bottomInset = CH
 
 export type ChartCoordinate = { x: number; y: number };
 
-/** Coordinates as an SVG polyline's `points`. */
 export function toPolyline(coords: readonly ChartCoordinate[]): string {
   return coords.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
 }
 
-/** A series as an SVG polyline's `points`. */
 export function buildLinePath(points: readonly ChartPoint[]): string {
   return toPolyline(chartCoordinates(points));
 }
 
 /**
- * A monotone cubic (Fritsch–Carlson) path through the coordinates: smooth,
- * but never overshooting a peak or dip the data doesn't have.
+ * A smooth monotone cubic path (Fritsch–Carlson) through the points.
+ * It never overshoots a peak or dip the data lacks.
  */
 export function toSmoothPath(coords: readonly ChartCoordinate[]): string {
   const n = coords.length;
@@ -80,8 +76,8 @@ export function toSmoothPath(coords: readonly ChartCoordinate[]): string {
 }
 
 /**
- * Averages a series into `maxPoints` equal buckets, keeping the last
- * point exact so the line still ends on the current value.
+ * Averages a series into `maxPoints` equal buckets.
+ * The last point stays exact. The line ends on the current value.
  */
 export function downsample<T extends ChartPoint>(points: readonly T[], maxPoints: number): ChartPoint[] {
   if (points.length <= maxPoints) return [...points];

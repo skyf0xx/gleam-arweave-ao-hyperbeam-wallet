@@ -16,10 +16,6 @@ function findingTitle(ref: string | null): "points.sourceFinding" | "points.sour
   return "points.sourceFinding";
 }
 
-/**
- * Today's and yesterday's credits, folded to their sum; opened, each day
- * by source. Renders nothing when neither day has a credit.
- */
 export function RecentEarnings({
   entries,
   referralPercent,

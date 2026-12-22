@@ -10,14 +10,13 @@ export interface AccountPillProps {
   onOpenWalletSwitcher: () => void;
 }
 
-/** The active wallet's avatar, name and address at the top of a home screen; it opens the wallet switcher. */
 export function AccountPill({ wallet, onOpenWalletSwitcher }: AccountPillProps) {
   const t = useT();
   const identity = useAddressIdentity();
   const { copied, copy } = useCopy(wallet.address);
 
   return (
-    // The copy button can't nest inside the pill's button, so the wrapper carries the shared hover background.
+    // The copy button can't nest inside the pill's button. The wrapper carries the shared hover background instead.
     <div className="group -ml-3 flex min-w-0 items-center rounded-lg pr-1 hover:bg-hover phone:ml-0 phone:pr-0">
       <button
         type="button"

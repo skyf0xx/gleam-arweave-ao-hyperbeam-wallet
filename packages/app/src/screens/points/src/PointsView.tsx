@@ -21,6 +21,7 @@ import { ACTION_ICON, ACTION_LINK, EarnItem, ReviewItem } from "./EarnItems";
 import { JoinNote } from "./JoinNote";
 import { LeaveControl } from "./LeaveControl";
 import { RecentEarnings } from "./RecentEarnings";
+import { ReferralLine } from "./ReferralLine";
 import { useSharePrompt } from "./SharePrompt";
 import { Standing } from "./Standing";
 import { formatPoints } from "./formatPoints";
@@ -42,7 +43,6 @@ export interface PointsViewProps {
   onBack: () => void;
 }
 
-/** What a referrer earns on each referee's base points (POINTS.md § Rules). */
 const REFERRAL_PERCENT = 10;
 
 export function PointsView({ runtime, wallet, onBack }: PointsViewProps) {
@@ -61,7 +61,6 @@ export function PointsView({ runtime, wallet, onBack }: PointsViewProps) {
   );
 }
 
-/** The ink panel the site's Points pages are built on, with the beam along its top. */
 function InkCard({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section
@@ -165,13 +164,10 @@ function JoinedView({
   const { copied, copy } = useCopy(inviteLinkFor(standing.membership.inviteCode));
   const seatsLeft = score?.seatsLeft ?? null;
   const prompt = useSharePrompt({ runtime, wallet, score });
-  // The join welcome belongs to the standing; the other prompts are news about the invites.
   const welcome = prompt?.kind === "joined" ? prompt.text : null;
-  // The count shows only right after a copy, then fades; at rest the line carries prompt news.
   const countNote = useFlash();
   const status =
     countNote.phase !== "hidden" && seatsLeft !== null ? invitesRemainingLine(seatsLeft) : welcome ? null : (prompt?.text ?? null);
-  // A full code sends friends to a "full" invite page, so there's nothing to share.
   const full = seatsLeft !== null && seatsLeft <= 0;
   const friends = score?.refereeCount ?? 0;
 
@@ -224,10 +220,7 @@ function JoinedView({
                     ) : null}
                   </div>
                 )}
-                <p className="mt-1.5 text-label text-muted">
-                  {t("points.referralBefore")}
-                  {REFERRAL_PERCENT}%{t("points.referralAfter")}
-                </p>
+                <ReferralLine percent={REFERRAL_PERCENT} />
                 {friends > 0 ? (
                   <p className="text-label text-muted">
                     {t(friends === 1 ? "points.joinedOne" : "points.joinedMany", { count: friends })}
@@ -260,8 +253,7 @@ function JoinedView({
  * Shown when the server lists this wallet under another install's device.
  * Joining again from here only moves the wallet to this install (the
  * server keeps its points, invite code and referrer), so it earns from
- * this install's heartbeats again. It replaces Ways to earn so the screen
- * keeps one primary action.
+ * this install's heartbeats again.
  */
 function ReconnectNotice({ runtime, wallet }: { runtime: RuntimePort; wallet: WalletSummary }) {
   const t = useT();

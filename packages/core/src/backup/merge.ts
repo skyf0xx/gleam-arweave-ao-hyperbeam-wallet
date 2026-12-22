@@ -5,6 +5,7 @@ import {
   CONTACTS_BACKUP_KEY,
   WALLETS_BACKUP_KEY,
   WATCHED_TOKENS_BACKUP_PREFIX,
+  readableBackupData,
   walletsOf,
   type BackupData,
   type BackupDevice,
@@ -86,5 +87,5 @@ export function mergeBackupData(older: BackupData, newer: BackupData): BackupDat
 export function mergeBackupDevices(devices: Readonly<Record<string, BackupDevice>>): BackupData {
   return Object.values(devices)
     .sort((a, b) => a.updatedAt - b.updatedAt)
-    .reduce<BackupData>((merged, device) => mergeBackupData(merged, device.data), {});
+    .reduce<BackupData>((merged, device) => mergeBackupData(merged, readableBackupData(device.data)), {});
 }

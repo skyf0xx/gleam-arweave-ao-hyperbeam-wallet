@@ -12,7 +12,8 @@ export async function saveAirgapMode(
   vault: { checkVaultPassword(req: { password: string }): Promise<void> },
   req: AirgapModeChange,
 ): Promise<void> {
-  if (!req.enabled) await vault.checkVaultPassword({ password: req.password });
+  // Extension-tier params aren't parsed, so anything but `true` turns it off.
+  if (req.enabled !== true) await vault.checkVaultPassword({ password: req.password });
   // eslint-disable-next-line gleam/no-storage-read-modify-write -- writes the requested value, not one computed from the stored one
-  await storage.set(AIRGAP_MODE_KEY, { enabled: req.enabled });
+  await storage.set(AIRGAP_MODE_KEY, { enabled: req.enabled === true });
 }

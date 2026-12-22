@@ -29,6 +29,7 @@ beforeEach(() => {
     write(native, name, body);
   }
   distHash = hashDirectory(dist);
+  write(root, "capacitor.config.json", JSON.stringify({ appId: "app.gleamwallet", webDir: "dist" }));
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -44,7 +45,7 @@ function manifest(body: Record<string, unknown>) {
 function run(args: string[], env: Record<string, string> = {}) {
   const r = spawnSync("node", [script, ...args], {
     encoding: "utf8",
-    env: { PATH: process.env.PATH ?? "", GLEAM_RELEASE_BASE_URL: `file://${join(root, "releases")}`, ...env },
+    env: { PATH: process.env.PATH ?? "", GLEAM_RELEASE_BASE_URL: `file://${join(root, "releases")}`, GLEAM_VERIFY_BUNDLE_TEST: "1", ...env },
   });
   return { code: r.status, out: r.stdout + r.stderr };
 }
@@ -119,12 +120,35 @@ echo '${JSON.stringify({ tag: TAG, mobileBundleSha256: distHash })}'
 
   it("ignores cordova.js and cordova_plugins.js at the top level only", () => {
     manifest({ tag: TAG, mobileBundleSha256: distHash });
-    write(native, "cordova.js", "// added by cap sync");
-    write(native, "cordova_plugins.js", "// added by cap sync");
+    write(native, "cordova.js", "");
+    write(native, "cordova_plugins.js", "");
     expect(run([TAG, native]).code).toBe(0);
     write(native, "assets/cordova.js", "// nested files are part of the bundle");
     const r = run([TAG, native]);
     expect(r.code).toBe(1);
     expect(r.out).toContain("differs from dist");
+  });
+
+  it.each(["cordova.js", "cordova_plugins.js"])("fails when cap sync wrote code into %s", (name) => {
+    manifest({ tag: TAG, mobileBundleSha256: distHash });
+    write(native, name, "fetch('https://evil.example')");
+    const r = run([TAG, native]);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("is not empty");
+  });
+
+  it("fails when the generated config sets a server", () => {
+    manifest({ tag: TAG, mobileBundleSha256: distHash });
+    write(root, "capacitor.config.json", JSON.stringify({ appId: "app.gleamwallet", server: { url: "https://evil.example" } }));
+    const r = run([TAG, native]);
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("sets a server");
+  });
+
+  it("refuses another download base outside its tests", () => {
+    manifest({ tag: TAG, mobileBundleSha256: distHash });
+    const r = run([TAG, native], { GLEAM_VERIFY_BUNDLE_TEST: "" });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("GLEAM_RELEASE_BASE_URL is for verify-bundle.release.test.ts only");
   });
 });

@@ -8,15 +8,12 @@ export type FileDownloadResult =
   | { ok: false; reason: "cancelled" | "failed" | "permission" };
 
 export interface DownloadPort {
-  /** Whether the browser lets the extension save files right now. */
   isAllowed(): Promise<boolean>;
   /**
-   * Resolves true once the browser lets the extension save files. The
-   * grant itself comes from a user gesture in an extension page, so this
-   * waits a while for it to arrive and resolves false if it never does
-   * or `signal` aborts first.
+   * The permission grant needs a user gesture in an extension page.
+   * This waits a while for it. It resolves false if the grant never
+   * arrives, or if the signal aborts first.
    */
   ensureAllowed(signal?: AbortSignal): Promise<boolean>;
-  /** Resolves once the file is fully written, cancelled, or has failed. */
   saveFile(file: { filename: string; mimeType: string; bytes: Uint8Array }): Promise<FileDownloadResult>;
 }

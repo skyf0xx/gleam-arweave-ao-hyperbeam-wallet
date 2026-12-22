@@ -1,18 +1,5 @@
 #!/usr/bin/env node
 // @ts-check
-// Checks the built extension (after `pnpm wxt:build`):
-// - the keyring page, which holds unlocked keys, loads only key code;
-// - the background worker and every other extension page pull in only the
-//   npm packages listed per entry in BUNDLE_PACKAGES, and their lazy chunks
-//   only those in LAZY_PACKAGES;
-// - provider.js (run in every page's world) and the content script
-//   (injected into every page) stay within their size budgets and pull in
-//   no npm package beyond the ones listed here;
-// - every other built script is either in one of those closures or a
-//   listed worker script (Vite emits each `new Worker()` entry as an
-//   asset, so no module map describes it); an unaccounted script fails
-//   the check, and a listed worker stays within its size budget.
-// Reads the chunk-to-module map `apps/extension/build-plugins.ts` writes.
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -22,7 +9,6 @@ import { BUNDLE_PACKAGES, KEYRING_ALLOWED, LAZY_PACKAGES, PAGE_SCRIPTS, WORKER_S
 import { isMain } from "./is-main.mjs";
 
 /**
- * The worker pattern a built file matches, or null.
  * @param {string} fileName
  * @returns {string | null}
  */
@@ -35,7 +21,6 @@ export function workerPatternOf(fileName) {
 }
 
 /**
- * Problems with one worker script: over its size budget.
  * @param {string} fileName
  * @param {number} bytes
  */
@@ -47,8 +32,6 @@ export function workerScriptProblems(fileName, bytes) {
 }
 
 /**
- * Problems with built scripts no checked closure loads and no worker
- * pattern names.
  * @param {string[]} builtFiles output-relative .js files
  * @param {ReadonlySet<string>} covered files a checked closure loads
  */
@@ -62,7 +45,6 @@ export function uncoveredScriptProblems(builtFiles, covered) {
 }
 
 /**
- * Worker patterns that match no built file.
  * @param {string[]} builtFiles output-relative .js files
  */
 export function unusedWorkerPatterns(builtFiles) {
@@ -72,7 +54,6 @@ export function unusedWorkerPatterns(builtFiles) {
 }
 
 /**
- * The npm package a module path belongs to, or null for workspace code.
  * @param {string} modulePath
  * @returns {string | null}
  */
@@ -82,8 +63,6 @@ export function packageOf(modulePath) {
 }
 
 /**
- * Every chunk the entry loads, statically or dynamically, and the
- * modules in them. A dynamic import of a chunk in `lazy` isn't followed.
  * @param {string} entry
  * @param {Map<string, { imports: string[], dynamicImports: string[], modules: string[] }>} chunks
  * @param {ReadonlySet<string>} [lazy]
@@ -106,14 +85,9 @@ export function closureOf(entry, chunks, lazy = new Set()) {
   return { chunks: [...seen], modules };
 }
 
-/**
- * The keyring page's own CSP, on top of the manifest's: it holds unlocked
- * keys, so it gets no network, images, frames or forms at all.
- */
 export const KEYRING_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'";
 
 /**
- * Problems with the built keyring page's CSP meta tag.
  * @param {string} html
  */
 export function keyringCspProblems(html) {
@@ -125,7 +99,6 @@ export function keyringCspProblems(html) {
 }
 
 /**
- * Problems with the keyring page's modules.
  * @param {string[]} modules
  */
 export function keyringProblems(modules) {
@@ -135,7 +108,6 @@ export function keyringProblems(modules) {
 }
 
 /**
- * Problems with the npm packages one entry contains, in both directions.
  * @param {string} entry
  * @param {string[]} modules
  */
@@ -144,8 +116,6 @@ export function entryPackageProblems(entry, modules) {
 }
 
 /**
- * Problems with one entry's lazy chunks: one that is missing or that the
- * entry loads up front, and the npm packages each adds, in both directions.
  * @param {string} entry
  * @param {string[]} eagerModules the entry's closure, not following its lazy chunks
  * @param {Map<string, { imports: string[], dynamicImports: string[], modules: string[] }>} chunks
@@ -170,7 +140,6 @@ export function lazyChunkProblems(entry, eagerModules, chunks) {
 }
 
 /**
- * The lazy chunks an entry names, by file, for `closureOf` to stop at.
  * @param {string} entry
  * @param {Map<string, { modules: string[] }>} chunks
  */
@@ -215,7 +184,6 @@ function listProblems(label, allowed, found) {
 }
 
 /**
- * Problems with one page-injected file.
  * @param {string} fileName
  * @param {number} bytes
  * @param {string[]} modules
@@ -232,7 +200,6 @@ export function pageScriptProblems(fileName, bytes, modules) {
 }
 
 /**
- * The scripts an HTML entry loads.
  * @param {string} htmlPath
  */
 function scriptsOf(htmlPath) {
@@ -243,7 +210,6 @@ function scriptsOf(htmlPath) {
 }
 
 /**
- * The scripts one BUNDLE_PACKAGES entry loads: an HTML page's, or the file itself.
  * @param {string} out
  * @param {string} entry
  */
@@ -285,9 +251,6 @@ function main() {
     problems.push(...pageScriptProblems(fileName, sizeOf(fileName), chunk.modules));
   }
 
-  // Every built script must be accounted for: in a checked closure, or a
-  // listed worker. The closures above stop at lazy chunks, so recompute
-  // them following every dynamic import for coverage purposes.
   const covered = new Set();
   for (const script of scripts) for (const file of closureOf(script, chunks).chunks) covered.add(file);
   for (const entry of Object.keys(BUNDLE_PACKAGES)) {

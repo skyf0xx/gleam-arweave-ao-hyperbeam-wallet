@@ -34,9 +34,8 @@ export interface DefaultTokenRow {
  * `available` is `false` (`handlers/reads.ts`: a failed HyperBEAM read, or
  * a non-AO token whose denomination couldn't be confirmed) — never a
  * guessed quantity, which for a wrong denomination could be off by orders
- * of magnitude.
+ * of magnitude. Resolved at render time, not a constant, so comparisons below match the language in use.
  */
-// Compared by value below, so it is resolved at render time in the language in use.
 export const unavailableBalanceLabel = (t: TFunction): string => t("mainScreen.unavailable");
 
 /** `0.2 sending`, `+0.5 arriving`, or both. With balances hidden the amounts go, and the words stay. */
@@ -200,7 +199,7 @@ export interface ListedTokenRow {
   key: string;
   label: string;
   defaultHidden: boolean;
-  /** Set only on a token that Manage tokens can add back by id, so only those can be ignored. */
+  /** Present only on a token Manage tokens can add back by id; only those can be ignored. */
   processId?: string;
   node: ReactNode;
 }

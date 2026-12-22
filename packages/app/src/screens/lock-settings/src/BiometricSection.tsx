@@ -20,7 +20,6 @@ type SectionState =
       kind: "ready";
       availability: BiometricAvailability;
       enrolled: boolean;
-      /** The password form is open. */
       setUp: boolean;
       phase: "idle" | "checking" | "enrolling" | "removing";
       passwordError?: string;
@@ -33,10 +32,6 @@ const UNAVAILABLE_KEYS = {
   unavailable: "lockSettings.bioUnavailable",
 } as const satisfies Record<Unavailable["reason"], MessageKey>;
 
-/**
- * Biometric unlock in Lock & unlock. The password is checked before the
- * OS stores it, so a typo never leaves an item that can't open the vault.
- */
 export function BiometricSection({ runtime, biometrics }: { runtime: RuntimePort; biometrics: BiometricUnlockPort }) {
   const t = useT();
   const [state, setState] = useState<SectionState>({ kind: "loading" });
@@ -45,8 +40,6 @@ export function BiometricSection({ runtime, biometrics }: { runtime: RuntimePort
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      // A stored password stays removable when the device can't check
-      // biometrics now, as after removing every fingerprint or a lockout.
       const [availability, enrolled] = await Promise.all([
         biometrics.availability().catch((): BiometricAvailability => ({ available: false, reason: "unavailable" })),
         biometrics.isEnrolled().catch(() => false),
@@ -164,7 +157,6 @@ export function BiometricSection({ runtime, biometrics }: { runtime: RuntimePort
               state.phase === "checking" ? (
                 t("lockSettings.checking")
               ) : state.phase === "enrolling" ? (
-                // The full text would wrap on a phone; screen readers still get it.
                 <>
                   <Spinner />
                   <span aria-hidden="true">{t("lockSettings.waiting")}</span>

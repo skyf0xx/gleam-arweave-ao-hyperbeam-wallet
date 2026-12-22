@@ -22,10 +22,8 @@ export type LedgerErrorCode =
   | "signature-invalid"
   | "payload-too-large";
 
-/** A Ledger failure whose `message` is copy the UI can show as is. */
 export class LedgerError extends Error {
   readonly code: LedgerErrorCode;
-  /** The device's status word, when the failure came from one. */
   readonly statusWord: number | undefined;
 
   constructor(code: LedgerErrorCode, message: string, statusWord?: number) {
@@ -56,7 +54,6 @@ function hex(statusWord: number): string {
   return `0x${statusWord.toString(16).padStart(4, "0")}`;
 }
 
-/** The printable ASCII the device app put before the status word, e.g. a parser error. */
 function asciiReason(body: Uint8Array): string {
   let text = "";
   for (const byte of body) {
@@ -65,7 +62,6 @@ function asciiReason(body: Uint8Array): string {
   return text.trim();
 }
 
-/** Maps a non-0x9000 status word, and the response body it came with, to a `LedgerError`. */
 export function statusWordError(statusWord: number, body: Uint8Array = new Uint8Array()): LedgerError {
   const known = STATUS_WORDS[statusWord];
   if (!known) {
