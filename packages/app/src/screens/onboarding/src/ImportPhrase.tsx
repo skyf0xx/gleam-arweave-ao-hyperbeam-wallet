@@ -146,6 +146,8 @@ export function ImportPhrase({
       const classic = await phraseCandidate("classic", 0, classicJwk);
       const standard =
         standardJwk === null ? null : await phraseCandidate("standard-seeds", STANDARD_SEEDS_IMPORT_ACCOUNT, standardJwk);
+      // Cancel can land while the addresses are being hashed.
+      if (controller.signal.aborted) return;
       setCells(Array<string>(cells.length).fill(""));
       onDerived({ classic, standard });
     } catch {

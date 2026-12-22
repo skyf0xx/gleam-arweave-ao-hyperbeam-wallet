@@ -377,6 +377,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
               kind: "import-password",
               jwk: candidate.jwk,
               source: { scheme: candidate.scheme, account: candidate.account },
+              // Back returns to the choice, so the other keyfile stays in memory until the import ends.
               back: { ...step, picked: candidate.scheme },
             })
           }

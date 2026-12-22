@@ -43,6 +43,7 @@ describe("wallet source", () => {
     expect(isValidWalletSource({ scheme: "standard-seeds", account: 2 ** 31 })).toBe(false);
     expect(isValidWalletSource({ scheme: "standard-seeds", account: -1 })).toBe(false);
     expect(isValidWalletSource({ scheme: "standard-seeds", account: "0" })).toBe(false);
+    expect(isValidWalletSource({ scheme: "classic", account: 1 })).toBe(false);
     expect(isValidWalletSource({ scheme: "other", account: 0 })).toBe(false);
     expect(isValidWalletSource(null)).toBe(false);
   });

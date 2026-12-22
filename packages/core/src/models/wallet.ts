@@ -64,12 +64,11 @@ export interface WalletSource {
 
 export function isValidWalletSource(value: unknown): value is WalletSource {
   if (!isRecord(value)) return false;
-  return (
-    (value.scheme === "classic" || value.scheme === "standard-seeds") &&
-    Number.isInteger(value.account) &&
-    (value.account as number) >= 0 &&
-    (value.account as number) <= 0x7fffffff
-  );
+  if (!Number.isInteger(value.account)) return false;
+  const account = value.account as number;
+  // The classic scheme has no wallet numbers: one phrase, one key.
+  if (value.scheme === "classic") return account === 0;
+  return value.scheme === "standard-seeds" && account >= 0 && account <= 0x7fffffff;
 }
 
 export interface Wallet {
