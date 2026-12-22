@@ -41,6 +41,8 @@ class FakeLedger implements LedgerTransport {
   app = "Arweave";
   versions: Uint8Array[] = [VERSION_OK];
   signRefusal: number | null = null;
+  /** The mode byte GET_MODE reports; none answers as an app without the command. */
+  mode: number | undefined;
   hold: Promise<void> | null = null;
   readonly signIns: number[] = [];
   readonly close = vi.fn(async () => {});
@@ -61,6 +63,8 @@ class FakeLedger implements LedgerTransport {
         return this.versions[Math.min(this.versionCalls++, this.versions.length - 1)]!;
       case 0x01:
         return ok(ascii(await addressFromOwner(this.key.n)));
+      case 0x06:
+        return this.mode === undefined ? sw(0x6d00) : ok([...ascii(await addressFromOwner(this.key.n)), this.mode]);
       case 0x20:
         return ok(p2 === 0 ? modulus.subarray(0, 256) : modulus.subarray(256));
       case 0x02:
@@ -114,8 +118,12 @@ function deferred() {
   return { promise, resolve };
 }
 
-async function setup(payloads: DeviceSigningPayload[], { key = deviceKey, activityMs = 10_000 } = {}) {
+async function setup(
+  payloads: DeviceSigningPayload[],
+  { key = deviceKey, activityMs = 10_000, mode, saved }: { key?: JWKInterface; activityMs?: number; mode?: number; saved?: "standard" | "legacy" } = {},
+) {
   const device = new FakeLedger(key, await Promise.all(payloads.map(hashOf)));
+  device.mode = mode;
   const Panel = createLedgerPanel({
     openTransport: async () => device,
     pollMs: 5,
@@ -125,7 +133,7 @@ async function setup(payloads: DeviceSigningPayload[], { key = deviceKey, activi
   });
   const props = {
     payloads,
-    wallet: { method: "ledger" as const, device: { kind: "ledger" as const }, address: walletAddress, publicKey: deviceKey.n },
+    wallet: { method: "ledger" as const, device: { kind: "ledger" as const, ...(saved ? { mode: saved } : {}) }, address: walletAddress, publicKey: deviceKey.n },
     onSignatures: vi.fn<(signatures: string[]) => void>(),
     onActivity: vi.fn(),
     onError: vi.fn<(message: string) => void>(),
@@ -228,6 +236,31 @@ describe("LedgerPanel", () => {
     await waitFor(() => expect(props.onError).toHaveBeenCalledWith(wrongLedgerMessage()));
     expect(device.signIns).toEqual([]);
     expect(device.close).toHaveBeenCalled();
+  });
+
+  it("names the saved mode when the Ledger is in the other one", async () => {
+    const { device, props, view } = await setup([await transaction("1")], { key: otherKey, mode: 0, saved: "legacy" });
+    view();
+    start();
+
+    await waitFor(() => expect(props.onError).toHaveBeenCalledWith("Choose Legacy in Wallet options in your Ledger."));
+    expect(device.signIns).toEqual([]);
+  });
+
+  it("names the other mode when the wallet's mode is unknown", async () => {
+    const { props, view } = await setup([await transaction("1")], { key: otherKey, mode: 1 });
+    view();
+    start();
+
+    await waitFor(() => expect(props.onError).toHaveBeenCalledWith("Choose Standard in Wallet options in your Ledger."));
+  });
+
+  it("calls it a different Ledger when the mode is the one the wallet was connected in", async () => {
+    const { props, view } = await setup([await transaction("1")], { key: otherKey, mode: 0, saved: "standard" });
+    view();
+    start();
+
+    await waitFor(() => expect(props.onError).toHaveBeenCalledWith(wrongLedgerMessage()));
   });
 
   it("waits while the app generates its key, then signs", async () => {

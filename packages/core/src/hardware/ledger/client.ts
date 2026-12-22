@@ -11,6 +11,7 @@ import { isArweaveId } from "../../models/arweave-id";
 import { errorMessage } from "../../models/error-message";
 import { concatBytes } from "../../models/bytes";
 import { addressFromOwner } from "../../keys/address";
+import type { LedgerMode } from "../../models/wallet";
 
 /**
  * The Arweave Ledger app's device protocol, plus the Permaweb fork's
@@ -30,6 +31,7 @@ const INS = {
   sign: 0x02,
   signDataItem: 0x03,
   getSignature: 0x10,
+  getMode: 0x06,
   getPublicKey: 0x20,
 } as const;
 const P1_INIT = 0;
@@ -44,6 +46,7 @@ const DEEP_HASH_LENGTH = 48;
 const MAX_TAGS = 16;
 const DATA_ITEM_OWNER_OFFSET = 2 + 512;
 const SW_INS_NOT_SUPPORTED = 0x6d00;
+const MODE_REPLY_LENGTH = 44;
 
 export const LEDGER_MAX_PAYLOAD_BYTES = 16 * 1024;
 export const LEDGER_NANO_S_MAX_PAYLOAD_BYTES = 8 * 1024;
@@ -154,6 +157,28 @@ export class LedgerArweaveClient {
     for (const byte of data) address += String.fromCharCode(byte);
     if (!isArweaveId(address)) throw invalidResponse("address");
     return address;
+  }
+
+  /**
+   * The mode the Permaweb app (1.1.5 and later) is in, answered with the
+   * address it derives there. Older apps and the stock Arweave app don't
+   * know the command (0x6d00), and a mode byte this client doesn't know
+   * reads the same: no mode.
+   */
+  async getMode(address: string): Promise<LedgerMode | undefined> {
+    let data: Bytes;
+    try {
+      data = await this.command(INS.getMode);
+    } catch (error) {
+      if (error instanceof LedgerError && error.statusWord === SW_INS_NOT_SUPPORTED) return undefined;
+      throw error;
+    }
+    if (data.byteLength !== MODE_REPLY_LENGTH) throw invalidResponse("mode length");
+    let reported = "";
+    for (const byte of data.subarray(0, MODE_REPLY_LENGTH - 1)) reported += String.fromCharCode(byte);
+    if (reported !== address) throw invalidResponse("mode address");
+    const mode = data[MODE_REPLY_LENGTH - 1];
+    return mode === 0 ? "standard" : mode === 1 ? "legacy" : undefined;
   }
 
   async getPublicKey(): Promise<Bytes> {

@@ -14,6 +14,9 @@ export type WalletMethod = "jwk" | "ethereum" | "ledger" | "keystone" | "watch";
 
 export type HardwareWalletMethod = "keystone" | "ledger";
 
+/** Which key the Permaweb Ledger app derives: it picks one on the device, and each gives a different address. */
+export type LedgerMode = "standard" | "legacy";
+
 /**
  * What Gleam remembers about the device behind a hardware wallet. `xfp`
  * is the Keystone master fingerprint (8 hex characters), which a later
@@ -27,6 +30,8 @@ export type HardwareDevice =
       appVersion?: string;
       /** Which Arweave app was open when connected. Informational only. */
       app?: "Arweave" | "Permaweb";
+      /** The mode the device was in when connected; absent on apps older than 1.1.5. */
+      mode?: LedgerMode;
     };
 
 export function isHardwareWalletMethod(method: WalletMethod): method is HardwareWalletMethod {
@@ -137,7 +142,8 @@ export function isValidHardwareDevice(value: unknown): value is HardwareDevice {
     return (
       isOptionalString(candidate.model) &&
       isOptionalString(candidate.appVersion) &&
-      (candidate.app === undefined || candidate.app === "Arweave" || candidate.app === "Permaweb")
+      (candidate.app === undefined || candidate.app === "Arweave" || candidate.app === "Permaweb") &&
+      (candidate.mode === undefined || candidate.mode === "standard" || candidate.mode === "legacy")
     );
   }
   return false;
