@@ -99,20 +99,32 @@ export function crossCheckGatewayUrls(gatewayUrl: string): string[] {
 
 /**
  * `agreed` means at least one other gateway answered and every one
- * that did gave the same decimals. `disagreed` means one gave
- * different decimals; the decimals then come back null and the amount
- * shows unscaled. `unconfirmed` means no other gateway answered at
+ * that did gave the same decimals, transport, asset class, ticker and
+ * name. `disagreed` means one gave a different answer; the decimals
+ * then come back null and the amount shows unscaled. `unconfirmed` means no other gateway answered at
  * all, so the decimals also come back null. Trusting one gateway's
  * word alone is exactly what this check exists to refuse.
  */
 export type TokenMetadataCheck = "agreed" | "disagreed" | "unconfirmed";
 
+/** What a review reads a token as. Each comes from the spawn tags, so honest gateways all give the same. */
+function sameIdentity(a: TokenMetadata, b: TokenMetadata): boolean {
+  return (
+    a.denomination === b.denomination &&
+    a.transport === b.transport &&
+    a.assetClass === b.assetClass &&
+    a.ticker === b.ticker &&
+    a.name === b.name
+  );
+}
+
 /**
- * Queries token metadata from the main gateway, with the decimals
- * checked against other gateways in parallel. One gateway alone could
- * report 12 decimals for a 6-decimal token and make an amount read a
- * million times too small. A gateway that fails to answer gets no
- * vote. Throws under the same conditions as the plain metadata query.
+ * Queries token metadata from the main gateway, checked against other
+ * gateways in parallel. One gateway alone could report 12 decimals for
+ * a 6-decimal token and make an amount read a million times too small,
+ * or call a collectible a fungible token. A gateway that fails to
+ * answer gets no vote. Throws under the same conditions as the plain
+ * metadata query.
  */
 export async function queryCheckedTokenMetadata(
   processId: string,
@@ -125,7 +137,7 @@ export async function queryCheckedTokenMetadata(
     Promise.allSettled(checkUrls.map((url) => queryTokenMetadata(processId, url, fetchImpl))),
   ]);
   const answers = others.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
-  if (answers.some((other) => other.denomination !== metadata.denomination)) {
+  if (answers.some((other) => !sameIdentity(other, metadata))) {
     return { metadata: { ...metadata, denomination: null }, check: "disagreed" };
   }
   if (answers.length === 0) return { metadata: { ...metadata, denomination: null }, check: "unconfirmed" };

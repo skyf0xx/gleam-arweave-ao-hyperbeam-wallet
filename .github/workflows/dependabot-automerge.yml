@@ -23,8 +23,11 @@ jobs:
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      # Only patch/minor updates to direct npm dev dependencies outside the
-      # build-toolchain group. An Action bump runs in the release job with
+      # Only patch/minor updates to direct npm dev dependencies in the
+      # npm-dev-minor-patch group. The group check names the group it
+      # allows: groups cover version updates only, so a security update,
+      # even one for a build-toolchain package, arrives with no group and
+      # gets a human review. An Action bump runs in the release job with
       # write and OIDC tokens, and a production dependency or the bundler
       # writes what ships, so those get a human review; so does a security
       # advisory for a package with no patched version (see
@@ -39,7 +42,7 @@ jobs:
           steps.metadata.outputs.update-type != 'version-update:semver-major' &&
           steps.metadata.outputs.package-ecosystem == 'npm_and_yarn' &&
           steps.metadata.outputs.dependency-type == 'direct:development' &&
-          steps.metadata.outputs.dependency-group != 'build-toolchain'
+          steps.metadata.outputs.dependency-group == 'npm-dev-minor-patch'
         run: gh pr merge --auto --merge "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}

@@ -43,6 +43,8 @@ export function readAoTransferMessage(item: {
   const recipient = only("Recipient");
   const quantity = only("Quantity");
   if (
+    // As in the L1 reader: each Assign-To process would run the same transfer of its own token.
+    item.tags.some((tag) => tag.name.toLowerCase() === "assign-to") ||
     !once("action") ||
     !once("recipient") ||
     !once("quantity") ||

@@ -92,7 +92,7 @@ describe("dependabot-automerge.yml", () => {
     "steps.metadata.outputs.update-type != 'version-update:semver-major'",
     "steps.metadata.outputs.package-ecosystem == 'npm_and_yarn'",
     "steps.metadata.outputs.dependency-type == 'direct:development'",
-    "steps.metadata.outputs.dependency-group != 'build-toolchain'",
+    "steps.metadata.outputs.dependency-group == 'npm-dev-minor-patch'",
   ])("every gh step requires %s", (condition) => {
     for (const step of ghSteps) {
       const expression = conditionOf(step);

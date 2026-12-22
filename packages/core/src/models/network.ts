@@ -73,6 +73,7 @@ export const COMMUNITY_HYPERBEAM_PEER_URLS: readonly string[] = [
   "https://hyperbeam.paralithmarkets.com",
   "https://hyperbeam.lldex.com:8443",
   "https://freetunnel.mystical.computer",
+  "https://inference.mystical.computer",
 ];
 
 /**

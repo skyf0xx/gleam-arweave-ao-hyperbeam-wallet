@@ -50,6 +50,7 @@ describe("readAoTransferMessage", () => {
     ["a lowercase action beside Action", { target: PROCESS, tags: [...TAGS, { name: "action", value: "transfer" }] }],
     ["a lowercase recipient beside Recipient", { target: PROCESS, tags: [...TAGS, { name: "recipient", value: "h".repeat(43) }] }],
     ["a lowercase quantity beside Quantity", { target: PROCESS, tags: [...TAGS, { name: "quantity", value: "1" }] }],
+    ["an Assign-To naming a second process", { target: PROCESS, tags: [...TAGS, { name: "Assign-To", value: "b".repeat(43) }] }],
   ])("is unreadable for %s", (_name, item) => {
     expect(readAoTransferMessage(item)).toEqual({ kind: "unreadable" });
   });

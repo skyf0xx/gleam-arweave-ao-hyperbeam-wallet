@@ -192,7 +192,11 @@ export async function loadTokenMetadataWithFreshDecimals(
       queryCheckedTokenMetadata(processId, settings.gatewayUrl, crossCheckGatewayUrls(settings.gatewayUrl)),
       readLegacyTokenInfo(processId),
     ]);
-    if (spawn.denomination !== null || check !== "agreed") return cached;
+    if (check !== "agreed") return cached;
+    if (spawn.denomination !== null) {
+      // Spawn tags and Info each name a scale; when they differ the amount shows unscaled rather than at either one.
+      return info.denomination === null || info.denomination === spawn.denomination ? cached : { ...cached, denomination: null };
+    }
     denomination = info.denomination;
   } catch {
     return cached;
