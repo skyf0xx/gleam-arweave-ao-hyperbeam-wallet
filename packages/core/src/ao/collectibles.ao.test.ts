@@ -209,7 +209,7 @@ describe("discoverCollectibles", () => {
     expect(byName.Quiet).not.toHaveProperty("description");
   });
 
-  it("names a collection from its own Name tag and falls back to a shortened id", async () => {
+  it("names a collection from its own Name tag, and leaves an unnamed one unnamed", async () => {
     const { result } = run({
       initial: [A, B, C],
       descriptors: {
@@ -223,7 +223,8 @@ describe("discoverCollectibles", () => {
     });
     const byName = Object.fromEntries((await result).map((c) => [c.name, c]));
     expect(byName.A).toMatchObject({ collectionId: COLLECTION, collectionName: "Cool Cats" });
-    expect(byName.B).toMatchObject({ collectionId: COLLECTION2, collectionName: "LLLLL…LLLL" });
+    expect(byName.B).toMatchObject({ collectionId: COLLECTION2 });
+    expect(byName.B).not.toHaveProperty("collectionName");
     expect(byName.C).not.toHaveProperty("collectionId");
     expect(byName.C).not.toHaveProperty("collectionName");
   });

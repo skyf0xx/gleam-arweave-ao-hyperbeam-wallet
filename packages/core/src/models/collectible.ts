@@ -16,7 +16,7 @@ export interface Collectible {
   /** The asset's `Description` tag (ANS-110), trimmed. */
   description?: string;
   collectionId?: string;
-  /** The collection process's own `Name` tag, or a shortened `collectionId` when it has none. */
+  /** The collection process's own `Name` tag. Missing when it has none. */
   collectionName?: string;
   /**
    * Set on a Permaweb Name, whose `name` is then `@<label>`. Only a
