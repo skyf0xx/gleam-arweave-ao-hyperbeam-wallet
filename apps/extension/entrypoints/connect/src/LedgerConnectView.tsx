@@ -3,6 +3,7 @@ import {
   errorMessage,
   LedgerError,
   type LedgerArweaveApp,
+  type LedgerMode,
   type LedgerTransport,
   type RuntimePort,
   type WalletSummary,
@@ -52,6 +53,7 @@ interface LedgerDetails {
     model?: string;
     appVersion: string;
     app?: LedgerArweaveApp;
+    mode?: LedgerMode;
   };
 }
 
@@ -111,6 +113,7 @@ export function LedgerConnectView({
           setStep({ kind: "verify", address });
           const account = await client.getAccount({ verify: true });
           if (signal.aborted) throw new LedgerCancelled();
+          const mode = await client.getMode(account.address);
 
           setStep({
             kind: "name",
@@ -122,6 +125,7 @@ export function LedgerConnectView({
                 ...(transport.model ? { model: transport.model } : {}),
                 appVersion: `${version.major}.${version.minor}.${version.patch}`,
                 ...(app ? { app } : {}),
+                ...(mode ? { mode } : {}),
               },
             },
           });

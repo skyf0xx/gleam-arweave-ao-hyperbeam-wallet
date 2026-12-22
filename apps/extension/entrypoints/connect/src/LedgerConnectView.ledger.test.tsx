@@ -23,6 +23,8 @@ interface Script {
   versions: Uint8Array[];
   appName?: string;
   verifyReply?: Promise<Uint8Array> | Uint8Array;
+  /** The mode byte GET_MODE reports; none answers as an app without the command. */
+  mode?: number;
 }
 
 const VERSION_OK = ok(0, 1, 2, 3, 0);
@@ -42,6 +44,7 @@ function fakeTransport(script: Script) {
       return reply;
     }
     if (ins === 0x01) return p1 === 1 && script.verifyReply ? script.verifyReply : ok(...ascii(address));
+    if (ins === 0x06 && script.mode !== undefined) return ok(...ascii(address), script.mode);
     if (ins === 0x20) return p2 === 0 ? ok(...modulus.subarray(0, 256)) : ok(...modulus.subarray(256));
     return sw(0x6d00);
   });
@@ -106,6 +109,26 @@ describe("LedgerConnectView", () => {
     const payload = send.mock.calls[0]![0].payload;
     expect(payload.name).toBe("Vault");
     expect(payload.device.app).toBe("Permaweb");
+  });
+
+  it("records the mode the Permaweb app is in", async () => {
+    const send = vi.fn().mockResolvedValue({ id: "w1" });
+    await renderView({ versions: [VERSION_OK], appName: "Permaweb", mode: 1 }, send as never);
+    fireEvent.click(connectButton());
+    await screen.findByLabelText("Name");
+    fireEvent.click(connectButton());
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    expect(send.mock.calls[0]![0].payload.device.mode).toBe("legacy");
+  });
+
+  it("records no mode for an app older than 1.1.5", async () => {
+    const send = vi.fn().mockResolvedValue({ id: "w1" });
+    await renderView({ versions: [VERSION_OK] }, send as never);
+    fireEvent.click(connectButton());
+    await screen.findByLabelText("Name");
+    fireEvent.click(connectButton());
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    expect("mode" in send.mock.calls[0]![0].payload.device).toBe(false);
   });
 
   it("shows key-generating progress and keeps polling past the app timeout", async () => {

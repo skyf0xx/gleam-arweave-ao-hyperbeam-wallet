@@ -9,6 +9,7 @@ export type {
   JWKInterface,
   HardwareWalletMethod,
   HardwareDevice,
+  LedgerMode,
   WalletSource,
   WalletSourceScheme,
 } from "./wallet";

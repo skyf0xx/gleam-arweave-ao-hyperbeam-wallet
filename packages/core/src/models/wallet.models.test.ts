@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHardwareWalletMethod, isKeylessWalletMethod, isValidWallet, isValidWalletSource, standardSeedOf, vaultHasPassword } from "./wallet";
+import { isHardwareWalletMethod, isKeylessWalletMethod, isValidHardwareDevice, isValidWallet, isValidWalletSource, standardSeedOf, vaultHasPassword } from "./wallet";
 
 describe("wallet methods", () => {
   it("treats only keystone and ledger as hardware", () => {
@@ -74,5 +74,15 @@ describe("wallet source", () => {
     expect(
       isValidWallet({ ...record, method: "watch", encryptedKeyfile: null, source: { scheme: "classic", account: 0 } }),
     ).toBe(false);
+  });
+});
+
+describe("isValidHardwareDevice: Ledger mode", () => {
+  it("accepts no mode, standard and legacy, and refuses any other", () => {
+    expect(isValidHardwareDevice({ kind: "ledger" })).toBe(true);
+    expect(isValidHardwareDevice({ kind: "ledger", mode: "standard" })).toBe(true);
+    expect(isValidHardwareDevice({ kind: "ledger", mode: "legacy" })).toBe(true);
+    expect(isValidHardwareDevice({ kind: "ledger", mode: "other" })).toBe(false);
+    expect(isValidHardwareDevice({ kind: "ledger", mode: 1 })).toBe(false);
   });
 });

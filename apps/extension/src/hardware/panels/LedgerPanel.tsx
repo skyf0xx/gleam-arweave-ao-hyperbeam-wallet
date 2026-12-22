@@ -7,6 +7,8 @@ import {
   LEDGER_PERMAWEB_INSTALLER_URL,
   LEDGER_PERMAWEB_REQUIRED_MESSAGE,
   LEDGER_MESSAGE_UNSUPPORTED,
+  type LedgerArweaveClient,
+  type LedgerMode,
   type LedgerTransport,
 } from "@gleam/core";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
@@ -30,6 +32,20 @@ type Step =
 
 export function wrongLedgerMessage(): string {
   return t("extension.ledgerWrongDevice");
+}
+
+const OTHER_MODE: Record<LedgerMode, string> = { standard: "Legacy", legacy: "Standard" };
+
+/**
+ * A Ledger with another address is another device, unless it is in a
+ * different mode from the one the wallet was connected in. The mode name
+ * is the device's own menu label, so it is not translated.
+ */
+async function mismatchMessage(client: LedgerArweaveClient, address: string, device: DeviceSignPanelProps["wallet"]["device"]): Promise<string> {
+  const mode = await client.getMode(address);
+  const saved = device?.kind === "ledger" ? device.mode : undefined;
+  if (!mode || saved === mode) return wrongLedgerMessage();
+  return t("extension.ledgerSwitchMode", { mode: OTHER_MODE[mode] });
 }
 
 /** Gleam does not ship the Permaweb app. The refusal links to a wallet that installs it. */
@@ -103,7 +119,9 @@ export function createLedgerPanel({
             }
 
             const account = await client.getAccount();
-            if (account.address !== wallet.address) throw new LedgerError("owner-mismatch", wrongLedgerMessage());
+            if (account.address !== wallet.address) {
+              throw new LedgerError("owner-mismatch", await mismatchMessage(client, account.address, wallet.device));
+            }
 
             const maxBytes = ledgerMaxPayloadBytes(version);
             const signed: string[] = [];

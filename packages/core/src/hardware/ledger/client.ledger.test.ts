@@ -58,6 +58,8 @@ class SimulatedLedger implements LedgerTransport {
   corruptSignature = false;
   /** Breaks the second GET_SIG read: an error status word, or a short half. */
   secondSignatureHalf: "ok" | "error" | "short" = "ok";
+  /** What GET_MODE reports: a mode byte, or undefined for an app that lacks the command. */
+  mode: number | undefined;
   closed = false;
 
   private buffer: number[] = [];
@@ -91,6 +93,8 @@ class SimulatedLedger implements LedgerTransport {
         return sw(0x9000, [0, 1, 1, 0, 0, this.targetId >>> 24, (this.targetId >> 16) & 0xff, (this.targetId >> 8) & 0xff, this.targetId & 0xff]);
       case 0x01:
         return sw(0x9000, [...utf8(this.reportedAddress ?? address)]);
+      case 0x06:
+        return this.mode === undefined ? sw(0x6d00) : sw(0x9000, [...utf8(this.reportedAddress ?? address), this.mode]);
       case 0x20:
         if (p2 !== 0 && p2 !== 1) return sw(0x6985);
         return sw(0x9000, [...modulus.subarray(p2 * 256, p2 * 256 + 256)]);
@@ -276,6 +280,39 @@ describe("LedgerArweaveClient: identity", () => {
     const device = new SimulatedLedger();
     await new LedgerArweaveClient(device).close();
     expect(device.closed).toBe(true);
+  });
+});
+
+describe("LedgerArweaveClient: mode", () => {
+  it("reads standard and legacy, sending only GET_MODE", async () => {
+    const device = new SimulatedLedger();
+    device.mode = 0;
+    expect(await new LedgerArweaveClient(device).getMode(address)).toBe("standard");
+    device.mode = 1;
+    expect(await new LedgerArweaveClient(device).getMode(address)).toBe("legacy");
+    expect(device.log[0]!.apdu).toBe("4406000000");
+  });
+
+  it("reads no mode from an app that lacks the command", async () => {
+    expect(await new LedgerArweaveClient(new SimulatedLedger()).getMode(address)).toBeUndefined();
+  });
+
+  it("reads no mode from a mode byte it doesn't know", async () => {
+    const device = new SimulatedLedger();
+    device.mode = 2;
+    expect(await new LedgerArweaveClient(device).getMode(address)).toBeUndefined();
+  });
+
+  it("rejects a reply for another address or of the wrong length", async () => {
+    const device = new SimulatedLedger();
+    device.mode = 0;
+    device.reportedAddress = "x".repeat(43);
+    await expectLedgerError(new LedgerArweaveClient(device).getMode(address), "invalid-response");
+    await expectLedgerError(new LedgerArweaveClient(fixedTransport(sw(0x9000, [0, 1]))).getMode(address), "invalid-response");
+  });
+
+  it("passes other device errors through", async () => {
+    await expectLedgerError(new LedgerArweaveClient(fixedTransport(sw(0x6982))).getMode(address), "device-locked");
   });
 });
 
