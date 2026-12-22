@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHardwareWalletMethod, isKeylessWalletMethod, isValidWallet, isValidWalletSource, vaultHasPassword } from "./wallet";
+import { isHardwareWalletMethod, isKeylessWalletMethod, isValidWallet, isValidWalletSource, standardSeedOf, vaultHasPassword } from "./wallet";
 
 describe("wallet methods", () => {
   it("treats only keystone and ledger as hardware", () => {
@@ -46,6 +46,25 @@ describe("wallet source", () => {
     expect(isValidWalletSource({ scheme: "classic", account: 1 })).toBe(false);
     expect(isValidWalletSource({ scheme: "other", account: 0 })).toBe(false);
     expect(isValidWalletSource(null)).toBe(false);
+  });
+
+  it("takes a seed address on Standard Seeds only", () => {
+    const seed = "Qm3xV8cNb2KdLp5TrYh7ZsJ4GwF9AeU1oRnM6iBtR7v";
+    expect(isValidWalletSource({ scheme: "standard-seeds", account: 4, seed })).toBe(true);
+    expect(isValidWalletSource({ scheme: "standard-seeds", account: 4, seed: "short" })).toBe(false);
+    expect(isValidWalletSource({ scheme: "standard-seeds", account: 4, seed: 7 })).toBe(false);
+    expect(isValidWalletSource({ scheme: "classic", account: 0, seed })).toBe(false);
+  });
+
+  it("names a Standard Seeds wallet's phrase by its wallet number 0", () => {
+    const seed = "Qm3xV8cNb2KdLp5TrYh7ZsJ4GwF9AeU1oRnM6iBtR7v";
+    const own = "weY8k2mPq9Lr4TnZx7BvC3Hd5JsA1GfE6uWoRyN0uFk";
+    expect(standardSeedOf({ address: own, source: { scheme: "standard-seeds", account: 3, seed } })).toBe(seed);
+    // Wallet number 0 stored before `seed` existed is its own phrase's.
+    expect(standardSeedOf({ address: own, source: { scheme: "standard-seeds", account: 0 } })).toBe(own);
+    expect(standardSeedOf({ address: own, source: { scheme: "standard-seeds", account: 3 } })).toBeUndefined();
+    expect(standardSeedOf({ address: own, source: { scheme: "classic", account: 0 } })).toBeUndefined();
+    expect(standardSeedOf({ address: own })).toBeUndefined();
   });
 
   it("reads a record with or without a source, and drops one with a bad or misplaced source", () => {

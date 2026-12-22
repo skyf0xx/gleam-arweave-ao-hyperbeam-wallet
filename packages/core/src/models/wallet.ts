@@ -1,4 +1,5 @@
 import { isRecord } from "./guards";
+import { isArweaveId } from "./arweave-id";
 
 export type { JWKInterface } from "arweave/web/lib/wallet";
 
@@ -60,6 +61,14 @@ export type WalletSourceScheme = "classic" | "standard-seeds";
 export interface WalletSource {
   scheme: WalletSourceScheme;
   account: number;
+  /**
+   * Standard Seeds only: the address of wallet number 0 under the same
+   * phrase, which ties a phrase's wallets together. It is an address, so
+   * it is already public, and testing a guessed phrase against it costs a
+   * full key derivation, like testing against any address. Records from
+   * before this field have none; see `standardSeedOf`.
+   */
+  seed?: string;
 }
 
 export function isValidWalletSource(value: unknown): value is WalletSource {
@@ -67,8 +76,24 @@ export function isValidWalletSource(value: unknown): value is WalletSource {
   if (!Number.isInteger(value.account)) return false;
   const account = value.account as number;
   // The classic scheme has no wallet numbers: one phrase, one key.
-  if (value.scheme === "classic") return account === 0;
-  return value.scheme === "standard-seeds" && account >= 0 && account <= 0x7fffffff;
+  if (value.scheme === "classic") return account === 0 && value.seed === undefined;
+  return (
+    value.scheme === "standard-seeds" &&
+    account >= 0 &&
+    account <= 0x7fffffff &&
+    (value.seed === undefined || (typeof value.seed === "string" && isArweaveId(value.seed)))
+  );
+}
+
+/**
+ * The phrase a Standard Seeds wallet came from, as the address of that
+ * phrase's wallet number 0. `undefined` for any other wallet. A wallet
+ * number 0 stored without `seed` is its own.
+ */
+export function standardSeedOf(wallet: { address: string; source?: WalletSource }): string | undefined {
+  const { source } = wallet;
+  if (source?.scheme !== "standard-seeds") return undefined;
+  return source.seed ?? (source.account === 0 ? wallet.address : undefined);
 }
 
 export interface Wallet {
