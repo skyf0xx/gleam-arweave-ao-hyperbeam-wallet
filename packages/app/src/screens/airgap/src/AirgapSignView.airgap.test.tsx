@@ -113,6 +113,7 @@ describe("AirgapSignView: signing", () => {
     expect(guardTaps).not.toHaveBeenCalled();
 
     await scan();
+    await screen.findByRole("button", { name: "Sign" });
     expect(guardTaps).toHaveBeenCalledTimes(1);
     act(() => blocked!());
     expect(screen.getByText(/another app/i)).toBeTruthy();

@@ -1,7 +1,5 @@
 # Auditing Gleam
 
-
-
 ## Scoping an audit
 
 A review that follows the external audit covers the files in
@@ -51,4 +49,5 @@ pnpm mobile:build   # apps/mobile/dist
 ## Report a finding
 
 Report findings through [SECURITY.md](SECURITY.md#reporting-a-vulnerability).
+
 [security/audits/TEMPLATE.md](security/audits/TEMPLATE.md) has a template.
