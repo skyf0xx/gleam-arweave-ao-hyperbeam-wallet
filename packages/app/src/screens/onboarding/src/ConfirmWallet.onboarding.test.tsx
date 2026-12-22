@@ -67,6 +67,10 @@ describe("ConfirmWallet", () => {
     expect(screen.getByText("Arweave has two wallet standards. You can pick the wallet you want to use below")).toBeTruthy();
     expect(screen.getByText("Arweave classic")).toBeTruthy();
     expect(screen.getByText("Permaweb Standard Seeds v1.0")).toBeTruthy();
+    // The whole address shows, in chunks, with no ellipsis.
+    const labels = screen.getAllByRole("radio").map((radio) => radio.closest("label")!.textContent!.replace(/\s+/g, ""));
+    expect(labels[0]).toContain(CLASSIC);
+    expect(labels[1]).toContain(STANDARD);
     await screen.findByText("12.4");
     expect(screen.getByText("340")).toBeTruthy();
     expect(screen.getByText("Yes")).toBeTruthy();

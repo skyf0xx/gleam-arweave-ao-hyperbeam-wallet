@@ -6,7 +6,8 @@ import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { cn } from "@gleam/ui/src/primitives/cn.ts";
 import { StepForm, StepIntro } from "@gleam/ui/src/components/onboarding/index.ts";
 import { FigurePlaceholder } from "@gleam/ui/src/components/wallet/FigurePlaceholder.tsx";
-import { truncateAddress } from "@gleam/ui/src/format/truncate-address.ts";
+import { MemorableAddress } from "@gleam/ui/src/components/wallet/index.ts";
+import { useAddressIdentity } from "../../../address-identity";
 import { useT } from "../../../i18n";
 import { formatAtomicAsDisplay, formatWinstonAsAr } from "../../main-screen/src/formatWinston";
 import {
@@ -108,6 +109,7 @@ interface WalletOptionProps {
 
 function WalletOption({ label, address, funds, failed, checked, recommended, onSelect }: WalletOptionProps) {
   const t = useT();
+  const { emphasisPick } = useAddressIdentity();
   return (
     <label
       className={cn(
@@ -118,7 +120,7 @@ function WalletOption({ label, address, funds, failed, checked, recommended, onS
       <input type="radio" name="wallet-scheme" className="sr-only" checked={checked} onChange={onSelect} />
       <RadioMark checked={checked} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-body font-semibold text-foreground">{label}</span>
             {recommended ? (
@@ -127,7 +129,7 @@ function WalletOption({ label, address, funds, failed, checked, recommended, onS
               </span>
             ) : null}
           </div>
-          <span className="font-mono text-caption text-muted">{truncateAddress(address)}</span>
+          <MemorableAddress address={address} emphasisPick={emphasisPick} />
         </div>
         <div className="flex gap-7">
           <Stat label="AR" value={funds ? formatWinstonAsAr(funds.ar) : undefined} failed={failed} />
