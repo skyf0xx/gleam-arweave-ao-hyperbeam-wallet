@@ -3,6 +3,28 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.5.0 (2026-12-22)
+
+### Added
+
+- Import a recovery phrase made under Permaweb Standard Seeds, and pick which account to import.
+- Accounts from one recovery phrase show together in the wallet list.
+- Collectibles lists the references your wallet controls.
+- When a Ledger shows a different address, Gleam names the mode to switch it to.
+- Gleam Points explains what an invited friend earns you.
+
+### Changed
+
+- A token that looks like a well-known one shows a badge.
+
+### Fixed
+
+- An AO send that times out says it may have gone through.
+
+### Security
+
+- Security fixes.
+
 ## v2.4.1 (2026-12-12)
 
 ### Changed
