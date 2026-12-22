@@ -1,4 +1,8 @@
-import { deriveStandardSeedWallet, MAX_STANDARD_SEED_WALLET } from "@gleam/core/src/keys/standard-seeds/index.ts";
+import {
+  deriveStandardSeedWallet,
+  InvalidStandardSeedWalletError,
+  MAX_STANDARD_SEED_WALLET,
+} from "@gleam/core/src/keys/standard-seeds/index.ts";
 import { isFromOwner, isPhraseWords } from "./key-worker-guards";
 import type { StandardSeedRequest } from "./standard-seed-key";
 
@@ -30,6 +34,10 @@ self.onmessage = async (event: MessageEvent<unknown>) => {
     const jwk = await deriveStandardSeedWallet(words, passphrase, walletNumber);
     self.postMessage({ ok: true, jwk });
   } catch (error) {
-    self.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) });
+    self.postMessage({
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+      invalidWallet: error instanceof InvalidStandardSeedWalletError,
+    });
   }
 };

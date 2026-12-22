@@ -3,6 +3,11 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 const JWK = { kty: "RSA", n: "n", e: "AQAB" };
 vi.mock("@gleam/core/src/keys/standard-seeds/index.ts", () => ({
   MAX_STANDARD_SEED_WALLET: 0x7fffffff,
+  InvalidStandardSeedWalletError: class InvalidStandardSeedWalletError extends Error {
+    constructor(walletNumber: number, reason: string) {
+      super(`Wallet ${walletNumber} ${reason}`);
+    }
+  },
   deriveStandardSeedWallet: vi.fn(async () => JWK),
 }));
 
@@ -56,6 +61,17 @@ describe("standard-seed-key worker", () => {
   it("passes on a refusal", async () => {
     vi.mocked(deriveStandardSeedWallet).mockRejectedValueOnce(new Error("Wallet 3 is invalid"));
     await send(REQUEST);
-    await vi.waitFor(() => expect(postMessage).toHaveBeenCalledWith({ ok: false, error: "Wallet 3 is invalid" }));
+    await vi.waitFor(() =>
+      expect(postMessage).toHaveBeenCalledWith({ ok: false, error: "Wallet 3 is invalid", invalidWallet: false }),
+    );
+  });
+
+  it("flags a phrase with no key at the wallet number", async () => {
+    const { InvalidStandardSeedWalletError } = await import("@gleam/core/src/keys/standard-seeds/index.ts");
+    vi.mocked(deriveStandardSeedWallet).mockRejectedValueOnce(new InvalidStandardSeedWalletError(0, "has no key"));
+    await send({ ...REQUEST, walletNumber: 0 });
+    await vi.waitFor(() =>
+      expect(postMessage).toHaveBeenCalledWith({ ok: false, error: "Wallet 0 has no key", invalidWallet: true }),
+    );
   });
 });

@@ -42,8 +42,16 @@ export async function deriveStandardSeedWallet(
   return key.jwk;
 }
 
+/** The phrase has no key at this wallet number (about 1 in 32,768 numbers); the spec forbids using a neighbour. */
+export class InvalidStandardSeedWalletError extends Error {
+  constructor(walletNumber: number, reason: string) {
+    super(`Wallet ${walletNumber} is invalid under Permaweb Standard Seeds v1.0: ${reason}.`);
+    this.name = "InvalidStandardSeedWalletError";
+  }
+}
+
 function invalidWallet(walletNumber: number, reason: string): Error {
-  return new Error(`Wallet ${walletNumber} is invalid under Permaweb Standard Seeds v1.0: ${reason}.`);
+  return new InvalidStandardSeedWalletError(walletNumber, reason);
 }
 
 const SELF_CHECK_MESSAGE = new TextEncoder().encode("Permaweb Standard Seeds v1.0 self-check");

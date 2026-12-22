@@ -1,0 +1,131 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import type { RuntimePort } from "@gleam/core";
+import { DEFAULT_AO_PROCESS_ID } from "@gleam/ui/src/tokens/default-tokens.ts";
+import { fakeAppPlatform, renderWithPlatform } from "../../../app-platform/testing";
+import { ConfirmWallet } from "./ConfirmWallet";
+import type { PhraseCandidates } from "./phrase-candidates";
+
+afterEach(cleanup);
+
+const CLASSIC = "weY8k2mPq9Lr4TnZx7BvC3Hd5JsA1GfE6uWoRyN0uFk";
+const STANDARD = "Qm3xV8cNb2KdLp5TrYh7ZsJ4GwF9AeU1oRnM6iBtR7vP";
+const candidates: PhraseCandidates = {
+  classic: { scheme: "classic", account: 0, jwk: { n: "c" }, address: CLASSIC },
+  standard: { scheme: "standard-seeds", account: 0, jwk: { n: "s" }, address: STANDARD },
+};
+
+interface Holdings {
+  ar?: string;
+  ao?: string;
+  entries?: number;
+  fail?: boolean;
+}
+
+/** A runtime answering the three reads per address from `holdings`. */
+function runtimeFor(holdings: Record<string, Holdings>): RuntimePort {
+  return {
+    onMessage: () => () => {},
+    send: (async (message: { type: string; payload: { address: string } }) => {
+      const held = holdings[message.payload.address] ?? {};
+      if (held.fail) throw new Error("gateway down");
+      if (message.type === "getBalance") return held.ar ?? "0";
+      if (message.type === "getActivity") return { entries: Array(held.entries ?? 0).fill({}), cursor: null };
+      if (message.type === "getTokenBalances") {
+        return [
+          {
+            address: message.payload.address,
+            processId: DEFAULT_AO_PROCESS_ID,
+            ticker: "AO",
+            denomination: 12,
+            name: "AO",
+            quantity: held.ao ?? "0",
+            available: true,
+          },
+        ];
+      }
+      throw new Error(`unexpected ${message.type}`);
+    }) as RuntimePort["send"],
+  };
+}
+
+function setup(holdings: Record<string, Holdings>, value: PhraseCandidates = candidates) {
+  const onConfirm = vi.fn();
+  const onBack = vi.fn();
+  renderWithPlatform(
+    <ConfirmWallet runtime={runtimeFor(holdings)} candidates={value} onBack={onBack} onConfirm={onConfirm} />,
+    fakeAppPlatform(),
+  );
+  const radio = (name: string) => screen.getByRole("radio", { name: new RegExp(name) }) as HTMLInputElement;
+  return { onConfirm, onBack, radio };
+}
+
+describe("ConfirmWallet", () => {
+  it("shows both addresses by standard with what each holds", async () => {
+    setup({ [CLASSIC]: { ar: "12400000000000", ao: "340000000000000", entries: 3 } });
+    expect(screen.getByText("Confirm your wallet")).toBeTruthy();
+    expect(screen.getByText("Arweave has two wallet standards. You can pick the wallet you want to use below")).toBeTruthy();
+    expect(screen.getByText("Arweave classic")).toBeTruthy();
+    expect(screen.getByText("Permaweb Standard Seeds v1.0")).toBeTruthy();
+    await screen.findByText("12.4");
+    expect(screen.getByText("340")).toBeTruthy();
+    expect(screen.getByText("Yes")).toBeTruthy();
+    expect(screen.getByText("None")).toBeTruthy();
+  });
+
+  it("recommends Standard Seeds and preselects it when neither address has a balance or activity", async () => {
+    const { radio, onConfirm } = setup({});
+    await screen.findByText("Recommended");
+    expect(radio("Permaweb").checked).toBe(true);
+    expect(radio("Arweave classic").checked).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onConfirm).toHaveBeenCalledWith(candidates.standard);
+  });
+
+  it("preselects the funded address and recommends nothing", async () => {
+    const { radio } = setup({ [CLASSIC]: { ar: "1" } });
+    await waitFor(() => expect(radio("Arweave classic").checked).toBe(true));
+    expect(screen.queryByText("Recommended")).toBeNull();
+  });
+
+  it("counts activity alone as in use", async () => {
+    const { radio } = setup({ [STANDARD]: { entries: 1 } });
+    await waitFor(() => expect(radio("Permaweb").checked).toBe(true));
+    expect(screen.queryByText("Recommended")).toBeNull();
+  });
+
+  it("leaves the choice to the person when both are in use", async () => {
+    const { radio } = setup({ [CLASSIC]: { ar: "1" }, [STANDARD]: { entries: 2 } });
+    await screen.findAllByText("Yes");
+    expect(radio("Arweave classic").checked).toBe(false);
+    expect(radio("Permaweb").checked).toBe(false);
+    expect((screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(radio("Arweave classic"));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  });
+
+  it("recommends nothing and shows a dash when an address couldn't be read", async () => {
+    const { radio } = setup({ [STANDARD]: { fail: true } });
+    await waitFor(() => expect(screen.getAllByText("—").length).toBe(3));
+    expect(screen.queryByText("Recommended")).toBeNull();
+    expect(radio("Permaweb").checked).toBe(false);
+  });
+
+  it("hands on the classic wallet when picked", async () => {
+    const { radio, onConfirm } = setup({});
+    await screen.findByText("Recommended");
+    fireEvent.click(radio("Arweave classic"));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onConfirm).toHaveBeenCalledWith(candidates.classic);
+  });
+
+  it("says the phrase is invalid, with no explanation or choice, when Standard Seeds has no key", () => {
+    const { onBack } = setup({}, { classic: candidates.classic, standard: null });
+    expect(screen.getByRole("alert").textContent).toBe("This phrase is invalid. Confirm and try again");
+    expect(screen.queryByText(/two wallet standards/)).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /back/i }));
+    expect(onBack).toHaveBeenCalled();
+  });
+});

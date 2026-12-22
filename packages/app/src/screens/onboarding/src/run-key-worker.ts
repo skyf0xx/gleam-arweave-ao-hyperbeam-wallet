@@ -1,4 +1,15 @@
-type WorkerReply = { ok: true; jwk: unknown } | { ok: false; error: string };
+type WorkerReply = { ok: true; jwk: unknown } | { ok: false; error: string; invalidWallet?: boolean };
+
+/** A worker's failure. `invalidWallet` is a phrase with no key at the requested wallet number. */
+export class KeyWorkerError extends Error {
+  constructor(
+    message: string,
+    readonly invalidWallet = false,
+  ) {
+    super(message);
+    this.name = "KeyWorkerError";
+  }
+}
 
 /**
  * Sends one message to a fresh key-derivation worker and resolves with
@@ -24,7 +35,7 @@ export function runKeyWorker(createWorker: () => Worker, message: unknown, signa
     worker.onmessage = (event: MessageEvent<WorkerReply>) => {
       settle();
       if (event.data.ok) resolve(event.data.jwk);
-      else reject(new Error(event.data.error));
+      else reject(new KeyWorkerError(event.data.error, event.data.invalidWallet === true));
     };
     worker.onerror = (event) => {
       settle();
