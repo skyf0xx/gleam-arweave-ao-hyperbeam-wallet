@@ -3,6 +3,22 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.5.1 (2026-12-22)
+
+### Added
+
+- Gleam Uploader joins the dApp list.
+
+### Changed
+
+- Gleam shows references in the collectibles gallery, each with its link.
+- Gleam shows an icon for each collectible without a picture.
+- A name's or reference's title opens its page.
+
+### Fixed
+
+- Gleam shows a collection only by its own name.
+
 ## v2.5.0 (2026-12-22)
 
 ### Added
