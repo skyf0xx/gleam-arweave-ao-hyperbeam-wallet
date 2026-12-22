@@ -50,6 +50,27 @@ export function vaultHasPassword(wallets: readonly { method: WalletMethod }[]): 
   return wallets.some((wallet) => !isKeylessWalletMethod(wallet.method));
 }
 
+/**
+ * How a phrase import derived the key: the scheme and the wallet number
+ * under the phrase. Never the phrase itself. Wallets from a keyfile,
+ * a new random key or a device have none.
+ */
+export type WalletSourceScheme = "classic" | "standard-seeds";
+
+export interface WalletSource {
+  scheme: WalletSourceScheme;
+  account: number;
+}
+
+export function isValidWalletSource(value: unknown): value is WalletSource {
+  if (!isRecord(value)) return false;
+  if (!Number.isInteger(value.account)) return false;
+  const account = value.account as number;
+  // The classic scheme has no wallet numbers: one phrase, one key.
+  if (value.scheme === "classic") return account === 0;
+  return value.scheme === "standard-seeds" && account >= 0 && account <= 0x7fffffff;
+}
+
 export interface Wallet {
   id: string;
   address: string;
@@ -69,6 +90,8 @@ export interface Wallet {
    * every record stored before this field existed.
    */
   backupConfirmedAt: number | null;
+  /** Set only on a keyfile wallet imported from a recovery phrase. */
+  source?: WalletSource;
   /** Set only on hardware wallets. */
   device?: HardwareDevice;
 }
@@ -128,7 +151,8 @@ export function isValidWallet(value: unknown): value is Wallet {
         isValidHardwareDevice(candidate.device) &&
         candidate.device.kind === candidate.method
       : candidate.device === undefined) &&
-    (candidate.method !== "watch" || candidate.encryptedKeyfile === null)
+    (candidate.method !== "watch" || candidate.encryptedKeyfile === null) &&
+    (candidate.source === undefined || (candidate.method === "jwk" && isValidWalletSource(candidate.source)))
   );
 }
 
@@ -146,6 +170,7 @@ export interface WalletSummary {
   createdAt: number;
   updatedAt: number;
   backupConfirmedAt: number | null;
+  source?: WalletSource;
   device?: HardwareDevice;
 }
 

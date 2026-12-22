@@ -15,3 +15,7 @@ paths = [
 [[allowlists]]
 description = "CoinGecko demo key: ships inside the extension bundle, so it is public by design"
 regexes = ['''^CG-XG6hdjK9NPY2vfPVZQbAptqY$''']
+
+[[allowlists]]
+description = "Permaweb Standard Seeds v1.0 test vectors: published keyfiles of public test phrases"
+paths = ['''^packages/core/src/keys/standard-seeds/vectors\.json$''']

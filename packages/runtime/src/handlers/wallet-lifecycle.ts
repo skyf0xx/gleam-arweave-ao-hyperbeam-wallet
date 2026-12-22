@@ -45,7 +45,7 @@ import {
   saveThemeSettings,
 } from "./lifecycle-settings";
 import { addHardwareWallet, addWatchWallet, confirmWalletBackup, deleteWallet, keylessAddressError, renameWallet, switchWallet } from "./keyless-wallets";
-import { loadActiveWalletId, saveWallets, toSummary } from "./wallet-records";
+import { checkedWalletSource, loadActiveWalletId, saveWallets, toSummary } from "./wallet-records";
 import { hasVaultPassword, keylessWalletIds, loadSession, lockSession, saveSession } from "./wallet-session";
 import { POINTS_STORAGE_KEYS } from "./points";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
@@ -270,8 +270,10 @@ export class WalletLifecycleHandler {
     jwk: unknown;
     name: string;
     password: string;
+    source?: unknown;
   }): Promise<WalletSummary> {
     return this.keySession.withSessionLock(async () => {
+      const source = checkedWalletSource(req.source);
       const keys = new VaultKeys(req.password);
       const encryptOptions = await this.checkNewWalletPassword(keys, req.password);
 
@@ -315,6 +317,7 @@ export class WalletLifecycleHandler {
         updatedAt: now,
         encryptedKeyfile,
         backupConfirmedAt: null,
+        ...(source ? { source } : {}),
       };
 
       // Re-read since an envelope upgrade may have written while Argon2id ran.

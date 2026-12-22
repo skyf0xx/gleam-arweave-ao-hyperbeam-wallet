@@ -160,9 +160,13 @@ describe("worker scripts and coverage", () => {
   });
 
   it("flags a worker pattern that matches nothing", () => {
-    expect(unusedWorkerPatterns(["assets/phrase-key.worker-X.js"])).toEqual([]);
+    expect(unusedWorkerPatterns(["assets/phrase-key.worker-X.js", "assets/standard-seed-key.worker-Y.js"])).toEqual([]);
+    expect(unusedWorkerPatterns(["assets/phrase-key.worker-X.js"])).toEqual([
+      "no built script matches worker pattern assets/standard-seed-key.worker-*.js; remove it from WORKER_SCRIPTS",
+    ]);
     expect(unusedWorkerPatterns(["chunks/a.js"])).toEqual([
       "no built script matches worker pattern assets/phrase-key.worker-*.js; remove it from WORKER_SCRIPTS",
+      "no built script matches worker pattern assets/standard-seed-key.worker-*.js; remove it from WORKER_SCRIPTS",
     ]);
   });
 });

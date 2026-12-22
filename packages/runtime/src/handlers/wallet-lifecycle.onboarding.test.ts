@@ -14,6 +14,7 @@ import { VaultKdfError, Keyring, unwrapBackupKey } from "@gleam/core/signer";
 import { WalletLifecycleHandler } from "./wallet-lifecycle";
 import { POINTS_STORAGE_KEYS } from "./points";
 import { createKeySession, SESSION_KEY } from "./key-session";
+import { WALLETS_KEY } from "../storage-keys";
 
 vi.mock("hash-wasm", async (importOriginal) => {
   const actual = await importOriginal<typeof import("hash-wasm")>();
@@ -262,6 +263,29 @@ describe("WalletLifecycleHandler: importWallet", () => {
     expect(everything).not.toContain(jwk.d);
     expect(everything).not.toContain(jwk.p);
   });
+
+  it("records the scheme and account number of a phrase import on the wallet, never the phrase", async () => {
+    const source = { scheme: "standard-seeds", account: 0 } as const;
+    const summary = await handler.importWallet({ jwk: validJWK(), name: "Imported", password: GOOD_PASSWORD, source });
+    expect(summary.source).toEqual(source);
+    const [stored] = (await storage.get<Wallet[]>(WALLETS_KEY))!;
+    expect(stored!.source).toEqual(source);
+  });
+
+  it("leaves a keyfile import without a source", async () => {
+    const summary = await handler.importWallet({ jwk: validJWK(), name: "Imported", password: GOOD_PASSWORD });
+    expect(summary).not.toHaveProperty("source");
+  });
+
+  it.each([{ scheme: "bip39", account: 0 }, { scheme: "classic", account: -1 }, { scheme: "classic", account: 1.5 }, "classic"])(
+    "refuses a source that isn't a scheme and account number (%j)",
+    async (source) => {
+      await expect(
+        handler.importWallet({ jwk: validJWK(), name: "Imported", password: GOOD_PASSWORD, source }),
+      ).rejects.toThrow(/valid scheme and account number/);
+      expect(await storage.get(WALLETS_KEY)).toBeNull();
+    },
+  );
 
   it("rejects a malformed keyfile with a specific reason, not a generic error", async () => {
     await expect(

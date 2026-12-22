@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { readSecurityPhrase, type RuntimePort, type WalletSummary } from "@gleam/core";
+import { readSecurityPhrase, type RuntimePort, type WalletSource, type WalletSourceScheme, type WalletSummary } from "@gleam/core";
 import type { ConnectTarget } from "../../../app-platform/types";
 import {
   downloadKeyfile,
@@ -10,7 +10,9 @@ import { Welcome } from "./Welcome";
 import { CreatePassword } from "./CreatePassword";
 import { Backup } from "./Backup";
 import { Import } from "./Import";
+import { ConfirmWallet } from "./ConfirmWallet";
 import { ImportPhrase } from "./ImportPhrase";
+import type { PhraseCandidates } from "./phrase-candidates";
 import { AddWalletStart } from "./AddWalletStart";
 import { ExistingWallet } from "./ExistingWallet";
 import { ImportChoice } from "./ImportChoice";
@@ -54,7 +56,8 @@ type Step =
   | { kind: "import" }
   | { kind: "import-phrase" }
   // `from` is the screen Back returns to.
-  | { kind: "import-password"; jwk: unknown; from: "import" | "import-phrase" }
+  | { kind: "confirm-wallet"; candidates: PhraseCandidates; picked?: WalletSourceScheme }
+  | { kind: "import-password"; jwk: unknown; source?: WalletSource; back: Step }
   | { kind: "connect-device"; device: ConnectTarget }
   | { kind: "watch" }
   | { kind: "security-phrase"; wallet: WalletSummary }
@@ -205,13 +208,13 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
     });
   };
 
-  const handleImportPassword = async (jwk: unknown, password: string) => {
+  const handleImportPassword = async (jwk: unknown, password: string, source?: WalletSource) => {
     setSubmitting(true);
     setServerError(undefined);
     try {
-      const summary = await runtime.send<{ jwk: unknown; name: string; password: string }, WalletSummary>({
+      const summary = await runtime.send<{ jwk: unknown; name: string; password: string; source?: WalletSource }, WalletSummary>({
         type: "importWallet",
-        payload: { jwk, name: randomDefaultWalletName(), password },
+        payload: { jwk, name: randomDefaultWalletName(), password, ...(source ? { source } : {}) },
       });
       await markClaimPending(summary);
       finish(summary);
@@ -350,7 +353,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       return (
         <Import
           onBack={() => setStep({ kind: "choose-import" })}
-          onValidJWK={(jwk) => setStep({ kind: "import-password", jwk, from: "import" })}
+          onValidJWK={(jwk) => setStep({ kind: "import-password", jwk, back: { kind: "import" } })}
         />
       );
 
@@ -358,7 +361,26 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       return (
         <ImportPhrase
           onBack={() => setStep({ kind: "choose-import" })}
-          onValidJWK={(jwk) => setStep({ kind: "import-password", jwk, from: "import-phrase" })}
+          onDerived={(candidates) => setStep({ kind: "confirm-wallet", candidates })}
+        />
+      );
+
+    case "confirm-wallet":
+      return (
+        <ConfirmWallet
+          runtime={runtime}
+          candidates={step.candidates}
+          initialChoice={step.picked}
+          onBack={() => setStep({ kind: "import-phrase" })}
+          onConfirm={(candidate) =>
+            setStep({
+              kind: "import-password",
+              jwk: candidate.jwk,
+              source: { scheme: candidate.scheme, account: candidate.account },
+              // Back returns to the choice, so the other keyfile stays in memory until the import ends.
+              back: { ...step, picked: candidate.scheme },
+            })
+          }
         />
       );
 
@@ -378,8 +400,8 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
         return (
           <VaultPassword
             title={t("onboarding.importWallet")}
-            onBack={() => setStep({ kind: step.from })}
-            onSubmit={(password) => void handleImportPassword(step.jwk, password)}
+            onBack={() => setStep(step.back)}
+            onSubmit={(password) => void handleImportPassword(step.jwk, password, step.source)}
             submitting={submitting}
             serverError={serverError}
           />
@@ -388,8 +410,8 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       return (
         <CreatePassword
           title={t("onboarding.importWallet")}
-          onBack={() => setStep({ kind: step.from })}
-          onSubmit={(password) => handleImportPassword(step.jwk, password)}
+          onBack={() => setStep(step.back)}
+          onSubmit={(password) => handleImportPassword(step.jwk, password, step.source)}
           submitting={submitting}
           serverError={serverError}
         />

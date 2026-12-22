@@ -3,19 +3,40 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 import { fakeAppPlatform, renderWithPlatform } from "../../../app-platform/testing";
 import { ImportPhrase } from "./ImportPhrase";
 import type { DerivePhraseKey } from "./phrase-key";
+import type { DeriveStandardSeedKey } from "./standard-seed-key";
+import { KeyWorkerError } from "./run-key-worker";
 
 afterEach(cleanup);
 
 const PHRASE = "legal winner thank year wave sausage worth useful legal winner thank yellow";
-const JWK = { kty: "RSA", n: "n", e: "AQAB" };
+const keyfile = (modulus: string) => ({
+  kty: "RSA",
+  e: "AQAB",
+  n: modulus.repeat(683),
+  d: "d".repeat(10),
+  p: "p".repeat(10),
+  q: "q".repeat(10),
+  dp: "d".repeat(10),
+  dq: "d".repeat(10),
+  qi: "q".repeat(10),
+});
+const JWK = keyfile("w");
+const STANDARD_JWK = keyfile("x");
+const ADDRESS_OF = async (jwk: { n: string }) => (await import("@gleam/core/src/keys/jwk.ts")).deriveAddress(jwk as never);
 
-function setup(derive: DerivePhraseKey = vi.fn(async () => JWK)) {
-  const onValidJWK = vi.fn();
-  renderWithPlatform(<ImportPhrase onBack={vi.fn()} onValidJWK={onValidJWK} derive={derive} />, fakeAppPlatform());
+function setup(
+  derive: DerivePhraseKey = vi.fn(async () => JWK),
+  deriveStandard: DeriveStandardSeedKey = vi.fn(async () => STANDARD_JWK),
+) {
+  const onDerived = vi.fn();
+  renderWithPlatform(
+    <ImportPhrase onBack={vi.fn()} onDerived={onDerived} derive={derive} deriveStandard={deriveStandard} />,
+    fakeAppPlatform(),
+  );
   const cell = (n: number) => screen.getByRole("textbox", { name: new RegExp(`^Word ${n} of`) }) as HTMLInputElement;
   const paste = (n: number, text: string) =>
     fireEvent.paste(cell(n), { clipboardData: { getData: () => text } });
-  return { onValidJWK, derive, cell, paste };
+  return { onDerived, derive, deriveStandard, cell, paste };
 }
 
 describe("ImportPhrase", () => {
@@ -23,7 +44,7 @@ describe("ImportPhrase", () => {
     const release = vi.fn();
     const protect = vi.fn(() => release);
     const { unmount } = renderWithPlatform(
-      <ImportPhrase onBack={vi.fn()} onValidJWK={vi.fn()} derive={vi.fn(async () => JWK)} />,
+      <ImportPhrase onBack={vi.fn()} onDerived={vi.fn()} derive={vi.fn(async () => JWK)} deriveStandard={vi.fn(async () => STANDARD_JWK)} />,
       fakeAppPlatform({ secureScreen: { protect } }),
     );
     expect(protect).toHaveBeenCalledTimes(1);
@@ -123,12 +144,48 @@ describe("ImportPhrase", () => {
     expect(derive).not.toHaveBeenCalled();
   });
 
-  it("derives the key for a valid phrase and hands it on", async () => {
-    const { paste, derive, onValidJWK } = setup();
+  it("derives both standards for a valid phrase and hands them on", async () => {
+    const { paste, derive, deriveStandard, onDerived } = setup();
+    paste(1, PHRASE);
+    const [classicAddress, standardAddress] = [await ADDRESS_OF(JWK), await ADDRESS_OF(STANDARD_JWK)];
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() =>
+      expect(onDerived).toHaveBeenCalledWith({
+        classic: { scheme: "classic", account: 0, jwk: JWK, address: classicAddress },
+        standard: { scheme: "standard-seeds", account: 0, jwk: STANDARD_JWK, address: standardAddress },
+      }),
+    );
+    expect(vi.mocked(derive).mock.calls[0]![0]).toEqual(PHRASE.split(" "));
+    expect(vi.mocked(deriveStandard).mock.calls[0]![0]).toEqual({ words: PHRASE.split(" "), passphrase: "", walletNumber: 0 });
+  });
+
+  it("hands on no standard wallet when the phrase has no key at account 0", async () => {
+    const { paste, onDerived } = setup(undefined, async () => {
+      throw new KeyWorkerError("Wallet 0 is invalid", true);
+    });
     paste(1, PHRASE);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    await waitFor(() => expect(onValidJWK).toHaveBeenCalledWith(JWK));
-    expect(vi.mocked(derive).mock.calls[0]![0]).toEqual(PHRASE.split(" "));
+    await waitFor(() => expect(onDerived).toHaveBeenCalled());
+    expect(onDerived.mock.calls[0]![0].standard).toBeNull();
+    expect(onDerived.mock.calls[0]![0].classic.scheme).toBe("classic");
+  });
+
+  it("fails the import, and stops the other derivation, when the standard one breaks", async () => {
+    let classicSignal: AbortSignal | undefined;
+    const { paste, onDerived } = setup(
+      (_words, signal) => {
+        classicSignal = signal;
+        return new Promise(() => {});
+      },
+      async () => {
+        throw new KeyWorkerError("worker crashed", false);
+      },
+    );
+    paste(1, PHRASE);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/couldn't recreate/));
+    expect(classicSignal?.aborted).toBe(true);
+    expect(onDerived).not.toHaveBeenCalled();
   });
 
   it("shows progress while deriving and stops the work on cancel", async () => {
@@ -137,13 +194,13 @@ describe("ImportPhrase", () => {
       signal = abort;
       return new Promise(() => {});
     };
-    const { paste, onValidJWK } = setup(derive);
+    const { paste, onDerived } = setup(derive);
     paste(1, PHRASE);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByText("Recreating your wallet…");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Cancel" })));
     expect(signal?.aborted).toBe(true);
-    expect(onValidJWK).not.toHaveBeenCalled();
+    expect(onDerived).not.toHaveBeenCalled();
     expect(screen.getByRole("textbox", { name: /^Word 1 of/ })).toBeTruthy();
   });
 

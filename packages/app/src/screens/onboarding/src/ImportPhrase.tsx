@@ -15,6 +15,9 @@ import {
 } from "@gleam/core/src/keys/mnemonic.ts";
 import { DEFAULT_GRID_SIZE, placeWords, resizeGrid } from "./phrase-grid";
 import { derivePhraseKey as defaultDerive, type DerivePhraseKey } from "./phrase-key";
+import { deriveStandardSeedKey as defaultDeriveStandard, type DeriveStandardSeedKey } from "./standard-seed-key";
+import { KeyWorkerError } from "./run-key-worker";
+import { phraseCandidate, STANDARD_SEEDS_IMPORT_ACCOUNT, type PhraseCandidates } from "./phrase-candidates";
 import { useT } from "../../../i18n";
 import { PRIVATE_INPUT } from "./private-input";
 
@@ -23,13 +26,15 @@ import { PRIVATE_INPUT } from "./private-input";
  * another Arweave wallet. Paste the phrase into any cell and it spreads
  * across the grid, or type it word by word with wordlist suggestions.
  * The words live only in this component's state and are cleared once the
- * key is derived; Gleam never stores the phrase, only the resulting
- * keyfile, which goes through the same password step as a keyfile import.
+ * keys are derived; Gleam never stores the phrase. A phrase gives one
+ * wallet per standard, so both are derived and handed on for the person
+ * to choose between.
  */
 export interface ImportPhraseProps {
   onBack: () => void;
-  onValidJWK: (jwk: unknown) => void;
+  onDerived: (candidates: PhraseCandidates) => void;
   derive?: DerivePhraseKey;
+  deriveStandard?: DeriveStandardSeedKey;
 }
 
 // Masks a cell's text without `type="password"`, which would invite the
@@ -38,7 +43,12 @@ const MASKED = "[-webkit-text-security:disc]";
 
 const SEPARATOR = /[\s,;]/u;
 
-export function ImportPhrase({ onBack, onValidJWK, derive = defaultDerive }: ImportPhraseProps) {
+export function ImportPhrase({
+  onBack,
+  onDerived,
+  derive = defaultDerive,
+  deriveStandard = defaultDeriveStandard,
+}: ImportPhraseProps) {
   const t = useT();
   const [cells, setCells] = useState<string[]>(() => Array<string>(DEFAULT_GRID_SIZE).fill(""));
   const [focused, setFocused] = useState<number | null>(null);
@@ -122,12 +132,29 @@ export function ImportPhrase({ onBack, onValidJWK, derive = defaultDerive }: Imp
     setDeriving(true);
     setDeriveFailed(false);
     try {
-      const jwk = await derive(cells, controller.signal);
+      const [classicJwk, standardJwk] = await Promise.all([
+        derive(cells, controller.signal),
+        // No key at this wallet number is an answer, not a failure: the confirm step says the phrase is invalid.
+        deriveStandard({ words: cells, passphrase: "", walletNumber: STANDARD_SEEDS_IMPORT_ACCOUNT }, controller.signal).catch(
+          (error: unknown) => {
+            if (error instanceof KeyWorkerError && error.invalidWallet) return null;
+            throw error;
+          },
+        ),
+      ]);
+      if (controller.signal.aborted) return;
+      const classic = await phraseCandidate("classic", 0, classicJwk);
+      const standard =
+        standardJwk === null ? null : await phraseCandidate("standard-seeds", STANDARD_SEEDS_IMPORT_ACCOUNT, standardJwk);
+      // Cancel can land while the addresses are being hashed.
       if (controller.signal.aborted) return;
       setCells(Array<string>(cells.length).fill(""));
-      onValidJWK(jwk);
+      onDerived({ classic, standard });
     } catch {
-      if (!controller.signal.aborted) setDeriveFailed(true);
+      // Stops the other derivation too, so a failed one doesn't leave a worker running.
+      const cancelled = controller.signal.aborted;
+      controller.abort();
+      if (!cancelled) setDeriveFailed(true);
     } finally {
       if (abort.current === controller) abort.current = null;
       setDeriving(false);

@@ -298,4 +298,5 @@ export const LAZY_PACKAGES = {
  */
 export const WORKER_SCRIPTS = {
   "assets/phrase-key.worker-*.js": { maxBytes: 400 * 1024 },
+  "assets/standard-seed-key.worker-*.js": { maxBytes: 64 * 1024 },
 };
