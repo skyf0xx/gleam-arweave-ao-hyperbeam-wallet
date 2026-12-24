@@ -4,6 +4,9 @@ import { fakeAppPlatform, renderWithPlatform as render } from "../../../app-plat
 import type { HardwareConnectViewProps } from "../../../app-platform/types";
 import type { RuntimePort, WalletSummary } from "@gleam/core";
 import { OnboardingView } from "./OnboardingView";
+import { DERIVED_JWK } from "./standard-seed-key.testing";
+
+vi.mock("./standard-seed-key", () => import("./standard-seed-key.testing"));
 
 afterEach(() => {
   cleanup();
@@ -29,7 +32,7 @@ describe("OnboardingView: create flow", () => {
   it("walks welcome -> password -> backup -> security phrase, and the download goes through the background", async () => {
     const send = vi
       .fn()
-      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // createWallet
+      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // importWallet
       .mockResolvedValueOnce({ ok: true, filename: "wallet-1-arweave-keyfile.json" }) // downloadKeyfile
       .mockResolvedValueOnce(null) // getSecurityPhrase
       .mockResolvedValueOnce(undefined); // setSecurityPhrase
@@ -42,7 +45,6 @@ describe("OnboardingView: create flow", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
 
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: GOOD_PASSWORD },
@@ -58,12 +60,17 @@ describe("OnboardingView: create flow", () => {
     // (`randomDefaultWalletName()`), not a value this test controls —
     // asserted as "some non-empty string", not a specific literal.
     expect(send).toHaveBeenNthCalledWith(1, {
-      type: "createWallet",
-      payload: { name: expect.any(String), password: GOOD_PASSWORD },
+      type: "importWallet",
+      payload: {
+        jwk: DERIVED_JWK,
+        name: expect.any(String),
+        password: GOOD_PASSWORD,
+        source: { scheme: "standard-seeds", account: 0, seed: expect.any(String) },
+      },
     });
     expect(send).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Save keyfile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download keyfile" }));
     await waitFor(() => expect(screen.getByText("Saved as wallet-1-arweave-keyfile.json")).toBeTruthy());
     expect(requestDownloadPermission).toHaveBeenCalledOnce();
     expect(send).toHaveBeenNthCalledWith(2, {
@@ -87,7 +94,7 @@ describe("OnboardingView: create flow", () => {
   it("finishes onboarding instead of returning to Welcome when backup's back button is used", async () => {
     const send = vi
       .fn()
-      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // createWallet
+      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // importWallet
       // A phrase kept from before a reset skips the phrase step.
       .mockResolvedValueOnce({ word: "harbor" }); // getSecurityPhrase
     const runtime = fakeRuntime({ send });
@@ -96,7 +103,6 @@ describe("OnboardingView: create flow", () => {
     render(<OnboardingView runtime={runtime} onComplete={onComplete} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: GOOD_PASSWORD },
     });
@@ -109,7 +115,7 @@ describe("OnboardingView: create flow", () => {
 
     // The wallet the user just created already exists, so going back must
     // not land on Welcome's "Create a wallet" — that would re-run
-    // createWallet with a new password, which the vault rejects.
+    // importWallet with a new password, which the vault rejects.
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
     expect(screen.queryByRole("button", { name: "Create a wallet" })).toBeNull();
@@ -125,7 +131,6 @@ describe("OnboardingView: create flow", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: GOOD_PASSWORD },
     });
@@ -137,7 +142,7 @@ describe("OnboardingView: create flow", () => {
   }
 
   function downloadButton() {
-    return screen.getByRole("button", { name: "Save keyfile" }) as HTMLButtonElement;
+    return screen.getByRole("button", { name: "Download keyfile" }) as HTMLButtonElement;
   }
 
   it.each([
@@ -146,7 +151,7 @@ describe("OnboardingView: create flow", () => {
   ])("after a %s download, offers a retry and points to wallet settings", async (reason, message) => {
     const send = vi
       .fn()
-      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // createWallet
+      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // importWallet
       .mockResolvedValueOnce({ ok: false, reason }) // downloadKeyfile
       .mockResolvedValueOnce({ ok: true, filename: "wallet-1-arweave-keyfile.json" }); // retry
     await reachBackup(send);
@@ -169,7 +174,7 @@ describe("OnboardingView: create flow", () => {
   it("explains a denied downloads permission and saves nothing", async () => {
     const send = vi
       .fn()
-      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // createWallet
+      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // importWallet
       .mockReturnValueOnce(new Promise(() => {})) // downloadKeyfile, still waiting for the grant
       .mockResolvedValueOnce(undefined); // cancelKeyfileDownload
     await reachBackup(send, vi.fn(async () => false));
@@ -184,7 +189,7 @@ describe("OnboardingView: create flow", () => {
   it("drops the password after a successful download too", async () => {
     const send = vi
       .fn()
-      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // createWallet
+      .mockResolvedValueOnce({ id: "wallet-1", name: "Wallet 1" }) // importWallet
       .mockResolvedValueOnce({ ok: true, filename: "wallet-1-arweave-keyfile.json" }); // downloadKeyfile
     await reachBackup(send);
 
@@ -200,7 +205,6 @@ describe("OnboardingView: create flow", () => {
 
     render(<OnboardingView runtime={runtime} onComplete={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
 
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: GOOD_PASSWORD },
@@ -281,7 +285,7 @@ describe("OnboardingView: add-wallet mode", () => {
   it("creates with the current password, never asking for a new one, then shows the backup", async () => {
     const send = vi
       .fn()
-      .mockResolvedValueOnce({ id: "wallet-2", name: "Opal" }) // createWallet
+      .mockResolvedValueOnce({ id: "wallet-2", name: "Opal" }) // importWallet
       .mockResolvedValueOnce({ ok: true, filename: "wallet-1-arweave-keyfile.json" }); // downloadKeyfile
     const onComplete = vi.fn();
     render(
@@ -289,7 +293,6 @@ describe("OnboardingView: add-wallet mode", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
 
     expect(screen.queryByPlaceholderText("Re-enter your password")).toBeNull();
     expect(screen.queryByText("Set a password")).toBeNull();
@@ -300,8 +303,13 @@ describe("OnboardingView: add-wallet mode", () => {
 
     await waitFor(() => expect(screen.getByText("Your wallet is ready")).toBeTruthy());
     expect(send).toHaveBeenNthCalledWith(1, {
-      type: "createWallet",
-      payload: { name: expect.any(String), password: GOOD_PASSWORD },
+      type: "importWallet",
+      payload: {
+        jwk: DERIVED_JWK,
+        name: expect.any(String),
+        password: GOOD_PASSWORD,
+        source: { scheme: "standard-seeds", account: 0, seed: expect.any(String) },
+      },
     });
     expect(send).toHaveBeenCalledTimes(1);
 
@@ -317,7 +325,6 @@ describe("OnboardingView: add-wallet mode", () => {
     render(<OnboardingView runtime={fakeRuntime({ send })} mode="add-wallet" onComplete={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     const field = screen.getByPlaceholderText("Enter your password");
     fireEvent.change(field, { target: { value: "wrong password here" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));

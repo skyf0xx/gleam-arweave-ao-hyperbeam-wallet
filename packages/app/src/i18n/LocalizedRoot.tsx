@@ -24,15 +24,6 @@ export function LocalizedRoot({ children }: { children: ReactNode }) {
         copied: t("common.addressCopied"),
         copy: (address) => t("common.copyAddress", { address }),
       },
-      addressReveal: {
-        title: t("common.keyfileTitle"),
-        savedAs: (name) => t("common.keyfileSavedAs", { name }),
-        saving: t("common.keyfileSaving"),
-        format: t("common.keyfileFormat"),
-        save: t("common.keyfileSave"),
-        continue: t("common.keyfileContinue"),
-        skip: t("common.keyfileSkip"),
-      },
       recipientWarning: {
         irreversible: t("common.irreversible"),
         lookalikeTitle: t("common.lookalikeTitle"),

@@ -1,14 +1,19 @@
+import { useState, type ReactNode } from "react";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
-import { StepDots, AddressReveal } from "@gleam/ui/src/components/onboarding/index.ts";
-
+import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
+import { Button } from "@gleam/ui/src/primitives/button.tsx";
+import { StepColumn, StepDots } from "@gleam/ui/src/components/onboarding/index.ts";
 import { useT } from "../../../i18n";
+import { NewPhraseWords } from "./NewPhraseWords";
 
 /**
- * Create wallet — key generated / backup prompt. Backup is explicit and
- * skippable, never forced: "I'll back this up later" reveals the same
- * "Continue to wallet" that a saved keyfile does.
+ * Create wallet — the wallet is saved, and this offers its two backups.
+ * The phrase is gone once this step is left; the keyfile can be downloaded
+ * later too. Backup is never forced: "I'll back this up later" reveals the
+ * same "Continue to wallet" that using either backup does.
  */
 export interface BackupProps {
+  words: readonly string[];
   onBack: () => void;
   onDownload: () => void;
   canDownload: boolean;
@@ -18,64 +23,67 @@ export interface BackupProps {
   onContinue: () => void;
 }
 
-export function Backup({ onBack, onDownload, canDownload, downloading, savedAs, downloadError, onContinue }: BackupProps) {
+export function Backup({ words, onBack, onDownload, canDownload, downloading, savedAs, downloadError, onContinue }: BackupProps) {
   const t = useT();
+  const [showingPhrase, setShowingPhrase] = useState(false);
+  const [phraseSeen, setPhraseSeen] = useState(false);
+  const [skipped, setSkipped] = useState(false);
+
+  if (showingPhrase) return <NewPhraseWords words={words} onDone={() => setShowingPhrase(false)} />;
+
   return (
     <div className="flex min-h-full flex-col">
-      <ScreenHeader
-        title={t("onboarding.createWallet")}
-        onBack={onBack}
-        subtitle={<StepDots total={2} current={2} />}
-      />
-      <div className="flex flex-1 flex-col gap-5 px-6 phone:px-5 py-6">
-        <div className="flex justify-center pb-1 pt-2">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-mist text-foreground">
-            <BackupGlyph />
-          </div>
-        </div>
-        <div className="flex flex-col items-center gap-1.5 text-center">
-          <h1 className="text-h3 font-semibold tracking-tight text-foreground">
-            {t("onboarding.backupReadyTitle")}
-          </h1>
-          <p className="text-body leading-relaxed text-muted">
-            {t("onboarding.backupReadyBody")}
-          </p>
-          <p className="text-body font-bold leading-relaxed text-foreground">
-            {t("onboarding.backupReadyWarning")}
-          </p>
-        </div>
-
-        <AddressReveal
-          onDownload={onDownload}
-          canDownload={canDownload}
-          downloading={downloading}
-          savedAs={savedAs}
-          downloadError={downloadError}
-          onContinue={onContinue}
-          className="mt-auto"
-        />
-      </div>
+      <ScreenHeader title={t("onboarding.createWallet")} onBack={onBack} subtitle={<StepDots total={2} current={2} />} />
+      <StepColumn>
+        <h1 className="text-center text-h3 font-semibold tracking-tight text-foreground">{t("onboarding.backupReadyTitle")}</h1>
+        <section className="flex flex-col gap-5">
+          <h2 className="text-label font-semibold text-foreground">{t("onboarding.backupOptions")}</h2>
+          <BackupOption body={t("onboarding.backupPhraseBody")}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setPhraseSeen(true);
+                setShowingPhrase(true);
+              }}
+            >
+              {t("onboarding.backupPhraseShow")}
+            </Button>
+          </BackupOption>
+          <BackupOption body={t("onboarding.backupKeyfileBody")}>
+            <Button type="button" variant="secondary" onClick={onDownload} disabled={downloading || !canDownload}>
+              {downloading ? t("common.keyfileSaving") : t("common.keyfileTitle")}
+            </Button>
+            {savedAs ? <p className="break-words text-caption text-muted">{t("common.keyfileSavedAs", { name: savedAs })}</p> : null}
+            {downloadError ? (
+              <p role="alert" className="text-caption leading-relaxed text-warning">
+                {downloadError}
+              </p>
+            ) : null}
+          </BackupOption>
+        </section>
+        <ScreenFooter>
+          <p className="text-label font-bold leading-relaxed text-foreground">{t("onboarding.backupWarning")}</p>
+          {savedAs || phraseSeen || skipped ? (
+            <Button type="button" onClick={onContinue}>
+              {t("common.keyfileContinue")}
+            </Button>
+          ) : (
+            <Button type="button" variant="link" size="bare" className="self-center p-1 phone:min-h-11 phone:px-4" onClick={() => setSkipped(true)}>
+              {t("common.keyfileSkip")}
+            </Button>
+          )}
+        </ScreenFooter>
+      </StepColumn>
     </div>
   );
 }
 
-function BackupGlyph() {
+function BackupOption({ body, children }: { body: string; children: ReactNode }) {
   return (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 3v12M12 15l-4-4M12 15l4-4"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <div className="flex flex-col gap-2">
+      <p className="text-label leading-relaxed text-muted">{body}</p>
+      {children}
+    </div>
   );
 }

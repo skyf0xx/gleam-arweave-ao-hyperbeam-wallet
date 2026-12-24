@@ -1,6 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { AddressDisplayLabels } from "./components/wallet/AddressDisplay";
-import type { AddressRevealLabels } from "./components/onboarding/AddressReveal";
 import type { RecipientWarningLabels } from "./components/wallet/RecipientWarning";
 import type { RecipientCardLabels } from "./components/wallet/RecipientCard";
 
@@ -16,7 +15,6 @@ export interface UiLabels {
   securityPhrase: (word: string) => string;
   networkError: { message: string; retry: string; retrying: string };
   addressDisplay: AddressDisplayLabels;
-  addressReveal: AddressRevealLabels;
   recipientWarning: RecipientWarningLabels;
   recipientCard: RecipientCardLabels;
   qrCode: (address: string) => string;
@@ -61,15 +59,6 @@ export const DEFAULT_UI_LABELS: UiLabels = {
   addressDisplay: {
     copied: "Address copied",
     copy: (address) => `Copy address ${address}`,
-  },
-  addressReveal: {
-    title: "Download keyfile",
-    savedAs: (name) => `Saved as ${name}`,
-    saving: "Saving…",
-    format: "Store it in a safe place",
-    save: "Save keyfile",
-    continue: "Continue to wallet",
-    skip: "I'll back this up later",
   },
   recipientWarning: {
     irreversible: "This cannot be undone.",

@@ -5,6 +5,8 @@ import { fakeAppPlatform, memoryQueryCache, renderWithPlatform as render } from 
 import { airgapFingerprint, bytesToBase64Url, type ApprovalRequest, type RuntimePort, type ThemeSettings, type WalletState } from "@gleam/core";
 import { ApprovalRoot } from "./ApprovalRoot";
 
+vi.mock("../screens/onboarding/src/standard-seed-key", () => import("../screens/onboarding/src/standard-seed-key.testing"));
+
 afterEach(() => {
   cleanup();
 });
@@ -258,7 +260,7 @@ describe("ApprovalRoot outcome", () => {
 
 /**
  * Stands in for the background: `getState` reads `walletState`, which
- * `unlockWallet` and `createWallet` change as the real handlers would.
+ * `unlockWallet` and `importWallet` change as the real handlers would.
  */
 function statefulRuntime(initial: WalletState, request: ApprovalRequest) {
   let walletState = initial;
@@ -276,7 +278,7 @@ function statefulRuntime(initial: WalletState, request: ApprovalRequest) {
         }
         walletState = UNLOCKED_STATE;
         return { unlockedWalletIds: ["wallet-1"] };
-      case "createWallet":
+      case "importWallet":
         walletState = UNLOCKED_STATE;
         return WALLET_SUMMARY;
       case "downloadKeyfile":
@@ -347,7 +349,6 @@ describe("ApprovalRoot: no wallet yet", () => {
     render(<ApprovalRoot armDelayMs={0} requestId="req-1" runtime={runtime} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Create a wallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: "correct horse battery staple" },
     });

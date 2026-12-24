@@ -9,9 +9,6 @@ import {
 import { Welcome } from "./Welcome";
 import { CreatePassword } from "./CreatePassword";
 import { Backup } from "./Backup";
-import { CreateChoice } from "./CreateChoice";
-import { CreatePhrase } from "./CreatePhrase";
-import type { NewPhrase } from "./new-phrase";
 import { Import } from "./Import";
 import { ConfirmWallet } from "./ConfirmWallet";
 import { ImportPhrase } from "./ImportPhrase";
@@ -34,6 +31,7 @@ import { SecurityPhraseStep } from "./SecurityPhraseStep";
 import { t as translate, useT } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
 import { useBackupRestore } from "./useBackupRestore";
+import { useNewPhrase } from "./useNewPhrase";
 import { useAirgapMode } from "../../airgap/index.tsx";
 
 /**
@@ -52,18 +50,16 @@ type Step =
   | { kind: "choose-hardware" }
   // `passkeys` are the ones the backup lists that this device can prompt for.
   | { kind: "restore"; account: string; passkeys: { credentialId: string; prfSalt: string }[] }
-  | { kind: "choose-create" }
   | { kind: "create-password" }
-  // `phrase` is set when Back from the password returns here.
-  | { kind: "create-phrase"; phrase?: NewPhrase }
   // The password is kept only until the first download attempt resolves,
-  // so the background can decrypt the keyfile when the user saves it.
-  | { kind: "backup"; password: string | null; wallet: WalletSummary }
+  // so the background can decrypt the keyfile when the user saves it. The
+  // words are kept only for this step, the one time Gleam can show them.
+  | { kind: "backup"; password: string | null; wallet: WalletSummary; words: readonly string[] }
   | { kind: "import" }
   | { kind: "import-phrase" }
   // `from` is the screen Back returns to.
   | { kind: "confirm-wallet"; candidates: PhraseCandidates; picked?: WalletSource }
-  | { kind: "import-password"; jwk: unknown; source?: WalletSource; back: Step; created?: boolean }
+  | { kind: "import-password"; jwk: unknown; source?: WalletSource; back: Step }
   | { kind: "connect-device"; device: ConnectTarget }
   | { kind: "watch" }
   | { kind: "security-phrase"; wallet: WalletSummary }
@@ -126,6 +122,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
   const airgapped = useAirgapMode(runtime, capabilities.airgapMode) !== false;
   const claim = airgapped ? undefined : claimPhase;
   const askVaultPassword = addingWallet && vaultHasPassword;
+  const newPhrase = useNewPhrase();
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string>();
   const [backup, setBackup] = useState<{ downloading: boolean; savedAs: string | null; error: string | null }>({
@@ -173,16 +170,37 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       .catch(() => {});
   };
 
+  const saveKeyfileWallet = async (jwk: unknown, password: string, source?: WalletSource) => {
+    const summary = await runtime.send<{ jwk: unknown; name: string; password: string; source?: WalletSource }, WalletSummary>({
+      type: "importWallet",
+      payload: { jwk, name: randomDefaultWalletName(), password, ...(source ? { source } : {}) },
+    });
+    await markClaimPending(summary);
+    return summary;
+  };
+
+  const startCreating = () => {
+    // The password step waits for it and reports a failure.
+    newPhrase.create().catch(() => {});
+    setStep({ kind: "create-password" });
+  };
+
+  const stopCreating = () => {
+    newPhrase.drop();
+    setServerError(undefined);
+    setStep({ kind: "welcome" });
+  };
+
   const handleCreatePassword = async (password: string) => {
     setSubmitting(true);
     setServerError(undefined);
     try {
-      const summary = await runtime.send<{ name: string; password: string }, WalletSummary>({
-        type: "createWallet",
-        payload: { name: randomDefaultWalletName(), password },
-      });
-      await markClaimPending(summary);
-      setStep({ kind: "backup", password, wallet: summary });
+      const phrase = await newPhrase.create().catch(() => null);
+      if (!phrase) return setServerError(translate("onboarding.phraseCreateFailed"));
+      const { scheme, account, jwk, address } = phrase.wallet;
+      const wallet = await saveKeyfileWallet(jwk, password, { scheme, account, seed: address });
+      newPhrase.drop();
+      setStep({ kind: "backup", password, wallet, words: phrase.words });
     } catch (error) {
       setServerError(errorText(error));
     } finally {
@@ -218,12 +236,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
     setSubmitting(true);
     setServerError(undefined);
     try {
-      const summary = await runtime.send<{ jwk: unknown; name: string; password: string; source?: WalletSource }, WalletSummary>({
-        type: "importWallet",
-        payload: { jwk, name: randomDefaultWalletName(), password, ...(source ? { source } : {}) },
-      });
-      await markClaimPending(summary);
-      finish(summary);
+      finish(await saveKeyfileWallet(jwk, password, source));
     } catch (error) {
       setServerError(errorText(error));
     } finally {
@@ -240,7 +253,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
         return (
           <AddWalletStart
             onBack={() => onCancel?.()}
-            onCreate={() => setStep({ kind: "choose-create" })}
+            onCreate={startCreating}
             onChooseImport={() => setStep({ kind: "choose-import" })}
             onChooseHardware={() => setStep({ kind: "choose-hardware" })}
             onConnect={connect}
@@ -251,7 +264,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       }
       return (
         <Welcome
-          onCreate={() => setStep({ kind: "choose-create" })}
+          onCreate={startCreating}
           onExisting={() => setStep({ kind: "existing" })}
         />
       );
@@ -316,38 +329,12 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
         />
       );
 
-    case "choose-create":
-      return (
-        <CreateChoice
-          onBack={() => setStep({ kind: "welcome" })}
-          onKeyfile={() => setStep({ kind: "create-password" })}
-          onPhrase={() => setStep({ kind: "create-phrase" })}
-        />
-      );
-
-    case "create-phrase":
-      return (
-        <CreatePhrase
-          initialPhrase={step.phrase}
-          onBack={() => setStep({ kind: "choose-create" })}
-          onConfirmed={({ scheme, account, jwk, address }, phrase) =>
-            setStep({
-              kind: "import-password",
-              jwk,
-              source: { scheme, account, seed: address },
-              back: { kind: "create-phrase", phrase },
-              created: true,
-            })
-          }
-        />
-      );
-
     case "create-password":
       if (askVaultPassword) {
         return (
           <VaultPassword
             title={t("onboarding.createWallet")}
-            onBack={() => setStep({ kind: "choose-create" })}
+            onBack={stopCreating}
             onSubmit={(password) => void handleCreatePassword(password)}
             submitting={submitting}
             serverError={serverError}
@@ -356,7 +343,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       }
       return (
         <CreatePassword
-          onBack={() => setStep({ kind: "choose-create" })}
+          onBack={stopCreating}
           onSubmit={handleCreatePassword}
           submitting={submitting}
           serverError={serverError}
@@ -366,6 +353,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
     case "backup":
       return (
         <Backup
+          words={step.words}
           // The wallet already exists by this step, so going back to the
           // start would only offer to create another one. Back finishes
           // like Continue does, so the claim step still shows.
@@ -433,7 +421,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       if (askVaultPassword) {
         return (
           <VaultPassword
-            title={t(step.created ? "onboarding.createWallet" : "onboarding.importWallet")}
+            title={t("onboarding.importWallet")}
             onBack={() => setStep(step.back)}
             onSubmit={(password) => void handleImportPassword(step.jwk, password, step.source)}
             submitting={submitting}
@@ -443,7 +431,7 @@ export function OnboardingView({ runtime, onComplete, mode = "first-run", vaultH
       }
       return (
         <CreatePassword
-          title={t(step.created ? "onboarding.createWallet" : "onboarding.importWallet")}
+          title={t("onboarding.importWallet")}
           onBack={() => setStep(step.back)}
           onSubmit={(password) => handleImportPassword(step.jwk, password, step.source)}
           submitting={submitting}

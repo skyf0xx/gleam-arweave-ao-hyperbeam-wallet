@@ -4,6 +4,8 @@ import type { RuntimePort } from "@gleam/core";
 import { fakeAppPlatform, renderWithPlatform as render } from "../../../app-platform/testing";
 import { OnboardingView } from "./OnboardingView";
 
+vi.mock("./standard-seed-key", () => import("./standard-seed-key.testing"));
+
 afterEach(cleanup);
 
 const PASSWORD = "correct horse battery staple";
@@ -14,7 +16,7 @@ function runtimeFor(airgap: boolean) {
     switch (message.type) {
       case "getAirgapMode":
         return { enabled: airgap };
-      case "createWallet":
+      case "importWallet":
         return WALLET;
       case "getSecurityPhrase":
         return { icon: "star", word: "opal" };
@@ -52,7 +54,6 @@ describe("OnboardingView in Airgap mode", () => {
     const onComplete = vi.fn();
     render(<OnboardingView runtime={runtime} onComplete={onComplete} claim="open" />, phone());
     fireEvent.click(await screen.findByRole("button", { name: "Create a wallet" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), { target: { value: PASSWORD } });
     fireEvent.change(screen.getByPlaceholderText("Re-enter your password"), { target: { value: PASSWORD } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));

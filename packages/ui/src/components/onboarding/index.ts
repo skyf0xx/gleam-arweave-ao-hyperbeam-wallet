@@ -8,4 +8,3 @@ export {
   PasswordStrengthMeter,
   type PasswordStrengthMeterProps,
 } from "./PasswordStrengthMeter";
-export { AddressReveal, type AddressRevealProps } from "./AddressReveal";

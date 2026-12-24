@@ -56,19 +56,3 @@ export function placeWords(cells: readonly string[], at: number, text: string): 
 export function resizeGrid(cells: readonly string[], size: number): string[] {
   return Array.from({ length: size }, (_, index) => cells[index] ?? "");
 }
-
-/**
- * Places text entered into cell `at` of a grid whose size is known. The
- * words fill onward from `at`, or from the first cell when they would run
- * past the end. `foundCount` is set when there are more words than cells.
- */
-export function fillWords(cells: readonly string[], at: number, text: string): GridUpdate | null {
-  const words = splitPhrase(text);
-  if (words.length === 0) return null;
-  const start = at + words.length <= cells.length ? at : 0;
-  return {
-    cells: cells.map((cell, index) => words[index - start] ?? cell),
-    focus: Math.min(start + words.length, cells.length - 1),
-    ...(words.length > cells.length ? { foundCount: words.length } : {}),
-  };
-}
