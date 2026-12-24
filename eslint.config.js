@@ -200,6 +200,19 @@ export default tseslint.config(
     rules: { "no-restricted-properties": ["error", ...NO_GLOBAL_OBJECT_EXTENSION_API] },
   },
   {
+    // Where recovery phrases and keys are made. Repeats the list above, which this block replaces.
+    files: ["packages/core/src/{keys,signer}/**/*.ts", "packages/app/src/screens/onboarding/**/*.{ts,tsx}"],
+    // Picks a display name.
+    ignores: ["packages/app/src/screens/onboarding/src/default-wallet-name.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...NO_GLOBAL_OBJECT_EXTENSION_API,
+        { object: "Math", property: "random", message: "Predictable. Use crypto.getRandomValues." },
+      ],
+    },
+  },
+  {
     // core, messaging and ui run in every shell and context, like runtime.
     files: ["packages/{core,messaging,ui}/**/*.{ts,tsx}"],
     rules: {

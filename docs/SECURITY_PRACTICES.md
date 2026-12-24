@@ -118,6 +118,7 @@ implement its own ciphers or signature schemes.
 | Vault password hash         | Argon2id                                            | `hash-wasm`                     |
 | Vault and backup encryption | AES-256-GCM                                         | WebCrypto                       |
 | Passkey unlock              | WebAuthn PRF, HKDF-SHA-256                          | WebCrypto                       |
+| New recovery phrase         | 256 random bits, BIP-39 encoded                     | WebCrypto                       |
 | Recovery phrase             | BIP-39 PBKDF2-HMAC-SHA-512, then RSA key generation | WebCrypto, `node-forge`         |
 | Device identity for Points  | ECDSA P-256                                         | WebCrypto, non-extractable keys |
 | dApp encrypt and decrypt    | RSA-OAEP, AES as the dApp requests                  | WebCrypto                       |
