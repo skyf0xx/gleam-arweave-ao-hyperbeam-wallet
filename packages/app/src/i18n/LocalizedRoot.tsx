@@ -16,7 +16,6 @@ export function LocalizedRoot({ children }: { children: ReactNode }) {
       hidePassword: t("common.hidePassword"),
       capsLockOn: t("common.capsLockOn"),
       passwordStrength: [t("common.strengthWeak"), t("common.strengthFair"), t("common.strengthGood"), t("common.strengthStrong")],
-      stepOf: (current, total) => t("common.stepOf", { current, total }),
       refreshing: t("common.refreshing"),
       securityPhrase: (word) => t("common.securityPhrase", { word }),
       networkError: { message: t("common.networkMessage"), retry: t("common.networkRetry"), retrying: t("common.networkRetrying") },

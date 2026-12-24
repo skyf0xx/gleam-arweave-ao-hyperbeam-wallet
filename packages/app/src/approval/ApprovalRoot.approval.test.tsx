@@ -356,7 +356,8 @@ describe("ApprovalRoot: no wallet yet", () => {
       target: { value: "correct horse battery staple" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(await screen.findByText("I'll back this up later"));
+    await screen.findByText("Your wallet is ready");
+    fireEvent.change(screen.getByLabelText("Backup options"), { target: { value: "later" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue to wallet" }));
 
     fireEvent.click(await screen.findByRole("button", { name: "Grant" }));

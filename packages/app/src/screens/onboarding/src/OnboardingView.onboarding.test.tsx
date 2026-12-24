@@ -70,6 +70,7 @@ describe("OnboardingView: create flow", () => {
     });
     expect(send).toHaveBeenCalledTimes(1);
 
+    fireEvent.change(screen.getByLabelText("Backup options"), { target: { value: "keyfile" } });
     fireEvent.click(screen.getByRole("button", { name: "Download keyfile" }));
     await waitFor(() => expect(screen.getByText("Saved as wallet-1-arweave-keyfile.json")).toBeTruthy());
     expect(requestDownloadPermission).toHaveBeenCalledOnce();
@@ -139,6 +140,7 @@ describe("OnboardingView: create flow", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(screen.getByText("Your wallet is ready")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Backup options"), { target: { value: "keyfile" } });
   }
 
   function downloadButton() {
@@ -160,7 +162,7 @@ describe("OnboardingView: create flow", () => {
 
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(message));
     expect(screen.getByRole("alert").textContent).toContain("from this wallet's settings");
-    expect(screen.getByText("I'll back this up later")).toBeTruthy();
+    expect(screen.getByText("Back up later")).toBeTruthy();
     await waitFor(() => expect(downloadButton().disabled).toBe(false));
     fireEvent.click(downloadButton());
     await waitFor(() => expect(screen.getByText("Saved as wallet-1-arweave-keyfile.json")).toBeTruthy());
@@ -168,7 +170,8 @@ describe("OnboardingView: create flow", () => {
       type: "downloadKeyfile",
       payload: { walletId: "wallet-1", password: expect.any(String) },
     });
-    expect(downloadButton().disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Download keyfile" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue to wallet" })).toBeTruthy();
   });
 
   it("explains a denied downloads permission and saves nothing", async () => {
@@ -196,7 +199,8 @@ describe("OnboardingView: create flow", () => {
     fireEvent.click(downloadButton());
 
     await waitFor(() => expect(screen.getByText("Saved as wallet-1-arweave-keyfile.json")).toBeTruthy());
-    expect(downloadButton().disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Download keyfile" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue to wallet" })).toBeTruthy();
   });
 
   it("surfaces a server-side rejection (e.g. common password) as an inline error", async () => {
@@ -313,7 +317,7 @@ describe("OnboardingView: add-wallet mode", () => {
     });
     expect(send).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByText("I'll back this up later"));
+    fireEvent.change(screen.getByLabelText("Backup options"), { target: { value: "later" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue to wallet" }));
     expect(onComplete).toHaveBeenCalledOnce();
   });

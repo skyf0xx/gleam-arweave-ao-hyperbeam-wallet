@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, createEvent, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { RuntimePort } from "@gleam/core";
 import { checkMnemonic } from "@gleam/core/src/keys/mnemonic.ts";
 import { deriveAddress } from "@gleam/core/src/keys/jwk.ts";
@@ -25,7 +25,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   derive.mockReset();
-  window.getSelection()?.removeAllRanges();
 });
 
 function setup({ secureScreen, importWallet }: { secureScreen?: { protect: () => () => void }; importWallet?: () => unknown } = {}) {
@@ -50,13 +49,6 @@ function enterPassword() {
 async function reachPhrase() {
   enterPassword();
   fireEvent.click(await screen.findByRole("button", { name: "Show recovery phrase" }));
-}
-
-function copy(target: Element) {
-  const setData = vi.fn();
-  const event = createEvent.copy(target, { clipboardData: { setData } });
-  fireEvent(target, event);
-  return { setData, event };
 }
 
 describe("creating a wallet", () => {
@@ -90,17 +82,17 @@ describe("creating a wallet", () => {
     await screen.findByText("Your wallet is ready");
     expect(container.textContent).not.toContain(createdWords()[0] + createdWords()[1]!);
     expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByText(/DO NOT lose it or reveal it to others/)).toBeTruthy();
+    fireEvent.click(button("Show recovery phrase"));
+    expect(screen.getByRole("alert").textContent).toMatch(/DO NOT lose it or reveal it to others/);
   });
 
   it("shows the words again until the step is left, then continues to the wallet", async () => {
     const { onComplete } = setup();
     await reachPhrase();
     const words = shownWords();
-    fireEvent.click(button("Done"));
+    fireEvent.click(button("Back"));
     fireEvent.click(button("Show recovery phrase"));
     expect(shownWords()).toEqual(words);
-    fireEvent.click(button("Back"));
     fireEvent.click(button("Continue to wallet"));
     expect(onComplete).toHaveBeenCalledOnce();
   });
@@ -156,28 +148,60 @@ describe("creating a wallet", () => {
     expect(protect).not.toHaveBeenCalled();
     fireEvent.click(show);
     expect(protect).toHaveBeenCalledTimes(1);
-    fireEvent.click(button("Done"));
+    fireEvent.click(button("Back"));
     expect(release).toHaveBeenCalledTimes(1);
   });
 });
 
+describe("choosing a backup", () => {
+  it("shows one option's button at a time, and Continue only for later", async () => {
+    const { onComplete } = setup();
+    enterPassword();
+    await screen.findByText("Your wallet is ready");
+    const pick = (value: string) => fireEvent.change(screen.getByLabelText("Backup options"), { target: { value } });
+    const actions = () =>
+      ["Show recovery phrase", "Download keyfile", "Continue to wallet"].filter((name) => screen.queryByRole("button", { name }));
+
+    expect(actions()).toEqual(["Show recovery phrase"]);
+    pick("keyfile");
+    expect(actions()).toEqual(["Download keyfile"]);
+    pick("later");
+    expect(actions()).toEqual(["Continue to wallet"]);
+    expect(screen.getByText(/recovery phrase won't be shown again/)).toBeTruthy();
+    fireEvent.click(button("Continue to wallet"));
+    expect(onComplete).toHaveBeenCalledOnce();
+  });
+});
+
 describe("copying a new phrase", () => {
-  it("puts the words on one line without their numbers, and says they're on the clipboard", async () => {
-    setup();
-    await reachPhrase();
-    const list = screen.getByRole("list");
-    window.getSelection()!.selectAllChildren(list);
-    const { setData, event } = copy(list);
-    expect(setData).toHaveBeenCalledWith("text/plain", createdWords().join(" "));
-    expect(event.defaultPrevented).toBe(true);
-    expect(screen.getByRole("status").textContent).toMatch(/still on your clipboard/);
+  const writeText = vi.fn();
+  beforeEach(() => {
+    writeText.mockReset().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
   });
 
-  it("leaves the clipboard alone when nothing is selected", async () => {
+  it("copies the words on one line, and keeps warning that they're on the clipboard", async () => {
     setup();
     await reachPhrase();
-    const { setData } = copy(screen.getByRole("list"));
-    expect(setData).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toBe("");
+    fireEvent.click(button("Copy recovery phrase"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/still on your clipboard/));
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(createdWords().join(" "));
+    expect(button("Copied")).toBeTruthy();
+    await screen.findByRole("button", { name: "Copy recovery phrase" }, { timeout: 3000 });
+    expect(screen.getByRole("alert").textContent).toMatch(/still on your clipboard/);
+  });
+
+  it("doesn't say it copied when the clipboard refuses", async () => {
+    writeText.mockRejectedValue(new Error("denied"));
+    setup();
+    await reachPhrase();
+    fireEvent.click(button("Copy recovery phrase"));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).not.toMatch(/clipboard/);
   });
 });

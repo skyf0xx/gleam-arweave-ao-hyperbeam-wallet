@@ -10,7 +10,6 @@ export interface UiLabels {
   hidePassword: string;
   capsLockOn: string;
   passwordStrength: readonly [string, string, string, string];
-  stepOf: (current: number, total: number) => string;
   refreshing: string;
   securityPhrase: (word: string) => string;
   networkError: { message: string; retry: string; retrying: string };
@@ -48,7 +47,6 @@ export const DEFAULT_UI_LABELS: UiLabels = {
   hidePassword: "Hide password",
   capsLockOn: "Caps Lock is on",
   passwordStrength: ["Weak", "Fair", "Good", "Strong"],
-  stepOf: (current, total) => `Step ${current} of ${total}`,
   refreshing: "Refreshing",
   securityPhrase: (word) => `Your anti-phishing phrase: ${word}`,
   networkError: {

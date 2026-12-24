@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import {
   BeamMark,
-  StepDots,
   PasswordField,
   PasswordStrengthMeter,
 } from "./index";
@@ -36,13 +35,6 @@ describe("ui/onboarding: BeamMark", () => {
   it("renders the shared Beam primitive as the identity mark, not a bespoke gradient", () => {
     const { container } = render(<BeamMark tagline="Simple. Fast. Easy." />);
     expect(container.querySelector(".gleam-beam-divider")).toBeTruthy();
-  });
-});
-
-describe("ui/onboarding: StepDots", () => {
-  it("labels the current step", () => {
-    render(<StepDots total={2} current={1} />);
-    expect(screen.getByLabelText("Step 1 of 2")).toBeTruthy();
   });
 });
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 /**
  * A new wallet's key is derived from its phrase in a Web Worker, and the
- * phrase is copied from a real selection; the unit tests stand in for both.
+ * phrase is copied to the clipboard; the unit tests stand in for both.
  * Here the built extension creates a wallet, the words are copied, and its
  * storage is then searched for them.
  */
@@ -45,10 +45,9 @@ test("creates a wallet, copies its phrase cleanly and stores none of the words",
     expect(new Set(words.map((word) => /^[a-z]{3,8}$/.test(word)))).toEqual(new Set([true]));
     expect(words).toHaveLength(24);
 
-    // One click selects every word. Pasting into a one-line field shows what a password manager would get.
-    await page.getByText(words[4]!, { exact: true }).first().click();
-    await page.keyboard.press("ControlOrMeta+C");
-    await expect(page.getByRole("status")).toContainText("still on your clipboard");
+    // Pasting into a one-line field shows what a password manager would get.
+    await page.getByRole("button", { name: "Copy recovery phrase" }).click();
+    await expect(page.getByRole("alert")).toContainText("still on your clipboard");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.evaluate(() => document.body.appendChild(document.createElement("input")).focus());
     await page.keyboard.press("ControlOrMeta+V");
