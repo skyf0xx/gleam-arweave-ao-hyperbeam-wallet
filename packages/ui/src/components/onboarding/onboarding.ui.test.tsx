@@ -1,11 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import {
   BeamMark,
-  StepDots,
   PasswordField,
   PasswordStrengthMeter,
-  AddressReveal,
 } from "./index";
 
 /**
@@ -37,13 +35,6 @@ describe("ui/onboarding: BeamMark", () => {
   it("renders the shared Beam primitive as the identity mark, not a bespoke gradient", () => {
     const { container } = render(<BeamMark tagline="Simple. Fast. Easy." />);
     expect(container.querySelector(".gleam-beam-divider")).toBeTruthy();
-  });
-});
-
-describe("ui/onboarding: StepDots", () => {
-  it("labels the current step", () => {
-    render(<StepDots total={2} current={1} />);
-    expect(screen.getByLabelText("Step 1 of 2")).toBeTruthy();
   });
 });
 
@@ -89,46 +80,5 @@ describe("ui/onboarding: PasswordStrengthMeter", () => {
   it("renders exactly 4 bars regardless of filled count", () => {
     const { container } = render(<PasswordStrengthMeter filled={2} />);
     expect(container.querySelectorAll("[aria-hidden='true'] > span").length).toBe(4);
-  });
-});
-
-describe("ui/onboarding: AddressReveal", () => {
-  it("offers a download and a skip, but no Continue, before the keyfile is saved", () => {
-    const onDownload = vi.fn();
-    render(<AddressReveal onDownload={onDownload} onContinue={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Save keyfile" }));
-    expect(onDownload).toHaveBeenCalledOnce();
-    expect(screen.getByText("I'll back this up later")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Continue to wallet" })).toBeNull();
-  });
-
-  it("swaps the skip link for Continue when the user skips", () => {
-    const onContinue = vi.fn();
-    render(<AddressReveal onDownload={vi.fn()} onContinue={onContinue} />);
-    fireEvent.click(screen.getByText("I'll back this up later"));
-    expect(onContinue).not.toHaveBeenCalled();
-    expect(screen.queryByText("I'll back this up later")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Continue to wallet" }));
-    expect(onContinue).toHaveBeenCalledOnce();
-  });
-
-  it("names the saved file and shows Continue instead of the skip link once saved", () => {
-    render(<AddressReveal savedAs="jade-arweave-keyfile.json" onDownload={vi.fn()} onContinue={vi.fn()} />);
-    expect(screen.getByText("Saved as jade-arweave-keyfile.json")).toBeTruthy();
-    expect(screen.queryByText("I'll back this up later")).toBeNull();
-    expect(screen.getByRole("button", { name: "Continue to wallet" })).toBeTruthy();
-  });
-
-  it("disables the download while saving and shows a failure", () => {
-    render(
-      <AddressReveal
-        downloading
-        downloadError="The download failed."
-        onDownload={vi.fn()}
-        onContinue={vi.fn()}
-      />,
-    );
-    expect((screen.getByRole("button", { name: "Save keyfile" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("alert").textContent).toBe("The download failed.");
   });
 });

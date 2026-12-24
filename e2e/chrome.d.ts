@@ -21,8 +21,10 @@ declare namespace chrome {
   }
   namespace storage {
     const local: {
-      get(key: string): Promise<Record<string, unknown>>;
+      get(key?: string): Promise<Record<string, unknown>>;
+      set(items: Record<string, unknown>): Promise<void>;
       clear(): Promise<void>;
     };
+    const session: Pick<typeof local, "get">;
   }
 }

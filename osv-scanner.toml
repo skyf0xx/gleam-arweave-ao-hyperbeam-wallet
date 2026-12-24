@@ -33,3 +33,33 @@ reason = "parse5 is fixed only in 8.x, and cheerio 1.2.0 asks for ^7. It arrives
 id = "GHSA-rwwr-mcmf-whxp"
 ignoreUntil = 2027-04-22
 reason = "plist is fixed only in 5.x, and @capacitor/cli, native-run and simple-plist ask for ^3. It arrives through the Capacitor CLI, a dev tool outside the shipped app."
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+ignoreUntil = 2027-04-24
+reason = "domutils is fixed only in 4.x, and cheerio 1.2.0, css-select 5 and htmlparser2 10 ask for ^3. It arrives through wxt and web-ext's addons-linter, dev tools outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+ignoreUntil = 2027-04-24
+reason = "domutils is fixed only in 4.x, and cheerio 1.2.0, css-select 5 and htmlparser2 10 ask for ^3. It arrives through wxt and web-ext's addons-linter, dev tools outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+ignoreUntil = 2027-04-24
+reason = "domutils is fixed only in 4.x, and cheerio 1.2.0, css-select 5 and htmlparser2 10 ask for ^3. It arrives through wxt and web-ext's addons-linter, dev tools outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+ignoreUntil = 2027-04-24
+reason = "domutils is fixed only in 4.x, and cheerio 1.2.0, css-select 5 and htmlparser2 10 ask for ^3. It arrives through wxt and web-ext's addons-linter, dev tools outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+ignoreUntil = 2027-04-24
+reason = "domutils is fixed only in 4.x, and cheerio 1.2.0, css-select 5 and htmlparser2 10 ask for ^3. It arrives through wxt and web-ext's addons-linter, dev tools outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+ignoreUntil = 2027-04-24
+reason = "domutils is fixed only in 4.x, and cheerio 1.2.0, css-select 5 and htmlparser2 10 ask for ^3. It arrives through wxt and web-ext's addons-linter, dev tools outside the shipped bundle."

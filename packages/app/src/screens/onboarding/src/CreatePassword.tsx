@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PasswordField, PasswordStrengthMeter, StepDots, StepForm, StepIntro } from "@gleam/ui/src/components/onboarding/index.ts";
+import { PasswordField, PasswordStrengthMeter, StepForm, StepIntro } from "@gleam/ui/src/components/onboarding/index.ts";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { validatePassword } from "@gleam/core/src/vault/password-policy.ts";
@@ -56,7 +56,6 @@ export function CreatePassword({
         title={title ?? t("onboarding.createWallet")}
         onBack={onBack}
         busy={submitting}
-        subtitle={<StepDots total={2} current={1} />}
       />
       <StepForm
         onSubmit={(event) => {

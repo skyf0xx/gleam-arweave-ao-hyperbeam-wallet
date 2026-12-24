@@ -6,6 +6,8 @@ import { INVITE_REQUIRED_MESSAGE, type PointsScores, type PointsWalletScore, typ
 import { OnboardingView } from "./OnboardingView";
 import type { ClaimPhase } from "./ClaimStep";
 
+vi.mock("./standard-seed-key", () => import("./standard-seed-key.testing"));
+
 afterEach(cleanup);
 
 const PASSWORD = "correct horse battery staple";
@@ -39,7 +41,7 @@ function setup(claim: ClaimPhase | undefined, backend: Backend = {}) {
   const { pending = null, scores = { settledAt: null, wallets: [score()] }, joinError } = backend;
   const send = vi.fn(async (message: { type: string; payload: unknown }) => {
     switch (message.type) {
-      case "createWallet":
+      case "importWallet":
         return WALLET;
       case "downloadKeyfile":
         return { ok: true, filename: "wallet-arweave-keyfile.json" };
@@ -74,7 +76,7 @@ async function reachClaim() {
   fireEvent.change(screen.getByPlaceholderText("Re-enter your password"), { target: { value: PASSWORD } });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   await screen.findByText("Your wallet is ready");
-  fireEvent.click(screen.getByText("I'll back this up later"));
+  fireEvent.change(screen.getByLabelText("Backup options"), { target: { value: "later" } });
   fireEvent.click(screen.getByRole("button", { name: "Continue to wallet" }));
 }
 

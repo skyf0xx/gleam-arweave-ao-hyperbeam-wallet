@@ -3,8 +3,8 @@ import { sha256 } from "../models/bytes";
 
 /**
  * BIP-39 recovery phrases, English wordlist only, as Wander and
- * arweave.app create them. Gleam only imports phrases: it never
- * generates or stores one. This uses only WebCrypto, so the derivation
+ * arweave.app create them. `mnemonic-generate.ts` creates new ones; Gleam
+ * never stores a phrase. This uses only WebCrypto, so the derivation
  * can't drift because of a dependency change.
  */
 
