@@ -39,9 +39,10 @@ export function WritePhrase({ phrase, onCreated, onBack, onContinue, derive }: W
     return () => controller.abort();
   }, [phrase, failed, derive, onCreated]);
 
+  const generating = !phrase && !failed;
   const action = (() => {
     if (failed) return { label: t("approval.tryAgain"), onClick: () => setFailed(false) };
-    if (!phrase) return { label: t("onboarding.creating") };
+    if (!phrase) return { label: t("onboarding.phraseGenerating") };
     if (!shown) return { label: t("onboarding.phraseShow"), onClick: () => setShown(true) };
     return { label: t("onboarding.phraseWritten"), onClick: onContinue };
   })();
@@ -50,7 +51,7 @@ export function WritePhrase({ phrase, onCreated, onBack, onContinue, derive }: W
     <div className="flex min-h-full flex-col">
       <ScreenHeader title={t("onboarding.createWallet")} onBack={onBack} />
       <StepColumn>
-        <StepIntro title={t("onboarding.phraseWriteTitle")} />
+        <StepIntro aria-live="polite" title={t(generating ? "onboarding.phraseGenerating" : "onboarding.phraseWriteTitle")} />
         {phrase ? (
           <ol className="grid grid-cols-3 gap-x-2 gap-y-1">
             {phrase.words.map((word, index) => (
@@ -62,9 +63,8 @@ export function WritePhrase({ phrase, onCreated, onBack, onContinue, derive }: W
               </li>
             ))}
           </ol>
-        ) : failed ? null : (
-          <Beam className="gleam-loading-sweep" />
-        )}
+        ) : null}
+        {generating ? <Beam className="gleam-loading-sweep" /> : null}
         {failed ? (
           <p role="alert" className="text-caption leading-relaxed text-warning">
             {t("onboarding.phraseCreateFailed")}

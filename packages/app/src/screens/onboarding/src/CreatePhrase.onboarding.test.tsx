@@ -57,10 +57,12 @@ async function reachCheck(): Promise<string[]> {
 describe("CreatePhrase: write down", () => {
   it("creates a valid 24-word phrase and keeps it hidden until asked", async () => {
     const { derive, container } = setup();
-    expect(button("Creating…").disabled).toBe(true);
+    expect(button("Generating…").disabled).toBe(true);
+    expect(screen.getByRole("heading").textContent).toBe("Generating…");
     // Hidden words would look ready to show.
     expect(screen.queryByRole("list")).toBeNull();
     await screen.findByRole("button", { name: "Show words" });
+    expect(screen.getByRole("heading").textContent).toBe("Write down your recovery phrase");
     const created = vi.mocked(derive).mock.calls[0]![0].words;
     expect(new Set(shownWords())).toEqual(new Set(["••••••"]));
     expect(container.innerHTML).not.toContain(created[0]);
