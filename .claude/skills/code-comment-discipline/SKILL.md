@@ -36,6 +36,14 @@ fits most. A second sentence covers each extra condition, and a comment
 passes three to four lines only for several distinct conditions. Every
 sentence carries a fact the reader needs; drop a detail the reader doesn't.
 
+## Sentence shapes
+
+Write each sentence in one of the shapes in `docs/WRITING.md` § Code
+changes, and follow its limits on length, punctuation and words.
+
+- Skip "Object + now + effect". "Now" records history.
+- Keep a comment the commit message also covers. Code readers need it.
+
 ## Wording
 
 - Plain, grade-6 English. Common words over technical or formal ones.
@@ -68,7 +76,7 @@ sentence carries a fact the reader needs; drop a detail the reader doesn't.
 Examples:
 
 ```java
-// Callers hold `lock`; `flush` reads `pending` without synchronizing.
+// `flush` will read stale entries if callers skip `lock`.
 ```
 
 ```java
@@ -77,11 +85,10 @@ Examples:
 
 ```java
 /**
- * Drops touches that start beneath another app's window and reports
- * `touchBlocked`. This protects the amount shown from overlay spoofing.
- * Android 10 and 11 also drop a touch while a window partly covers the
- * sheet (`FLAG_WINDOW_IS_PARTIALLY_OBSCURED`). Active only while the
- * sheet is open.
+ * Drops touches under other apps' windows to stop overlay spoofing.
+ * Reports `touchBlocked` for each dropped touch.
+ * Checks `FLAG_WINDOW_IS_PARTIALLY_OBSCURED` to cover Android 10 and 11.
+ * Guards the sheet only when open.
  */
 ```
 
