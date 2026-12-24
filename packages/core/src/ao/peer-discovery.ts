@@ -1,4 +1,5 @@
 import { L1_CANARY_PROCESS_ID, trimTrailingSlashes } from "../models/network";
+import { isArweaveId } from "../models/arweave-id";
 
 export { trimTrailingSlashes as stripTrailingSlashes } from "../models/network";
 import { readCappedDigits, readCappedText } from "./capped-body";
@@ -151,7 +152,8 @@ async function answersAsNode(
     });
     if (response.status !== 200) return false;
     const text = await readCappedText(response, PROBE_RESPONSE_MAX_BYTES);
-    return text !== null && text.trim().length > 0;
+    // Any web server can answer 200; only a node answers with its own address.
+    return text !== null && isArweaveId(text.trim());
   } catch {
     return false;
   }
