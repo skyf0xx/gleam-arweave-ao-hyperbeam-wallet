@@ -3,7 +3,7 @@ import { BIP39_ENGLISH } from "./bip39-wordlist";
 
 /** 256 bits. Import accepts shorter phrases; Gleam only creates this length. */
 const ENTROPY_BYTES = 32;
-export const GENERATED_WORD_COUNT = 24;
+const WORD_COUNT = 24;
 const WORD_BITS = 11n;
 const WORD_MASK = 2047n;
 const CHECKSUM_BITS = 8n;
@@ -32,7 +32,7 @@ export async function entropyToMnemonic(entropy: Uint8Array<ArrayBuffer>): Promi
   const digest = await sha256(entropy);
   let rest = (bytesValue(entropy) << CHECKSUM_BITS) | BigInt(digest[0]!);
   const words: string[] = [];
-  for (let count = 0; count < GENERATED_WORD_COUNT; count++) {
+  for (let count = 0; count < WORD_COUNT; count++) {
     words.unshift(BIP39_ENGLISH[Number(rest & WORD_MASK)]!);
     rest >>= WORD_BITS;
   }

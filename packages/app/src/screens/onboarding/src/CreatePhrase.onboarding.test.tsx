@@ -58,6 +58,8 @@ describe("CreatePhrase: write down", () => {
   it("creates a valid 24-word phrase and keeps it hidden until asked", async () => {
     const { derive, container } = setup();
     expect(button("Creating…").disabled).toBe(true);
+    // Hidden words would look ready to show.
+    expect(screen.queryByRole("list")).toBeNull();
     await screen.findByRole("button", { name: "Show words" });
     const created = vi.mocked(derive).mock.calls[0]![0].words;
     expect(new Set(shownWords())).toEqual(new Set(["••••••"]));
@@ -81,6 +83,7 @@ describe("CreatePhrase: write down", () => {
   it("says so when it can't create one, and tries again", async () => {
     setup(vi.fn<DeriveStandardSeedKey>(async () => JWK).mockRejectedValueOnce(new Error("boom")));
     expect((await screen.findByRole("alert")).textContent).toBe("Gleam couldn't create a phrase. Try again.");
+    expect(screen.queryByRole("list")).toBeNull();
     fireEvent.click(button("Try again"));
     expect(await screen.findByRole("button", { name: "Show words" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -149,22 +152,46 @@ describe("CreatePhrase: check", () => {
     expect(onConfirmed).not.toHaveBeenCalled();
   });
 
-  it("names the words that differ, only after Continue, and derives nothing", async () => {
-    const { onConfirmed, derive } = setup();
+  it("names a word that differs once its box loses focus, and clears it while it is edited", async () => {
+    setup();
     const words = await reachCheck();
-    paste(1, words.join(" "));
-    const other = (index: number) => (words[index] === "zoo" ? "zone" : "zoo");
-    fireEvent.change(cell(7), { target: { value: other(6) } });
+    const other = words[6] === "zoo" ? "zone" : "zoo";
+    fireEvent.focus(cell(7));
+    fireEvent.change(cell(7), { target: { value: other } });
     expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.click(button("Continue"));
+    fireEvent.blur(cell(7));
     expect(screen.getByRole("alert").textContent).toBe("Word 7 doesn't match your phrase.");
     expect(cell(7).getAttribute("aria-invalid")).toBe("true");
+    // Empty boxes aren't mistakes yet.
+    expect(cell(8).getAttribute("aria-invalid")).toBe("false");
 
-    fireEvent.change(cell(9), { target: { value: other(8) } });
+    fireEvent.focus(cell(7));
     expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.click(button("Continue"));
+    fireEvent.change(cell(7), { target: { value: words[6] } });
+    fireEvent.blur(cell(7));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("names every word that differs in a paste, and derives nothing on Continue", async () => {
+    const { onConfirmed, derive } = setup();
+    const words = await reachCheck();
+    const other = (index: number) => (words[index] === "zoo" ? "zone" : "zoo");
+    paste(1, words.map((word, index) => (index === 6 || index === 8 ? other(index) : word)).join(" "));
     expect(screen.getByRole("alert").textContent).toBe("Words 7, 9 don't match your phrase.");
+    fireEvent.click(button("Continue"));
     expect(derive).toHaveBeenCalledTimes(1);
+    expect(onConfirmed).not.toHaveBeenCalled();
+  });
+
+  it("names a word that differs when Enter submits from its box", async () => {
+    const { onConfirmed } = setup();
+    const words = await reachCheck();
+    paste(1, words.join(" "));
+    fireEvent.focus(cell(7));
+    fireEvent.change(cell(7), { target: { value: words[6] === "zoo" ? "zone" : "zoo" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.submit(document.querySelector("form")!);
+    expect(screen.getByRole("alert").textContent).toBe("Word 7 doesn't match your phrase.");
     expect(onConfirmed).not.toHaveBeenCalled();
   });
 

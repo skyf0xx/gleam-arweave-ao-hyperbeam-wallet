@@ -34,7 +34,7 @@ export function CheckPhrase({ phrase, onBack, onConfirmed, derive }: CheckPhrase
   const [revealed, setRevealed] = useState(false);
   const [pasted, setPasted] = useState(false);
   const [tooMany, setTooMany] = useState<number>();
-  const [wrong, setWrong] = useState<readonly number[]>([]);
+  const [submitted, setSubmitted] = useState(false);
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState(false);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -46,7 +46,7 @@ export function CheckPhrase({ phrase, onBack, onConfirmed, derive }: CheckPhrase
   const update = (next: string[]) => {
     setCells(next);
     setTooMany(undefined);
-    setWrong([]);
+    setSubmitted(false);
     setFailed(false);
   };
 
@@ -59,14 +59,17 @@ export function CheckPhrase({ phrase, onBack, onConfirmed, derive }: CheckPhrase
     inputs.current[filled.focus]?.focus();
   };
 
+  // A word is checked once its box loses focus, so one still being typed isn't flagged. Submitting checks them all.
+  const wrong = cells.flatMap((cell, index) =>
+    cell && cell !== words[index] && (submitted || focused !== index) ? [index] : [],
+  );
   const complete = cells.every((cell) => cell.length > 0) && tooMany === undefined;
 
   const submit = async () => {
     // Enter submits the form even while the button is disabled.
     if (!complete || checking) return;
-    const differing = words.flatMap((word, index) => (cells[index] === word ? [] : [index]));
-    setWrong(differing);
-    if (differing.length > 0) return;
+    setSubmitted(true);
+    if (cells.some((cell, index) => cell !== words[index])) return;
     const controller = new AbortController();
     abort.current = controller;
     setChecking(true);

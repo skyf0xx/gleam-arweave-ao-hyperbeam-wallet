@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
+import { Beam } from "@gleam/ui/src/primitives/beam.tsx";
 import { StepColumn, StepIntro } from "@gleam/ui/src/components/onboarding/index.ts";
-import { GENERATED_WORD_COUNT } from "@gleam/core/src/keys/mnemonic-generate.ts";
 import { useT } from "../../../i18n";
 import { createPhrase, type NewPhrase } from "./new-phrase";
 import type { DeriveStandardSeedKey } from "./standard-seed-key";
@@ -51,16 +51,20 @@ export function WritePhrase({ phrase, onCreated, onBack, onContinue, derive }: W
       <ScreenHeader title={t("onboarding.createWallet")} onBack={onBack} />
       <StepColumn>
         <StepIntro title={t("onboarding.phraseWriteTitle")} />
-        <ol className="grid grid-cols-3 gap-x-2 gap-y-1">
-          {Array.from({ length: GENERATED_WORD_COUNT }, (_, index) => (
-            <li key={index} className="flex items-baseline gap-2 py-1.5">
-              <span className="w-4 flex-shrink-0 text-right text-caption tabular-nums text-faint">{index + 1}</span>
-              <span className="font-mono text-label font-medium text-foreground">
-                {shown && phrase ? phrase.words[index] : <span aria-hidden="true">{HIDDEN_WORD}</span>}
-              </span>
-            </li>
-          ))}
-        </ol>
+        {phrase ? (
+          <ol className="grid grid-cols-3 gap-x-2 gap-y-1">
+            {phrase.words.map((word, index) => (
+              <li key={index} className="flex items-baseline gap-2 py-1.5">
+                <span className="w-4 flex-shrink-0 text-right text-caption tabular-nums text-faint">{index + 1}</span>
+                <span className="font-mono text-label font-medium text-foreground">
+                  {shown ? word : <span aria-hidden="true">{HIDDEN_WORD}</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : failed ? null : (
+          <Beam className="gleam-loading-sweep" />
+        )}
         {failed ? (
           <p role="alert" className="text-caption leading-relaxed text-warning">
             {t("onboarding.phraseCreateFailed")}
