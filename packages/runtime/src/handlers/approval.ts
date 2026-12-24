@@ -785,7 +785,7 @@ export class ApprovalHandler {
 
   private nameTargetRequestOf(walletId: string, input: SigningRequestInput): NameTargetRequest {
     const name = input.nameTarget;
-    if (!name) throw new Error(dappError("A setNameTarget approval is missing its name."));
+    if (!name || name.label === null) throw new Error(dappError("A setNameTarget approval is missing its name."));
     return { walletId, carrier: name.carrier, label: name.label, target: name.target, fee: input.fee ?? null };
   }
 

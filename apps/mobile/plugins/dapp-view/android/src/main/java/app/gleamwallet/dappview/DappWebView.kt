@@ -28,6 +28,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.getcapacitor.JSObject
@@ -551,17 +552,27 @@ internal class DappWebView(
                 return
             }
             val profile = ProfileStore.getInstance().getOrCreateProfile(PROFILE)
-            profile.webStorage.deleteAllData()
-            // The HTTP cache belongs to the profile but is reached only
-            // through a WebView in it.
-            val sweeper = WebView(activity)
-            WebViewCompat.setProfile(sweeper, PROFILE)
-            sweeper.clearCache(true)
-            sweeper.destroy()
-            val cookies = profile.cookieManager
-            cookies.removeAllCookies {
-                cookies.flush()
-                done()
+            val finish = {
+                // The HTTP cache belongs to the profile but is reached only
+                // through a WebView in it.
+                val sweeper = WebView(activity)
+                WebViewCompat.setProfile(sweeper, PROFILE)
+                sweeper.clearCache(true)
+                sweeper.destroy()
+                val cookies = profile.cookieManager
+                cookies.removeAllCookies {
+                    cookies.flush()
+                    done()
+                }
+            }
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
+                // deleteAllData() leaves service worker registrations and
+                // Cache Storage behind, so a site could restore its session
+                // after the user cleared site data or reset the wallet.
+                WebStorageCompat.deleteBrowsingData(profile.webStorage) { finish() }
+            } else {
+                profile.webStorage.deleteAllData()
+                finish()
             }
         }
 

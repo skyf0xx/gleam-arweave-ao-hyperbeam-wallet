@@ -3,6 +3,17 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.6.0 (2026-12-25)
+
+### Added
+
+- New wallets come with a 24-word recovery phrase.
+- Back up a new wallet with its phrase or a keyfile.
+
+### Security
+
+- Security fixes.
+
 ## v2.5.1 (2026-12-22)
 
 ### Added

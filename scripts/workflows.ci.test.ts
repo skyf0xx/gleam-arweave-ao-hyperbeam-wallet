@@ -1,4 +1,6 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -93,6 +95,7 @@ describe("dependabot-automerge.yml", () => {
     "steps.metadata.outputs.package-ecosystem == 'npm_and_yarn'",
     "steps.metadata.outputs.dependency-type == 'direct:development'",
     "steps.metadata.outputs.dependency-group == 'npm-dev-minor-patch'",
+    "steps.toolchain.outputs.held == 'false'",
   ])("every gh step requires %s", (condition) => {
     for (const step of ghSteps) {
       const expression = conditionOf(step);
@@ -108,6 +111,32 @@ describe("dependabot.yml build-toolchain group", () => {
   const patterns = [...(block?.[1] ?? "").matchAll(/- "?([^"\n]+)"?/g)].map((match) => match[1]!);
   const matches = (name: string) =>
     patterns.some((pattern) => (pattern.endsWith("/*") ? name.startsWith(pattern.slice(0, -1)) : name === pattern));
+
+  it("keeps the same packages out of the group that auto-merges", () => {
+    const dev = /npm-dev-minor-patch:\n\s+dependency-type: development\n\s+exclude-patterns:\n((?:\s+- .+\n)+?)\s+update-types:/.exec(config);
+    expect([...(dev?.[1] ?? "").matchAll(/- "?([^"\n]+)"?/g)].map((match) => match[1]!)).toEqual(patterns);
+  });
+
+  // Runs the step's own script, so its shell matching is what's tested.
+  it.each([
+    ["vite", "true"],
+    ["vitest, vite", "true"],
+    ["@vitejs/plugin-react", "true"],
+    ["@capacitor/cli", "true"],
+    ["", "true"],
+    ["vitest, eslint, @types/node", "false"],
+  ])("the auto-merge name check on %j says held=%s", (names, held) => {
+    const step = workflow("dependabot-automerge.yml").split("- id: toolchain")[1]!;
+    const body = /run: \|\n((?: {10}.*\n)+)/.exec(step)![1]!.replace(/^ {10}/gm, "");
+    const output = join(mkdtempSync(join(tmpdir(), "automerge-")), "output");
+    execFileSync("bash", ["-c", body], { env: { PATH: process.env.PATH, NAMES: names, GITHUB_OUTPUT: output } });
+    expect(readFileSync(output, "utf8").trim()).toBe(`held=${held}`);
+  });
+
+  it("the auto-merge name check lists every build-toolchain pattern", () => {
+    const names = /^\s+(vite \| .+)\) held=true/m.exec(workflow("dependabot-automerge.yml"))?.[1]?.split(" | ");
+    expect(names).toEqual(patterns);
+  });
 
   // Dev dependencies of the packages that build or ship code run in the
   // release build or end up in the bundle, so they must never auto-merge.

@@ -155,6 +155,7 @@ export function AwaitingDeviceView({
       <NameTargetReview
         header={<RequestHeader origin={origin} icon={siteIcon} requestType={t("collectibles.changeTarget")} />}
         banner={banner}
+        carrier={only.carrier}
         label={nameTarget.label}
         target={only.target}
         fee={only.fee}

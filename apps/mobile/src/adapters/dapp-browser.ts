@@ -36,6 +36,8 @@ export function createDappBrowser({ bridge, plugin }: { bridge: DappBridge; plug
     },
     async clearSiteData() {
       // Closes through the bridge. Closing the plugin alone would leave the runtime holding a tab that is gone.
+      // The plugin deletes cookies, storage, caches, service workers and Cache Storage,
+      // so "Clear site data" and wallet reset sign every site out for good.
       await bridge.close();
       await plugin.clearData();
     },

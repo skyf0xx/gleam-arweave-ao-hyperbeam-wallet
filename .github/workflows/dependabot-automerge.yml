@@ -23,6 +23,22 @@ jobs:
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      # Dependabot has put a build-toolchain package in the dev group, so
+      # the merge checks each package's name as well as the group. The
+      # names match dependabot.yml's build-toolchain patterns
+      # (scripts/workflows.ci.test.ts checks).
+      - id: toolchain
+        env:
+          NAMES: ${{ steps.metadata.outputs.dependency-names }}
+        run: |
+          held=false
+          [ -n "$NAMES" ] || held=true
+          while read -r name; do
+            case "$name" in
+              vite | @vitejs/* | wxt | @wxt-dev/* | rolldown | tailwindcss | @tailwindcss/vite | vite-plugin-node-polyfills | hash-wasm | @keystonehq/* | jsqr | qrcode-generator | lefthook | @capacitor/cli) held=true ;;
+            esac
+          done < <(tr ',' '\n' <<< "$NAMES")
+          echo "held=$held" >> "$GITHUB_OUTPUT"
       # Only patch/minor updates to direct npm dev dependencies in the
       # npm-dev-minor-patch group. The group check names the group it
       # allows: groups cover version updates only, so a security update,
@@ -32,7 +48,7 @@ jobs:
       # writes what ships, so those get a human review; so does a security
       # advisory for a package with no patched version (see
       # elliptic/GHSA-848j-6mx2-7j84). scripts/workflows.ci.test.ts checks
-      # every gh step keeps all four conditions. No approval step: the
+      # every gh step keeps all five conditions. No approval step: the
       # ruleset needs none, and Actions may not approve pull requests.
       #
       # Merge commit: the master ruleset requires signed commits and allows
@@ -42,7 +58,8 @@ jobs:
           steps.metadata.outputs.update-type != 'version-update:semver-major' &&
           steps.metadata.outputs.package-ecosystem == 'npm_and_yarn' &&
           steps.metadata.outputs.dependency-type == 'direct:development' &&
-          steps.metadata.outputs.dependency-group == 'npm-dev-minor-patch'
+          steps.metadata.outputs.dependency-group == 'npm-dev-minor-patch' &&
+          steps.toolchain.outputs.held == 'false'
         run: gh pr merge --auto --merge "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}

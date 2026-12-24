@@ -60,6 +60,7 @@ function handlersWith(tokenPreview: TokenPreview) {
       userTokens: unused,
       isTokenAdded: unused,
       previewWatchedToken: unused,
+      cachedNameLabel: async () => null,
     },
     siteWallet: { setUseGleam: unused },
     grants: { findActiveGrant: unused, revokeGrant: unused },
@@ -176,17 +177,15 @@ function expectSummaryAgrees(preview: SigningApprovalPreview, summary: ReturnTyp
       ]);
       return;
     case "nameTarget":
-      // A dApp's `set` shows as the plain transaction it is; the device
-      // folds the winston it carries into the fee. Both move the same AR.
-      expect(preview.recipient).toBe(summary.carrier);
-      expect(preview.tags).toContainEqual({ name: "reference-value", value: summary.target });
-      expect(BigInt(preview.amount!) + BigInt(preview.fee!)).toBe(BigInt(summary.fee));
+      expect(preview.nameTarget).toEqual({ carrier: summary.carrier, label: null, target: summary.target });
+      expect(preview.fee).toBe(summary.fee);
       return;
     case "transaction":
       expect(preview.recipient).toBe(summary.recipient);
       expect(preview.amount).toBe(summary.recipient === null ? null : summary.quantity);
       expect(preview.fee).toBe(summary.fee);
       expect(preview.token).toBeNull();
+      expect(preview.nameTarget).toBeUndefined();
       expect(preview.unreadableTokenTransfer ?? false).toBe(summary.unreadableTokenTransfer ?? false);
       return;
     case "dataItem":

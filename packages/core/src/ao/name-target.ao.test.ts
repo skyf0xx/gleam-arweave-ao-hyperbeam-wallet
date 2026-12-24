@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Arweave from "arweave";
 import { base64UrlToBytes } from "../vault/base64";
-import { assertHoldsName, estimateNameTargetFee, nameTargetTags, prepareNameTarget, readNameTarget } from "./name-target";
+import { assertHoldsName, estimateNameTargetFee, nameTargetTags, isUnreadableNameTarget, prepareNameTarget, readNameTarget } from "./name-target";
 
 const jwk = await Arweave.init({}).wallets.generate();
 const CARRIER = "cArRiEr_PrOcEsS-0123456789abcdefghijklmnopq";
@@ -93,5 +93,26 @@ describe("assertHoldsName", () => {
   it("throws when no host returns the state, rather than reading it as held", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("down", { status: 502 }));
     await expect(assertHoldsName(CARRIER, HOLDER, [GATEWAY])).rejects.toThrow("Gleam couldn't check who holds this name. Try again.");
+  });
+});
+
+describe("isUnreadableNameTarget", () => {
+  const shape = { target: CARRIER, quantity: "1", data_size: "0", tags: nameTargetTags(TARGET) };
+
+  it.each([
+    ["another quantity", { quantity: "5" }],
+    ["data", { data_size: "4" }],
+    ["the tags swapped", { tags: [...nameTargetTags(TARGET)].reverse() }],
+    ["an extra tag", { tags: [...nameTargetTags(TARGET), { name: "Assign-To", value: HOLDER }] }],
+    ["other casing", { tags: [{ name: "Action", value: "Set" }, { name: "Reference-Value", value: TARGET }] }],
+    ["a target that isn't an id", { tags: nameTargetTags("x") }],
+  ])("flags a set with %s", (_label, overrides) => {
+    expect(isUnreadableNameTarget({ ...shape, ...overrides })).toBe(true);
+  });
+
+  it("leaves a clean set and an unrelated action alone", () => {
+    expect(isUnreadableNameTarget(shape)).toBe(false);
+    expect(isUnreadableNameTarget({ ...shape, tags: [{ name: "action", value: "eval" }] })).toBe(false);
+    expect(isUnreadableNameTarget({ ...shape, tags: [{ name: "action", value: "set" }] })).toBe(false);
   });
 });

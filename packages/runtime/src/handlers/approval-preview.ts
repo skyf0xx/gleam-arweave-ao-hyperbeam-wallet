@@ -167,6 +167,7 @@ export async function buildSigningPreview(input: SigningRequestInput): Promise<S
     ...(input.collectible ? { collectible: input.collectible } : {}),
     ...(input.nameTarget ? { nameTarget: input.nameTarget } : {}),
     ...(input.unreadableTokenTransfer ? { unreadableTokenTransfer: true } : {}),
+    ...(input.unreadableNameTarget ? { unreadableNameTarget: true } : {}),
     ...(input.tokenImpersonating ? { tokenImpersonating: true } : {}),
     ...dataPreview(input.payload),
     dataSize: input.payload.byteLength,

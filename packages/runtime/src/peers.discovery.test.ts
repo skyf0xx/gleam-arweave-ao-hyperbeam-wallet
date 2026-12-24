@@ -48,7 +48,7 @@ function graphqlFetch(urls: string[], l1: string[] = []) {
       }));
       return new Response(JSON.stringify({ data: { transactions: { pageInfo: { hasNextPage: false }, edges } } }));
     }
-    return new Response("operator-address");
+    return new Response("o".repeat(43));
   }) as unknown as typeof fetch;
 }
 

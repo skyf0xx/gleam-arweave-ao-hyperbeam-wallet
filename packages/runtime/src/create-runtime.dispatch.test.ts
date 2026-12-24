@@ -254,6 +254,29 @@ describe("createRuntime", () => {
       expect(preview).toMatchObject({ recipient: token, amount: "7", token: null, unreadableTokenTransfer: true });
     });
 
+    it("a dApp's name change shows the name and its new target, the winston in the fee", async () => {
+      const carrier = "n".repeat(43);
+      const target = "p".repeat(43);
+      const preview = await previewOfSign({
+        target: carrier,
+        quantity: "1",
+        reward: "999",
+        tags: [tag("action", "set"), tag("reference-value", target)],
+      });
+      expect(preview).toMatchObject({ kind: "sign", fee: "1000", nameTarget: { carrier, label: null, target } });
+      expect(preview.unreadableNameTarget).toBeUndefined();
+    });
+
+    it("a dApp's name change it can't read cleanly shows as the plain transaction, flagged", async () => {
+      const preview = await previewOfSign({
+        target: "n".repeat(43),
+        quantity: "1",
+        tags: [tag("Action", "Set"), tag("Reference-Value", "p".repeat(43))],
+      });
+      expect(preview).toMatchObject({ recipient: "n".repeat(43), amount: "1", unreadableNameTarget: true });
+      expect(preview.nameTarget).toBeUndefined();
+    });
+
     it("a dApp's sign of a collectible's transfer shows the collectible", async () => {
       stubLyingGateway();
       const { runtime, storage, present } = await setupGranted();

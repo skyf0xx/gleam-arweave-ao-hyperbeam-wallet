@@ -62,7 +62,8 @@ export interface DappViewPlugin {
   reload(): Promise<void>;
   /**
    * Closes any open view first. Its page can then no longer write state back.
-   * Then deletes the view's cookies, storage and caches.
+   * Then deletes the view's cookies, storage and caches, service workers
+   * and Cache Storage included, so no site keeps a session past the clear.
    */
   clearData(): Promise<void>;
   /** Delivers `data` only if the main frame is still at `targetOrigin`. `delivered` reports whether it was. */

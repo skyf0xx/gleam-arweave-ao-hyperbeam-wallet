@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { discoverHyperBeamPeers, findL1TokenNodes, normalizePeerUrl } from "./peer-discovery";
 import { L1_CANARY_PROCESS_ID } from "../models/network";
 
+const OPERATOR = "o".repeat(43);
+
 function record(url: string, owner: string, timestamp: number) {
   return { cursor: `${owner}-${timestamp}`, node: { id: `${owner}-${timestamp}`, owner: { address: owner }, block: { timestamp }, tags: [{ name: "Url", value: url }] } };
 }
@@ -13,7 +15,7 @@ function stubFetch(edges: ReturnType<typeof record>[], alive: Set<string>) {
       return new Response(JSON.stringify({ data: { transactions: { pageInfo: { hasNextPage: false }, edges } } }));
     }
     const origin = new URL(url).origin;
-    return alive.has(origin) ? new Response("operator-address") : new Response("", { status: 404 });
+    return alive.has(origin) ? new Response(OPERATOR) : new Response("", { status: 404 });
   }) as unknown as typeof fetch;
 }
 
@@ -59,6 +61,14 @@ describe("discoverHyperBeamPeers", () => {
     ]);
   });
 
+  it("drops a web server that answers 200 with something other than an address", async () => {
+    const edges = [record("https://echo.test", "owner-a", 200), record("https://node.test", "owner-b", 100)];
+    const nodes = stubFetch(edges, new Set(["https://node.test"]));
+    const fetchImpl = (async (input: RequestInfo | URL) =>
+      String(input).startsWith("https://echo.test/") ? new Response('{"method":"GET"}') : nodes(input)) as typeof fetch;
+    await expect(discoverHyperBeamPeers({ gatewayUrl: "https://gw.test", fetchImpl })).resolves.toEqual(["https://node.test"]);
+  });
+
   it("returns an empty list when the gateway fails", async () => {
     const fetchImpl = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
@@ -72,7 +82,7 @@ describe("discoverHyperBeamPeers", () => {
       if (String(input).endsWith("/graphql")) {
         return new Response(JSON.stringify({ data: { transactions: { pageInfo: { hasNextPage: true }, edges: [uncursored] } } }));
       }
-      return new Response("operator-address");
+      return new Response(OPERATOR);
     }) as unknown as typeof fetch;
     await expect(discoverHyperBeamPeers({ gatewayUrl: "https://gw.test", fetchImpl })).resolves.toEqual(["https://ok.test"]);
     // One page per Location tag filter; paging on would read each three times.
@@ -95,7 +105,7 @@ describe("discoverHyperBeamPeers", () => {
         );
       }
       if (new URL(url).origin === "https://huge.test") return new Response("x".repeat(1_000_000));
-      return new Response("operator-address");
+      return new Response(OPERATOR);
     }) as unknown as typeof fetch;
     await expect(discoverHyperBeamPeers({ gatewayUrl: "https://gw.test", fetchImpl })).resolves.toEqual([
       "https://ok.test",

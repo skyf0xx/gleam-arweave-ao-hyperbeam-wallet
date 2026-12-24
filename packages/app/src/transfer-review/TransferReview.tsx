@@ -130,6 +130,7 @@ export function TransferReview({
 export function NameTargetReview({
   header,
   banner,
+  carrier,
   label,
   target,
   fee,
@@ -140,7 +141,9 @@ export function NameTargetReview({
 }: {
   header: ReactNode;
   banner?: ReactNode;
-  label: string;
+  carrier: string;
+  /** `null` shows the carrier's id in place of the name. */
+  label: string | null;
   target: string;
   fee: string | null;
   from: TransferReviewProps["from"];
@@ -154,9 +157,18 @@ export function NameTargetReview({
       {header}
       {banner ? <div className={`${GUTTER} pt-5`}>{banner}</div> : null}
       <div className={`flex flex-col items-center gap-3 pb-3 pt-9 text-center ${GUTTER}`}>
-        <span className="max-w-full break-words text-h2 font-semibold text-foreground">
-          <UntrustedText text={`@${label}`} />
-        </span>
+        {label !== null ? (
+          <span className="max-w-full break-words text-h2 font-semibold text-foreground">
+            <UntrustedText text={`@${label}`} />
+          </span>
+        ) : (
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-label text-muted">{t("collectibles.name")}</span>
+            <span dir="ltr" className="max-w-full break-all font-mono text-body leading-relaxed text-foreground">
+              <UntrustedText text={carrier} />
+            </span>
+          </div>
+        )}
         <svg
           aria-hidden="true"
           viewBox="0 0 12 28"

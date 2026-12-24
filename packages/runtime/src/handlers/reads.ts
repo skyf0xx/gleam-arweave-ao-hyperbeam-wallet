@@ -93,6 +93,10 @@ export class ReadsHandler {
     return loadWatchedProcessIds(this.storage, address);
   }
 
+  cachedNameLabel(req: { address: string; id: string }): Promise<string | null> {
+    return this.collectibles.cachedNameLabel(req);
+  }
+
   getCollectibles(req: { address: string; refresh?: boolean }): Promise<Collectible[]> {
     return this.collectibles.get(req);
   }

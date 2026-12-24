@@ -61,6 +61,7 @@ export interface TransferRequest {
   method?: string | null;
   itemCount: number;
   unreadableTokenTransfer?: boolean;
+  unreadableNameTarget?: boolean;
 }
 
 export interface RecipientRisk {
@@ -150,7 +151,7 @@ export function transferRequestFromPreview(preview: SigningApprovalPreview): Tra
       ...(unreadable ? { unreadableTokenTransfer: true } : {}),
     };
   }
-  if (preview.recipient === null || items || preview.kind === "setNameTarget") return null;
+  if (preview.recipient === null || items || preview.nameTarget || preview.kind === "setNameTarget") return null;
   const transfer = line(
     preview.collectible ? preview.collectible.id : preview.token,
     preview.tokenTicker,
@@ -182,6 +183,7 @@ export function transferRequestFromPreview(preview: SigningApprovalPreview): Tra
     method: walletSend ? null : preview.kind,
     itemCount: 1,
     ...(preview.unreadableTokenTransfer ? { unreadableTokenTransfer: true } : {}),
+    ...(preview.unreadableNameTarget ? { unreadableNameTarget: true } : {}),
   };
 }
 
@@ -379,6 +381,7 @@ export function balanceAfterParts(context: TransferContext, request: TransferReq
 export function warningReasons(request: TransferRequest, t: TFunction): string[] {
   const reasons: string[] = [];
   if (request.unreadableTokenTransfer) reasons.push(t("transferReview.unreadableTokenTransfer"));
+  if (request.unreadableNameTarget) reasons.push(t("transferReview.unreadableNameTarget"));
   if (request.transfers.some(isUnknownScale)) reasons.push(t("transferReview.unknownDecimals"));
   if (request.transfers.some(isImpersonating)) reasons.push(t("transferReview.impersonatingToken"));
   return reasons;
@@ -388,14 +391,23 @@ function isImpersonating(transfer: TransferLine): boolean {
   return transfer.impersonating === true;
 }
 
+/** The review then opens its Details on the tags. */
+export function needsTagCheck(request: TransferRequest): boolean {
+  return request.unreadableTokenTransfer === true || request.unreadableNameTarget === true;
+}
+
+function alwaysWarns(request: TransferRequest): boolean {
+  return needsTagCheck(request) || request.transfers.some(isUnknownScale) || request.transfers.some(isImpersonating);
+}
+
 export function showsWarning(request: TransferRequest, risk: RecipientRisk | null): boolean {
-  if (request.unreadableTokenTransfer || request.transfers.some(isUnknownScale) || request.transfers.some(isImpersonating)) return true;
+  if (alwaysWarns(request)) return true;
   if (!risk) return false;
   return risk.firstTime || risk.lookalikeOf !== null || risk.unchecked === true;
 }
 
 export function showsRisk(request: TransferRequest, risk: RecipientRisk | null): boolean {
-  if (request.unreadableTokenTransfer || request.transfers.some(isUnknownScale) || request.transfers.some(isImpersonating)) return true;
+  if (alwaysWarns(request)) return true;
   if (!risk) return false;
   return risk.lookalikeOf !== null || risk.unchecked === true;
 }

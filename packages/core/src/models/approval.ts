@@ -78,8 +78,10 @@ export interface SigningApprovalPreview {
   tokenTicker: string | null;
   /** Set for a wallet `transfer` that sends this collectible, or a `transferAoTokens` call that moves it. `amount` is then 0 AR for a wallet send, 1 for a token transfer. */
   collectible?: CollectibleRef | null;
-  /** Set for a `setNameTarget`: the name and the id it will point to. `fee` is then the reward plus the 1 winston the set carries. */
+  /** Set for a `setNameTarget`, or a site's transaction that is one: the name and the id it will point to. `fee` is then the reward plus the 1 winston the set carries. */
   nameTarget?: NameTargetPreview | null;
+  /** Set when a transaction looks like a name change that can't be read cleanly. It shows as the plain transaction with a warning. */
+  unreadableNameTarget?: boolean;
   /**
    * Set when a transaction looks like a token transfer that can't be
    * read cleanly. It then shows as the plain transaction with a
@@ -119,7 +121,8 @@ export interface SigningApprovalPreview {
 
 export interface NameTargetPreview {
   carrier: string;
-  label: string;
+  /** `null` when a site asks for a name that isn't in the wallet's own list. */
+  label: string | null;
   target: string;
 }
 

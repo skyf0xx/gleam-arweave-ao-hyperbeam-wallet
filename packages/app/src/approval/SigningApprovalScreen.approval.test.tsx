@@ -645,3 +645,37 @@ describe("SigningApprovalScreen: requests that move nothing", () => {
     expect(screen.getByText("900 AR")).toBeTruthy();
   });
 });
+
+describe("a site's name change", () => {
+  const CARRIER = "n".repeat(43);
+  const TARGET = "p".repeat(43);
+  const show = (preview: Partial<SigningApprovalPreview>) =>
+    render(
+      <SigningApprovalScreen
+        origin="https://dapp.test"
+        preview={{ ...AR_PREVIEW, kind: "sign", recipient: CARRIER, amount: "1", ...preview }}
+        onReject={() => {}}
+        onSign={async () => {}}
+      />,
+    );
+
+  it("shows the name and where it will point in place of an AR payment", () => {
+    show({ nameTarget: { carrier: CARRIER, label: "alice", target: TARGET } });
+    expect(screen.getByText("@alice")).toBeTruthy();
+    expect(screen.getByText(TARGET)).toBeTruthy();
+    expect(screen.queryByText("To")).toBeNull();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
+  });
+
+  it("shows the name's id when the wallet doesn't know its label", () => {
+    show({ nameTarget: { carrier: CARRIER, label: null, target: TARGET } });
+    expect(screen.getByText(CARRIER)).toBeTruthy();
+    expect(screen.getByText(TARGET)).toBeTruthy();
+  });
+
+  it("warns and opens the tags when the change can't be read cleanly", () => {
+    show({ unreadableNameTarget: true, tags: [{ name: "Action", value: "Set" }, { name: "Reference-Value", value: TARGET }] });
+    expect(screen.getByText("This may change where a name points. Check the tags.")).toBeTruthy();
+    expect(screen.getByText(TARGET)).toBeTruthy();
+  });
+});

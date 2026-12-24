@@ -71,6 +71,7 @@ export function NameTargetView({ runtime, wallet, collectible, target, onBack, o
   return (
     <NameTargetReview
       header={<ScreenHeader title={t("collectibles.changeTarget")} onBack={onBack} busy={submitting} />}
+      carrier={collectible.id}
       label={collectible.permawebName.label}
       target={target}
       fee={fee}

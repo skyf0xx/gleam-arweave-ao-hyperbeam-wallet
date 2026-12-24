@@ -69,6 +69,13 @@ describe("dApp view plugin", () => {
     expect(kotlin).toMatch(/fun emitNavigation\(\) \{[^}]*val url = committedUrl \?: return/);
   });
 
+  it("clears service workers and Cache Storage with the rest of site data on Android", () => {
+    // WebStorage.deleteAllData() leaves service worker registrations and
+    // Cache Storage behind; only deleteBrowsingData removes them.
+    expect(kotlin).toContain("WebViewFeature.DELETE_BROWSING_DATA");
+    expect(kotlin).toContain("WebStorageCompat.deleteBrowsingData(");
+  });
+
   it("keeps a page's alert, confirm and prompt dialogs off the screen", () => {
     for (const handler of ["onJsAlert", "onJsConfirm", "onJsPrompt"]) {
       expect(kotlin).toMatch(new RegExp(`override fun ${handler}\\([^)]*\\): Boolean \\{\\s*result\\.cancel\\(\\)\\s*return true`));

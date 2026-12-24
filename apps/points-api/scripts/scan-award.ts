@@ -3,7 +3,7 @@ import { askYesNo, runScript } from "./cli";
 
 let options: AwardOptions;
 await runScript(
-  "Usage: scan-award --attestation <id> --severity critical|high|medium|fix|best --ref <https url> [--yes]",
+  "Usage: scan-award (--attestation <id> | --wallet <address>) --severity critical|high|medium|fix|best --ref <https url> [--yes]",
   (argv) => {
     options = parseAwardArgs(argv);
   },

@@ -344,12 +344,14 @@ To pay a finding, run the award script locally, as with `drop-code`:
 
 ```bash
 DATABASE_URL=… pnpm --filter @gleam/points-api scan-award --attestation <id> --severity high --ref <url>
+DATABASE_URL=… pnpm --filter @gleam/points-api scan-award --wallet <address> --severity high --ref <url>
 DATABASE_URL=… pnpm --filter @gleam/points-api scan-void --attestation <id>
 DATABASE_URL=… pnpm --filter @gleam/points-api scan-dock --attestation <id> --ref <url>
 ```
 
 `scan-award` shows the pool balance, the share and the amount, and asks
-for confirmation. It won't pay the same `--ref` twice. `scan-void`
+for confirmation. It won't pay the same `--ref` twice. `--wallet` pays a
+report filed outside a scan. `scan-void`
 removes the points of an attestation that shows no real work and keeps
 any finding points. `scan-dock` removes an attestation's scan points but
 keeps the scan counted, since its coverage was real; it won't dock the
