@@ -1,4 +1,5 @@
 import { isAttestationId } from "@gleam/core/src/scan/index.ts";
+import { isArweaveId } from "@gleam/core/src/models/arweave-id.ts";
 import { parseArgs } from "node:util";
 import { queryBigInt, type Db, type Queryable } from "../db";
 
@@ -25,12 +26,14 @@ export function formatPoints(atomic: bigint): string {
 
 const withAtomic = (atomic: bigint) => `${formatPoints(atomic)} points (${atomic} atomic)`;
 
-export interface AwardOptions {
-  attestation: string;
+/** Who an award pays: the wallet that signed an attestation, or a wallet named by its address. */
+export type Payee = { attestation: string } | { wallet: string };
+
+export type AwardOptions = Payee & {
   severity: Severity;
   ref: string;
   yes: boolean;
-}
+};
 
 export interface VoidOptions {
   attestation: string;
@@ -50,18 +53,26 @@ function attestationArg(value: string | undefined): string {
   return value;
 }
 
+function payeeArg(attestation: string | undefined, wallet: string | undefined): Payee {
+  if (wallet === undefined) return { attestation: attestationArg(attestation) };
+  if (attestation !== undefined) throw new Error("Pass --attestation or --wallet, not both.");
+  if (!isArweaveId(wallet)) throw new Error("--wallet must be an Arweave address.");
+  return { wallet };
+}
+
 export function parseAwardArgs(argv: string[]): AwardOptions {
   const { values } = parseArgs({
     args: argv,
     options: {
       attestation: { type: "string" },
+      wallet: { type: "string" },
       severity: { type: "string" },
       ref: { type: "string" },
       yes: { type: "boolean" },
     },
     strict: true,
   });
-  const attestation = attestationArg(values.attestation);
+  const payee = payeeArg(values.attestation, values.wallet);
   if (!values.severity || !(SEVERITIES as readonly string[]).includes(values.severity)) {
     throw new Error("--severity must be one of critical, high, medium, fix or best.");
   }
@@ -74,7 +85,7 @@ export function parseAwardArgs(argv: string[]): AwardOptions {
     // Falls through to the error below.
   }
   if (!ref) throw new Error("--ref must be the https URL of the merged PR or published advisory.");
-  return { attestation, severity: values.severity as Severity, ref, yes: values.yes ?? false };
+  return { ...payee, severity: values.severity as Severity, ref, yes: values.yes ?? false };
 }
 
 export function parseVoidArgs(argv: string[]): VoidOptions {
@@ -135,18 +146,19 @@ export async function poolBalance(db: Queryable): Promise<bigint> {
 }
 
 async function assertAwardable(db: Queryable, options: AwardOptions, lock = false) {
-  const attestation = await readAttestation(db, options.attestation, lock);
-  if (attestation.voided_at) throw new Error("That attestation is voided; a voided attestation can't be paid.");
-  const wallet = await db.query("SELECT 1 FROM wallets WHERE address = $1", [attestation.address]);
+  const attestation = "attestation" in options ? await readAttestation(db, options.attestation, lock) : null;
+  if (attestation?.voided_at) throw new Error("That attestation is voided; a voided attestation can't be paid.");
+  const address = "wallet" in options ? options.wallet : attestation!.address;
+  const wallet = await db.query("SELECT 1 FROM wallets WHERE address = $1", [address]);
   if (wallet.rows.length === 0) {
-    throw new Error(`The wallet ${attestation.address} has left Gleam Points, so it has no points to credit.`);
+    throw new Error(`The wallet ${address} isn't in Gleam Points, so it has no points to credit.`);
   }
   const paid = await db.query(
     "SELECT 1 FROM scan_points WHERE ref = $1 UNION ALL SELECT 1 FROM bounty_pool WHERE ref = $1",
     [options.ref],
   );
   if (paid.rows.length > 0) throw new Error(`The ref ${options.ref} has already been paid.`);
-  return attestation;
+  return { address, attestation };
 }
 
 function awardAmount(balance: bigint, severity: Severity): bigint {
@@ -167,7 +179,7 @@ export async function awardFinding(
   confirm: Confirm,
   print: (line: string) => void,
 ): Promise<AwardResult> {
-  const attestation = await assertAwardable(db, options);
+  const { address, attestation } = await assertAwardable(db, options);
   const balance = await poolBalance(db);
   const amount = awardAmount(balance, options.severity);
   const share = SEVERITY_SHARE_PERCENT[options.severity];
@@ -175,11 +187,11 @@ export async function awardFinding(
   print(`Pool balance:  ${withAtomic(balance)}`);
   print(`Share:         ${share}% (${options.severity})`);
   print(`Amount:        ${withAtomic(amount)}`);
-  print(`Wallet:        ${attestation.address}`);
-  print(`Attestation:   release ${attestation.release}, model ${attestation.model ?? "unknown"}`);
+  print(`Wallet:        ${address}`);
+  print(`Attestation:   ${attestation ? `release ${attestation.release}, model ${attestation.model ?? "unknown"}` : "none"}`);
   print(`Ref:           ${options.ref}`);
 
-  if (!(await confirmOrCancel(options.yes, confirm, print, `Pay ${formatPoints(amount)} points to ${attestation.address}? [y/N] `))) {
+  if (!(await confirmOrCancel(options.yes, confirm, print, `Pay ${formatPoints(amount)} points to ${address}? [y/N] `))) {
     return { paid: false, amount };
   }
 
@@ -193,14 +205,14 @@ export async function awardFinding(
     const now = new Date();
     await tx.query(
       "INSERT INTO scan_points (address, attestation_id, kind, amount_atomic, ref, created_at) VALUES ($1, $2, 'finding', $3, $4, $5)",
-      [attestation.address, attestation.id, amount.toString(), options.ref, now],
+      [address, attestation?.id ?? null, amount.toString(), options.ref, now],
     );
     await tx.query(
       "INSERT INTO bounty_pool (delta_atomic, reason, attestation_id, ref, created_at) VALUES ($1, 'award', $2, $3, $4)",
-      [(-amount).toString(), attestation.id, options.ref, now],
+      [(-amount).toString(), attestation?.id ?? null, options.ref, now],
     );
   });
-  print(`Paid ${withAtomic(amount)} to ${attestation.address}.`);
+  print(`Paid ${withAtomic(amount)} to ${address}.`);
   return { paid: true, amount };
 }
 

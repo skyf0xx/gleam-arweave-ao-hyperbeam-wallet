@@ -168,7 +168,7 @@ describe("awardFinding", () => {
     await db.query("UPDATE attestations SET voided_at = NULL");
 
     await db.query("DELETE FROM wallets WHERE address = 'alice'");
-    await expect(run(db, "medium")).rejects.toThrow(/has left/);
+    await expect(run(db, "medium")).rejects.toThrow(/isn't in Gleam Points/);
     expect(await balance(db)).toBe("1000");
   });
 
@@ -179,6 +179,32 @@ describe("awardFinding", () => {
     const moving: Confirm = async () => (await fund(db, "1000", "2026-10-02"), true);
     await expect(run(db, "high", moving)).rejects.toThrow(/changed/);
     expect(await balance(db)).toBe("2000");
+  });
+});
+
+describe("awardFinding to a wallet", () => {
+  const WALLET = "w".repeat(43);
+  const award = (db: Db) => awardFinding(db, parseAwardArgs(["--wallet", WALLET, "--severity", "medium", "--ref", REF]), yes, () => {});
+
+  it("pays a registered wallet that has no attestation, once per ref", async () => {
+    const db = await createTestDb();
+    await seed(db, ID, WALLET);
+    await fund(db, "1000");
+
+    await expect(award(db)).resolves.toEqual({ paid: true, amount: 100n });
+    const { rows } = await db.query("SELECT address, attestation_id, amount_atomic::text AS amount FROM scan_points");
+    expect(rows).toEqual([{ address: WALLET, attestation_id: null, amount: "100" }]);
+    expect(await balance(db)).toBe("900");
+    await expect(award(db)).rejects.toThrow(/already been paid/);
+  });
+
+  it("refuses a wallet outside Gleam Points, a bad address and both payees", async () => {
+    const db = await createTestDb();
+    await fund(db, "1000");
+    await expect(award(db)).rejects.toThrow(/isn't in Gleam Points/);
+    const rest = ["--severity", "medium", "--ref", REF];
+    expect(() => parseAwardArgs(["--wallet", "short", ...rest])).toThrow(/Arweave address/);
+    expect(() => parseAwardArgs(["--wallet", WALLET, "--attestation", ID, ...rest])).toThrow(/not both/);
   });
 });
 
