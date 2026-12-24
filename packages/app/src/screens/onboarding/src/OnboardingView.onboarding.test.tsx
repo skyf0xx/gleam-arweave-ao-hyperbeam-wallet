@@ -42,6 +42,7 @@ describe("OnboardingView: create flow", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
 
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: GOOD_PASSWORD },
@@ -95,6 +96,7 @@ describe("OnboardingView: create flow", () => {
     render(<OnboardingView runtime={runtime} onComplete={onComplete} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: GOOD_PASSWORD },
     });
@@ -123,6 +125,7 @@ describe("OnboardingView: create flow", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: GOOD_PASSWORD },
     });
@@ -197,6 +200,7 @@ describe("OnboardingView: create flow", () => {
 
     render(<OnboardingView runtime={runtime} onComplete={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
 
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: GOOD_PASSWORD },
@@ -285,6 +289,7 @@ describe("OnboardingView: add-wallet mode", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
 
     expect(screen.queryByPlaceholderText("Re-enter your password")).toBeNull();
     expect(screen.queryByText("Set a password")).toBeNull();
@@ -312,6 +317,7 @@ describe("OnboardingView: add-wallet mode", () => {
     render(<OnboardingView runtime={fakeRuntime({ send })} mode="add-wallet" onComplete={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     const field = screen.getByPlaceholderText("Enter your password");
     fireEvent.change(field, { target: { value: "wrong password here" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));

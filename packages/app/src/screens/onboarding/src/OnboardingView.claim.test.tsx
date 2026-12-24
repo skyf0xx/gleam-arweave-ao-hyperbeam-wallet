@@ -70,6 +70,7 @@ function setup(claim: ClaimPhase | undefined, backend: Backend = {}) {
 
 async function reachClaim() {
   fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
+  fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
   fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), { target: { value: PASSWORD } });
   fireEvent.change(screen.getByPlaceholderText("Re-enter your password"), { target: { value: PASSWORD } });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -101,6 +102,7 @@ describe("claim step", () => {
   it("shows the claim step when backup's back button is used", async () => {
     const { onComplete } = setup("founding");
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), { target: { value: PASSWORD } });
     fireEvent.change(screen.getByPlaceholderText("Re-enter your password"), { target: { value: PASSWORD } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -113,6 +115,7 @@ describe("claim step", () => {
   it("marks the claim pending as soon as the wallet exists, so closing the popup can't lose it", async () => {
     const { send } = setup("founding");
     fireEvent.click(screen.getByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), { target: { value: PASSWORD } });
     fireEvent.change(screen.getByPlaceholderText("Re-enter your password"), { target: { value: PASSWORD } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));

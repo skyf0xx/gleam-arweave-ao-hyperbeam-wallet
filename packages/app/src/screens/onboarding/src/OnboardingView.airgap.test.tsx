@@ -52,6 +52,7 @@ describe("OnboardingView in Airgap mode", () => {
     const onComplete = vi.fn();
     render(<OnboardingView runtime={runtime} onComplete={onComplete} claim="open" />, phone());
     fireEvent.click(await screen.findByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), { target: { value: PASSWORD } });
     fireEvent.change(screen.getByPlaceholderText("Re-enter your password"), { target: { value: PASSWORD } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));

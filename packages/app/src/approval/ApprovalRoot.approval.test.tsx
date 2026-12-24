@@ -347,6 +347,7 @@ describe("ApprovalRoot: no wallet yet", () => {
     render(<ApprovalRoot armDelayMs={0} requestId="req-1" runtime={runtime} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Create a wallet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keyfile" }));
     fireEvent.change(screen.getByPlaceholderText("At least 12 characters"), {
       target: { value: "correct horse battery staple" },
     });
