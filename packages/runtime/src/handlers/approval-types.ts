@@ -28,6 +28,7 @@ export interface SigningRequestInput {
   /** A `setNameTarget`'s name and new target; `fee` is then the reward plus the 1 winston the set carries. */
   nameTarget?: NameTargetPreview | null;
   unreadableTokenTransfer?: boolean;
+  unreadableNameTarget?: boolean;
   tokenImpersonating?: boolean;
   payload: Uint8Array;
   tags?: Array<{ name: string; value: string }>;

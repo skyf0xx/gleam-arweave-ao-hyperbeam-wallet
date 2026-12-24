@@ -54,6 +54,23 @@ function stubNetwork(failBalance = false) {
   return fn;
 }
 
+describe("ReadsHandler: cachedNameLabel", () => {
+  it("reads a name's label from the cached list alone", async () => {
+    const fn = stubNetwork();
+    const storage = createFakeStorage();
+    const reads = new ReadsHandler(storage);
+    await expect(reads.cachedNameLabel({ address: ADDRESS, id: ASSET })).resolves.toBeNull();
+
+    await storage.set(`local:collectibles:${ADDRESS}`, {
+      savedAt: 0,
+      collectibles: [{ id: ASSET, name: "@alice", permawebName: { label: "alice" } }],
+    });
+    await expect(reads.cachedNameLabel({ address: ADDRESS, id: ASSET })).resolves.toBe("alice");
+    await expect(reads.cachedNameLabel({ address: ADDRESS, id: "B".repeat(43) })).resolves.toBeNull();
+    expect(fn).not.toHaveBeenCalled();
+  });
+});
+
 describe("ReadsHandler: getCollectibles", () => {
   it("discovers, caches per wallet and serves the cache within the TTL", async () => {
     const fn = stubNetwork();

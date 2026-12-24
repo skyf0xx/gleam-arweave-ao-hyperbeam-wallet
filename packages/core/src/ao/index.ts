@@ -29,6 +29,7 @@ export {
   nameTargetTags,
   prepareNameTarget,
   readNameTarget,
+  isUnreadableNameTarget,
   NAME_TARGET_WINSTON,
 } from "./name-target";
 export { discoverHyperBeamPeers, normalizePeerUrl } from "./peer-discovery";

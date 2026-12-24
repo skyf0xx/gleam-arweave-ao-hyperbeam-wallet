@@ -16,6 +16,7 @@ import {
 import { estimateFee } from "@gleam/core/src/arweave/transfer.ts";
 import { readAoTransferMessage } from "@gleam/core/src/ao/transfer-message.ts";
 import { readL1TokenTransfer } from "@gleam/core/src/ao/l1-transfer.ts";
+import { isUnreadableNameTarget, NAME_TARGET_WINSTON, readNameTarget } from "@gleam/core/src/ao/name-target.ts";
 import { COLLECTIBLE_TRANSFER_QUANTITY } from "@gleam/core/src/ao/collectible-transfer.ts";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import {
@@ -83,7 +84,7 @@ export interface ProviderDeps {
   lifecycle: Pick<WalletLifecycleHandler, "getState">;
   reads: Pick<
     ReadsHandler,
-    "getNetworkSettings" | "getBalance" | "tokenBalance" | "userTokens" | "isTokenAdded" | "resolveWatchedToken"
+    "getNetworkSettings" | "getBalance" | "tokenBalance" | "userTokens" | "isTokenAdded" | "resolveWatchedToken" | "cachedNameLabel"
   >;
   siteWallet: Pick<SiteWalletHandler, "setUseGleam">;
   grants: {
@@ -297,14 +298,17 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     const settings = await reads.getNetworkSettings();
     const { gatewayUrl } = settings;
     // A token transfer moves no AR, so it's read from the transaction's own tags instead; unreadable ones show as plain, warned.
-    const reading = transaction.target
-      ? readL1TokenTransfer({
+    const l1 = transaction.target
+      ? {
           target: transaction.target,
           quantity: transaction.quantity ?? "0",
           data_size: String(transaction.data.byteLength),
           tags: transaction.tags,
-        })
+        }
       : null;
+    const reading = l1 ? readL1TokenTransfer(l1) : null;
+    const name = l1 ? readNameTarget(l1) : null;
+    const nameLabel = name && wallet ? await reads.cachedNameLabel({ address: wallet.address, id: name.carrier }) : null;
     const tokenTransfer = reading?.kind === "transfer" ? reading : null;
     const tokenMetadata =
       tokenTransfer && wallet ? await resolveTokenPreview(wallet.address, tokenTransfer.processId) : null;
@@ -322,9 +326,9 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     const fee = bundled
       ? null
       : (transaction.reward ?? (await estimateFee(gatewayUrl, transaction.target, transaction.data.byteLength)).fee);
-    // The displayed fee folds in the activation winston the transaction moves; the signed reward stays `fee`.
-    const shownFee =
-      fee !== null && tokenTransfer && tokenTransfer.value !== "0" ? (BigInt(fee) + BigInt(tokenTransfer.value)).toString() : fee;
+    // The displayed fee folds in the winston a token transfer or a name change carries; the signed reward stays `fee`.
+    const carried = name ? NAME_TARGET_WINSTON : (tokenTransfer?.value ?? "0");
+    const shownFee = fee !== null && carried !== "0" ? (BigInt(fee) + BigInt(carried)).toString() : fee;
     return requestApproval({
       kind,
       origin,
@@ -344,7 +348,9 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
             recipient: transaction.target ?? null,
             amount: transaction.target ? (transaction.quantity ?? "0") : null,
             ...(reading ? { unreadableTokenTransfer: true } : {}),
+            ...(l1 && isUnreadableNameTarget(l1) ? { unreadableNameTarget: true } : {}),
           }),
+      ...(name ? { nameTarget: { ...name, label: nameLabel } } : {}),
       fee: shownFee,
       payload: transaction.data,
       tags: transaction.tags,

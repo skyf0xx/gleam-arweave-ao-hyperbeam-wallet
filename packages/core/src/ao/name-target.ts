@@ -66,6 +66,16 @@ export function readNameTarget(transaction: {
   return { carrier: transaction.target, target: value.value };
 }
 
+/**
+ * A `set` that `readNameTarget` can't read cleanly. Tag names and the
+ * action match in any case, as the scheduler reads them.
+ */
+export function isUnreadableNameTarget(transaction: Parameters<typeof readNameTarget>[0]): boolean {
+  const has = (name: string, value?: string) =>
+    transaction.tags.some((tag) => tag.name.toLowerCase() === name && (value === undefined || tag.value.toLowerCase() === value));
+  return has("action", "set") && has("reference-value") && readNameTarget(transaction) === null;
+}
+
 // Reads the carrier live instead of from the cached gallery, which can
 // be an hour old. A carrier ignores a `set` from anyone but its current holder.
 export async function assertHoldsName(

@@ -94,6 +94,13 @@ export class CollectiblesReads {
     return run;
   }
 
+  /** The label of a name in the wallet's cached list. Discovery checked it against the namespace; a miss is `null`, with no lookup. */
+  async cachedNameLabel(req: { address: string; id: string }): Promise<string | null> {
+    const raw = await this.storage.get<unknown>(`${COLLECTIBLES_KEY_PREFIX}${req.address}`);
+    if (!isCollectiblesCache(raw)) return null;
+    return raw.collectibles.find((collectible) => collectible.id === req.id)?.permawebName?.label ?? null;
+  }
+
   /** Its balance only moves once the asset process reads the L1 transaction. A rediscovery right after the send would still list it. */
   async forget(req: { address: string; id: string }): Promise<void> {
     await updateStored<CollectiblesCache>(this.storage, `${COLLECTIBLES_KEY_PREFIX}${req.address}`, (raw) =>

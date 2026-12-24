@@ -8,6 +8,7 @@ import { GUTTER } from "./review-parts";
 import {
   groupDigits,
   methodText,
+  needsTagCheck,
   type SignedPart,
   type TransferLine,
   type TransferRequest,
@@ -15,7 +16,7 @@ import {
 
 export function ReviewDetails({ request, batch }: { request: TransferRequest; batch: boolean }) {
   const t = useT();
-  const showTags = request.unreadableTokenTransfer === true;
+  const showTags = needsTagCheck(request);
   const [open, setOpen] = useState(showTags);
   const first = request.transfers[0]!;
   const method = methodText(request, t);

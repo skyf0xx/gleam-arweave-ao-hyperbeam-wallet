@@ -102,10 +102,12 @@ export function SigningApprovalScreen({
     </div>
   ) : null;
 
-  if (preview.kind === "setNameTarget" && preview.nameTarget) {
+  if (preview.nameTarget) {
+    const own = origin === WALLET_APPROVAL_ORIGIN;
     return (
       <NameTargetReview
-        header={<RequestHeader origin={origin} icon={siteIcon} requestType={actionCopy(preview, t)} />}
+        header={<RequestHeader origin={origin} icon={siteIcon} requestType={t("collectibles.changeTarget")} />}
+        carrier={preview.nameTarget.carrier}
         label={preview.nameTarget.label}
         target={preview.nameTarget.target}
         fee={preview.fee}
@@ -113,7 +115,7 @@ export function SigningApprovalScreen({
         context={context}
         footer={
           <ReviewButtons
-            secondaryLabel={t("transferReview.cancel")}
+            secondaryLabel={own ? t("transferReview.cancel") : t("transferReview.reject")}
             onSecondary={onReject}
             primaryLabel={submitting ? t("approval.signing") : t("transferReview.sign")}
             onPrimary={() => void handleSign()}
