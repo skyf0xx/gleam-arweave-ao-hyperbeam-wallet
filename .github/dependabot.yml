@@ -39,8 +39,25 @@ updates:
       # Dev and production dependencies never share a group, so
       # fetch-metadata reports one dependency type for the PR and
       # dependabot-automerge.yml merges only the dev group on its own.
+      # An in-range update of a build-toolchain package has landed in this
+      # group despite the order above, so it excludes the same patterns.
       npm-dev-minor-patch:
         dependency-type: development
+        exclude-patterns:
+          - vite
+          - "@vitejs/*"
+          - wxt
+          - "@wxt-dev/*"
+          - rolldown
+          - tailwindcss
+          - "@tailwindcss/vite"
+          - vite-plugin-node-polyfills
+          - hash-wasm
+          - "@keystonehq/*"
+          - jsqr
+          - qrcode-generator
+          - lefthook
+          - "@capacitor/cli"
         update-types:
           - minor
           - patch
