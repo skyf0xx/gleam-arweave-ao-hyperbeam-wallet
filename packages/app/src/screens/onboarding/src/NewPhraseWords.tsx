@@ -36,7 +36,7 @@ export function NewPhraseWords({ words, onDone }: NewPhraseWordsProps) {
     <div className="flex min-h-full select-none flex-col" onCopy={copyPhrase}>
       <ScreenHeader title={t("onboarding.createWallet")} onBack={onDone} />
       <StepColumn>
-        <StepIntro title={t("onboarding.phraseWriteTitle")} />
+        <StepIntro title={t("onboarding.phraseSaveTitle")} />
         {/* The phone layout turns selection and its long-press menu off, so both are turned back on here. */}
         <ol className="grid cursor-text select-all grid-cols-3 gap-x-2 gap-y-1 [-webkit-touch-callout:default]">
           {words.map((word, index) => (
