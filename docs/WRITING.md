@@ -58,6 +58,29 @@ simplest words that keep the facts right.
 | An offline phone signs. | Sign transactions on an offline phone. |
 | `master` accepts changes only through pull requests. | Changes to `master` go through pull requests. |
 
+## Code changes
+
+PR descriptions and commit bodies use six kinds of sentence, and no others.
+Code comments use them as the `code-comment-discipline` skill describes.
+
+| To | Shape | Example |
+| --- | --- | --- |
+| Explain | Verb + object | Adds discount codes to checkout. |
+| Explain | Verb + object + to + purpose | Retries failed saves to survive deploys. |
+| Explain | Object + now + effect | Checkout now accepts discount codes. |
+| Warn | Object + will + effect | The total will be negative. |
+| Warn | Object + will + effect + if + cause | Checkout will fail if the code is empty. |
+| Warn | Object + will + effect + without + missing thing | The line will render as a table row without a blank line above. |
+
+- Write one sentence of 14 words at most.
+- Use active voice.
+- Leave out commas, dashes, colons, semicolons and brackets.
+- Leave out "so", "because", "which", "but", "since" and "while".
+- Name the thing. Don't start with "this" or "it".
+- Say what the change does. Don't repeat what the code shows.
+- Write nothing if the commit message already says it.
+- Warn only when you're sure. Say what goes wrong and leave out the fix.
+
 ## Technical documentation
 
 These rules apply to docs, security writing, advisories and PR text. Write
