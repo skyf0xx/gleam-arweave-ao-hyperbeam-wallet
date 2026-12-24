@@ -8,7 +8,7 @@ Chrome extension and the iOS and Android apps.
 ### Added
 
 - New wallets come with a 24-word recovery phrase.
-- Back up a new wallet with its phrase, a keyfile or both.
+- Back up a new wallet with its phrase or a keyfile.
 
 ### Security
 
