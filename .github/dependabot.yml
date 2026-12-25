@@ -68,8 +68,13 @@ updates:
           - patch
     # A Capacitor major is a native migration made by hand, once the
     # community plugins (privacy-screen, sqlite, in-app-review) support it.
+    # A plugin's major needs the matching Capacitor major, so it waits for
+    # the same migration.
     ignore:
       - dependency-name: "@capacitor/*"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@capacitor-community/*"
         update-types:
           - version-update:semver-major
       - dependency-name: "@capgo/capacitor-native-biometric"
