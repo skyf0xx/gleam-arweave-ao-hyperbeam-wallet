@@ -3,6 +3,12 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.7.0 (2026-12-26)
+
+### Added
+
+- Collectibles shows a preview of the page each name or reference opens.
+
 ## v2.6.0 (2026-12-25)
 
 ### Added
