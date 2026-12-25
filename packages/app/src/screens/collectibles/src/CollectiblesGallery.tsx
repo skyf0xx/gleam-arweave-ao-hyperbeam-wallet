@@ -1,47 +1,22 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { collectibleKind, referenceCollectible, type Collectible, type Reference } from "@gleam/core";
-import { CollectibleThumbnail, EmptyState, type CollectibleTileKind } from "@gleam/ui/src/components/wallet/index.ts";
+import { referenceCollectible, type Collectible, type Reference } from "@gleam/core";
+import { EmptyState, type CollectibleTileKind } from "@gleam/ui/src/components/wallet/index.ts";
 import { cn } from "@gleam/ui/src/primitives/cn.ts";
 import { useT } from "../../../i18n";
+import { CollectibleTile, SiteTitle } from "./CollectibleTile";
+import { tileKind } from "./tile-kind";
+import type { SitePreviewSource } from "./useSitePreview";
 
 export interface CollectiblesGalleryProps {
   items: Collectible[] | undefined;
   /** The references the wallet controls. They show after the NFTs and names. */
   references?: Reference[] | undefined;
   loading: boolean;
+  previewSource: SitePreviewSource;
   onOpen: (collectible: Collectible) => void;
 }
 
 const STAGE_GAP_PX = 16;
-
-type Translate = ReturnType<typeof useT>;
-
-export function tileKind(item: Collectible): CollectibleTileKind {
-  if (item.permawebName) return "name";
-  if (item.reference) return "reference";
-  return collectibleKind(item.contentType);
-}
-
-export function tileKindLabel(t: Translate, item: Collectible): string {
-  switch (tileKind(item)) {
-    case "image":
-      return t("collectibles.kindImage");
-    case "video":
-      return t("collectibles.kindVideo");
-    case "audio":
-      return t("collectibles.kindAudio");
-    case "web":
-      return t("collectibles.kindWeb");
-    case "document":
-      return t("collectibles.kindDocument");
-    case "file":
-      return t("collectibles.kindFile");
-    case "name":
-      return t("collectibles.name");
-    case "reference":
-      return t("collectibles.reference");
-  }
-}
 
 const GROUP_ORDER: readonly CollectibleTileKind[] = ["image", "video", "audio", "web", "document", "file", "name", "reference"];
 
@@ -67,7 +42,7 @@ export const resetCollectiblesGalleryForTests = () => {
 const CHEVRON_CLASS =
   "absolute inset-y-0 z-10 hidden w-9 items-center text-foreground disabled:invisible [@media(hover:hover)_and_(pointer:fine)]:flex";
 
-export function CollectiblesGallery({ items, references, loading, onOpen }: CollectiblesGalleryProps) {
+export function CollectiblesGallery({ items, references, loading, previewSource, onOpen }: CollectiblesGalleryProps) {
   const t = useT();
   const [shownId, setShownId] = useState(lastShownId);
   const strip = useRef<HTMLDivElement>(null);
@@ -189,13 +164,7 @@ export function CollectiblesGallery({ items, references, loading, onOpen }: Coll
                 position > 0 && tileKind(list[position - 1]!) !== tileKind(item) && "ml-3",
               )}
             >
-              <CollectibleThumbnail
-                name={item.name}
-                imageUrl={item.imageUrl}
-                videoUrl={item.videoUrl}
-                kind={tileKind(item)}
-                decorative
-              />
+              <CollectibleTile item={item} source={previewSource} loadPreview={false} decorative />
             </button>
           ))}
         </div>
@@ -231,16 +200,7 @@ export function CollectiblesGallery({ items, references, loading, onOpen }: Coll
               className="block w-full shrink-0 snap-center snap-always rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
             >
               {Math.abs(position - index) <= 1 ? (
-                <CollectibleThumbnail
-                  name={item.name}
-                  imageUrl={item.imageUrl}
-                  videoUrl={item.videoUrl}
-                  play={current}
-                  kind={tileKind(item)}
-                  kindLabel={tileKindLabel(t, item)}
-                  decorative
-                  className="rounded-2xl"
-                />
+                <CollectibleTile item={item} source={previewSource} loadPreview play={current} decorative className="rounded-2xl" />
               ) : (
                 <div className="aspect-square w-full rounded-2xl bg-mist" />
               )}
@@ -248,7 +208,13 @@ export function CollectiblesGallery({ items, references, loading, onOpen }: Coll
           );
         })}
       </div>
-      <p className="truncate text-body font-medium text-foreground">{shown.name}</p>
+      <div>
+        <p className="truncate text-body font-medium text-foreground">{shown.name}</p>
+        {/* The line stays when empty, so the strip below it on phones doesn't move from one item to the next. */}
+        {list.some((item) => item.permawebName || item.reference) ? (
+          <SiteTitle item={shown} source={previewSource} className="h-5 truncate text-label text-muted" />
+        ) : null}
+      </div>
     </div>
   );
 }

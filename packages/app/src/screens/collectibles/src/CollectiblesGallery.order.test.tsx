@@ -48,7 +48,7 @@ describe("sortForGallery", () => {
 describe("CollectiblesGallery grouping", () => {
   it("leaves a wider gap only where one kind ends and the next begins", () => {
     render(
-      <CollectiblesGallery
+      <CollectiblesGallery previewSource={{ address: "a".repeat(43), gatewayUrl: undefined }}
         items={[name("zy"), piece("B", "image/png"), piece("A", "image/png"), name("abc")]}
         loading={false}
         onOpen={vi.fn()}
@@ -65,7 +65,7 @@ describe("CollectiblesGallery references", () => {
   const BARE: Reference = { id: "B".repeat(43) };
 
   it("shows each reference after the names, as a link icon named by its link", () => {
-    render(<CollectiblesGallery items={[name("zy"), piece("A", "image/png")]} references={[HOSTED]} loading={false} onOpen={vi.fn()} />);
+    render(<CollectiblesGallery previewSource={{ address: "a".repeat(43), gatewayUrl: undefined }} items={[name("zy"), piece("A", "image/png")]} references={[HOSTED]} loading={false} onOpen={vi.fn()} />);
     const thumbs = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(thumbs.map((thumb) => thumb.getAttribute("aria-label"))).toEqual(["A", "@zy", "393451572864k.arweave.net"]);
     expect(thumbs[2]!.className).toContain("ml-3");
@@ -74,7 +74,7 @@ describe("CollectiblesGallery references", () => {
 
   it("names a reference with no link by its id, and opens it as a reference", () => {
     const onOpen = vi.fn();
-    render(<CollectiblesGallery items={[]} references={[BARE]} loading={false} onOpen={onOpen} />);
+    render(<CollectiblesGallery previewSource={{ address: "a".repeat(43), gatewayUrl: undefined }} items={[]} references={[BARE]} loading={false} onOpen={onOpen} />);
     expect(screen.getByText(BARE.id, { selector: "p" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: BARE.id }));
     expect(onOpen).toHaveBeenCalledWith({ id: BARE.id, name: BARE.id, ticker: "", reference: {} });

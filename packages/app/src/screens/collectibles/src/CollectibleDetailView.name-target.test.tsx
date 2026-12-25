@@ -15,7 +15,7 @@ describe("Change target", () => {
   it("shows on a held, unlisted name and opens a sheet that hands back a valid id", async () => {
     const onChangeTarget = vi.fn();
     render(
-      <CollectibleDetailView
+      <CollectibleDetailView address={"a".repeat(43)}
         collectible={name({ label: "alice" })}
         onBack={() => {}}
         onChangeTarget={onChangeTarget}
@@ -37,11 +37,11 @@ describe("Change target", () => {
 
   it("is absent on a listed name and on any other collectible", () => {
     const { rerender } = render(
-      <CollectibleDetailView collectible={name({ label: "alice", listed: true })} onBack={() => {}} onChangeTarget={() => {}} />,
+      <CollectibleDetailView address={"a".repeat(43)} collectible={name({ label: "alice", listed: true })} onBack={() => {}} onChangeTarget={() => {}} />,
     );
     expect(screen.queryByRole("button", { name: "Change target" })).toBeNull();
     rerender(
-      <CollectibleDetailView collectible={{ id: CARRIER, name: "Beam", ticker: "B" }} onBack={() => {}} onChangeTarget={() => {}} />,
+      <CollectibleDetailView address={"a".repeat(43)} collectible={{ id: CARRIER, name: "Beam", ticker: "B" }} onBack={() => {}} onChangeTarget={() => {}} />,
     );
     expect(screen.queryByRole("button", { name: "Change target" })).toBeNull();
   });

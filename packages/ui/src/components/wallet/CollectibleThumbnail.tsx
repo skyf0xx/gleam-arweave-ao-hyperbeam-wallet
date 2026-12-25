@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AtSign, AudioLines, File, FileText, Film, Globe, Image as ImageIcon, Link, type LucideIcon } from "lucide-react";
 import type { CollectibleKind } from "@gleam/core";
 import { cn } from "../../primitives/cn";
@@ -43,10 +43,12 @@ export interface CollectibleThumbnailProps {
   /** Used only when there is no `imageUrl`. */
   videoUrl?: string;
   play?: boolean;
-  /** A name or reference never loads media and always shows its icon. */
+  /** A name or reference ignores `imageUrl` and `videoUrl`, and shows its icon unless `sitePreview` is given. */
   kind?: CollectibleTileKind;
+  /** What a name's or reference's page offers. Review screens leave it out, so a page can't dress up what is being signed. */
+  sitePreview?: { imageUrl?: string; videoUrl?: string; iconUrl?: string };
   /** Shown under the icon on a tile large enough to read it. */
-  kindLabel?: string;
+  kindLabel?: ReactNode;
   className?: string;
   decorative?: boolean;
 }
@@ -59,13 +61,15 @@ export function CollectibleThumbnail({
   videoUrl: givenVideoUrl,
   play = false,
   kind,
+  sitePreview,
   kindLabel,
   className,
   decorative = false,
 }: CollectibleThumbnailProps) {
-  const iconOnly = kind === "name" || kind === "reference";
-  const imageUrl = iconOnly ? undefined : givenImageUrl;
-  const videoUrl = iconOnly ? undefined : givenVideoUrl;
+  const isSite = kind === "name" || kind === "reference";
+  const imageUrl = isSite ? sitePreview?.imageUrl : givenImageUrl;
+  const videoUrl = isSite ? sitePreview?.videoUrl : givenVideoUrl;
+  const iconUrl = isSite ? sitePreview?.iconUrl : undefined;
   const mediaUrl = imageUrl ?? videoUrl;
   const [stored, setStored] = useState<LoadState>(() => fresh(mediaUrl));
   const load = stored.url === mediaUrl ? stored : fresh(mediaUrl);
@@ -74,7 +78,8 @@ export function CollectibleThumbnail({
   const update = (change: (current: LoadState) => LoadState) =>
     setStored((previous) => change(previous.url === mediaUrl ? previous : fresh(mediaUrl)));
 
-  const failed = load.errored && load.tries >= RETRY_DELAYS_MS.length;
+  // A site has its icon to fall back on, so its image isn't retried.
+  const failed = load.errored && (isSite || load.tries >= RETRY_DELAYS_MS.length);
   const waitingToRetry = load.errored && !failed;
 
   useEffect(() => {
@@ -96,6 +101,8 @@ export function CollectibleThumbnail({
   const fade = typeof src === "string" && !src.startsWith("blob:");
   const mediaClass = cn(
     "h-full w-full object-cover",
+    // Link previews are wide: whole on a large tile, cropped on a small one.
+    isSite && "@min-[96px]:object-contain",
     fade && "transition-opacity duration-300 ease-out",
     fade && !load.loaded && "opacity-0",
   );
@@ -110,15 +117,16 @@ export function CollectibleThumbnail({
     else element.pause?.();
   }, [loop]);
 
+  const icon = { iconUrl, name, kind, kindLabel };
   if (mediaUrl === undefined || failed) {
-    return <IconTile name={name} kind={kind} kindLabel={kindLabel} decorative={decorative} className={className} />;
+    return <IconTile key={iconUrl} {...icon} decorative={decorative} className={className} />;
   }
 
   return (
     <div
       data-testid="collectible-tile"
       data-loading={pending || undefined}
-      className={cn("relative aspect-square w-full overflow-hidden rounded-lg bg-mist", pending && "gleam-shimmer", className)}
+      className={cn("relative aspect-square w-full overflow-hidden rounded-lg bg-mist", isSite ? "@container" : pending && "gleam-shimmer", className)}
     >
       {showMedia && imageUrl === undefined ? (
         <video
@@ -151,9 +159,11 @@ export function CollectibleThumbnail({
             update((current) => ({ ...current, errored: true }));
           }}
           className={mediaClass}
-          style={{ objectFit: "cover" }}
+          style={isSite ? undefined : { objectFit: "cover" }}
         />
       ) : null}
+      {/* A gateway can take many seconds to serve a site's image. */}
+      {isSite && pending ? <IconTile {...icon} decorative className="absolute inset-0 rounded-none" /> : null}
     </div>
   );
 }
@@ -172,14 +182,17 @@ const KIND_ICONS: Record<CollectibleTileKind, LucideIcon> = {
 interface IconTileProps {
   name: string;
   kind: CollectibleTileKind | undefined;
-  kindLabel: string | undefined;
+  kindLabel: ReactNode;
+  iconUrl: string | undefined;
   decorative: boolean;
   className: string | undefined;
 }
 
 /** Stands in for media: the kind's icon on a plate, with its label under it once the tile is large enough to read it. */
-function IconTile({ name, kind = "file", kindLabel, decorative, className }: IconTileProps) {
+function IconTile({ name, kind = "file", kindLabel, iconUrl, decorative, className }: IconTileProps) {
   const Icon = KIND_ICONS[kind];
+  const [siteIcon, setSiteIcon] = useState<"loading" | "loaded" | "failed">("loading");
+  const showSiteIcon = iconUrl !== undefined && siteIcon === "loaded";
   return (
     <div
       data-testid="collectible-tile"
@@ -190,10 +203,20 @@ function IconTile({ name, kind = "file", kindLabel, decorative, className }: Ico
     >
       <div data-testid="collectible-placeholder" className="flex h-full w-full flex-col items-center justify-center gap-[5cqw]">
         <span className="flex items-center justify-center rounded-full text-muted @min-[96px]:size-[26cqw] @min-[96px]:bg-background @min-[96px]:text-foreground">
-          <Icon absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" data-kind={kind} className="size-[44cqw] @min-[96px]:size-[11cqw]" />
+          {iconUrl !== undefined && siteIcon !== "failed" ? (
+            <img
+              src={iconUrl}
+              alt=""
+              referrerPolicy="no-referrer"
+              onLoad={() => setSiteIcon("loaded")}
+              onError={() => setSiteIcon("failed")}
+              className={cn("size-[44cqw] object-contain @min-[96px]:size-[13cqw]", !showSiteIcon && "hidden")}
+            />
+          ) : null}
+          {showSiteIcon ? null : <Icon absoluteStrokeWidth strokeWidth={1.5} aria-hidden="true" data-kind={kind} className="size-[44cqw] @min-[96px]:size-[11cqw]" />}
         </span>
         {kindLabel ? (
-          <span className="hidden font-medium text-muted @min-[96px]:block" style={{ fontSize: "clamp(12px, 3.6cqw, 17px)" }}>
+          <span className="hidden max-w-[80%] text-center font-medium text-muted @min-[96px]:line-clamp-2" style={{ fontSize: "clamp(12px, 3.6cqw, 17px)" }}>
             {kindLabel}
           </span>
         ) : null}

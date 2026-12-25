@@ -406,3 +406,19 @@ under every release that changed it.
 - 5 `eslint.config.js`
 - 5 `osv-scanner.toml`
 - 5 `pnpm-lock.yaml`
+
+## v2.7.0 ([audit](v2.7.0.md))
+
+- 1 `packages/app/src/query-cache/persistence.query-cache.test.tsx`
+- 1 `packages/app/src/query-cache/persistence.tsx`
+- 1 `packages/core/src/backup/file.property.test.ts`
+- 1 `packages/core/src/signer/envelope.property.test.ts`
+- 5 `.github/dependabot.yml`
+- 5 `.github/workflows/codeql.yml`
+- 5 `apps/extension/package.json`
+- 5 `apps/mobile/ios/App/App.xcodeproj/project.pbxproj`
+- 5 `apps/mobile/package.json`
+- 5 `package.json`
+- 5 `pnpm-lock.yaml`
+- 5 `pnpm-workspace.yaml`
+- 5 `security/surface-exempt.txt`

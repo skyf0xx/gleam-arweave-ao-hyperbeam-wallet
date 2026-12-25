@@ -166,7 +166,7 @@ describe("Collectibles tab", () => {
 
 describe("CollectibleDetailView", () => {
   it("shows the details and links to Lunar, with no separate process id row", () => {
-    render(<CollectibleDetailView collectible={FROG} onBack={vi.fn()} />);
+    render(<CollectibleDetailView address={WALLET.address} collectible={FROG} onBack={vi.fn()} />);
 
     expect(screen.getByRole("heading", { name: "Frog #1" })).toBeTruthy();
     expect(screen.getByText("Frogs")).toBeTruthy();
@@ -175,7 +175,7 @@ describe("CollectibleDetailView", () => {
   });
 
   it("shows the description, and labels a collectible without a preview by its kind", () => {
-    render(<CollectibleDetailView collectible={{ ...DOC, description: "A short note." }} onBack={vi.fn()} />);
+    render(<CollectibleDetailView address={WALLET.address} collectible={{ ...DOC, description: "A short note." }} onBack={vi.fn()} />);
     expect(screen.getByText("A short note.")).toBeTruthy();
     expect(screen.getByTestId("collectible-placeholder").textContent).toBe("Document");
   });
@@ -184,7 +184,7 @@ describe("CollectibleDetailView", () => {
     const scroll = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(200);
     const client = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(60);
     try {
-      render(<CollectibleDetailView collectible={{ ...DOC, description: "A long story." }} onBack={vi.fn()} />);
+      render(<CollectibleDetailView address={WALLET.address} collectible={{ ...DOC, description: "A long story." }} onBack={vi.fn()} />);
       expect(screen.getByText("A long story.").className).toContain("line-clamp-3");
       fireEvent.click(screen.getByRole("button", { name: "more" }));
       expect(screen.getByText("A long story.").className).not.toContain("line-clamp-3");
@@ -197,13 +197,13 @@ describe("CollectibleDetailView", () => {
   });
 
   it("offers no toggle when the description fits", () => {
-    render(<CollectibleDetailView collectible={{ ...DOC, description: "Short." }} onBack={vi.fn()} />);
+    render(<CollectibleDetailView address={WALLET.address} collectible={{ ...DOC, description: "Short." }} onBack={vi.fn()} />);
     expect(screen.queryByRole("button", { name: "more" })).toBeNull();
   });
 
   it("plays a video collectible", () => {
     const clip: Collectible = { id: "clip1", name: "Clip", ticker: "ASSET", contentType: "video/mp4", videoUrl: "https://arweave.net/clip1" };
-    const { container } = render(<CollectibleDetailView collectible={clip} onBack={vi.fn()} />);
+    const { container } = render(<CollectibleDetailView address={WALLET.address} collectible={clip} onBack={vi.fn()} />);
     const video = container.querySelector("video")!;
     expect(video.getAttribute("src")).toBe("https://arweave.net/clip1");
     expect(video.autoplay).toBe(true);
@@ -212,12 +212,12 @@ describe("CollectibleDetailView", () => {
   it("goes back, and shows Send only when a handler is wired", () => {
     const onBack = vi.fn();
     const onSend = vi.fn();
-    const { rerender } = render(<CollectibleDetailView collectible={DOC} onBack={onBack} />);
+    const { rerender } = render(<CollectibleDetailView address={WALLET.address} collectible={DOC} onBack={onBack} />);
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onBack).toHaveBeenCalled();
 
-    rerender(<CollectibleDetailView collectible={DOC} onBack={onBack} onSend={onSend} />);
+    rerender(<CollectibleDetailView address={WALLET.address} collectible={DOC} onBack={onBack} onSend={onSend} />);
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(onSend).toHaveBeenCalledWith(DOC);
   });
@@ -229,7 +229,7 @@ describe("CollectibleDetailView", () => {
   };
 
   it("shows a name with its icon, a link to its site, and not the id it points to", () => {
-    render(<CollectibleDetailView collectible={NAME} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
+    render(<CollectibleDetailView address={WALLET.address} collectible={NAME} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "@zy" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "@zy" }).querySelector("svg")!.getAttribute("data-kind")).toBe("name");
     expect(screen.getAllByText("Name")).toHaveLength(2);
@@ -243,7 +243,7 @@ describe("CollectibleDetailView", () => {
   const REFERENCE: Collectible = { id: "R".repeat(43), name: "393451572864k.arweave.net", ticker: "", reference: { host: "393451572864k.arweave.net" } };
 
   it("shows a reference by its link, which opens the page, and offers no Send", () => {
-    render(<CollectibleDetailView collectible={REFERENCE} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
+    render(<CollectibleDetailView address={WALLET.address} collectible={REFERENCE} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "393451572864k.arweave.net" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "393451572864k.arweave.net" }).querySelector("svg")!.getAttribute("data-kind")).toBe("reference");
     expect(screen.getByTestId("collectible-placeholder").textContent).toBe("Reference");
@@ -256,7 +256,7 @@ describe("CollectibleDetailView", () => {
 
   it("shows a reference with no link by its id, says no name was found, and links it to Lunar", () => {
     const bare: Collectible = { id: "R".repeat(43), name: "R".repeat(43), ticker: "", reference: {} };
-    render(<CollectibleDetailView collectible={bare} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
+    render(<CollectibleDetailView address={WALLET.address} collectible={bare} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "R".repeat(43) })).toBeTruthy();
     expect(screen.getByText("No reference name found")).toBeTruthy();
     expect(screen.getByRole("link", { name: "View on Lunar" }).getAttribute("href")).toBe(`https://lunar.arweave.net/#/explorer/${"R".repeat(43)}/data`);
@@ -264,14 +264,14 @@ describe("CollectibleDetailView", () => {
   });
 
   it("links a name to Lunar until the gateway is known", () => {
-    render(<CollectibleDetailView collectible={NAME} onBack={vi.fn()} />);
+    render(<CollectibleDetailView address={WALLET.address} collectible={NAME} onBack={vi.fn()} />);
     expect(screen.queryByRole("link", { name: "zy.arweave.net" })).toBeNull();
     expect(screen.getAllByRole("link", { name: "View on Lunar" })[0]!.getAttribute("href")).toBe(`https://lunar.arweave.net/#/explorer/${NAME.id}/data`);
   });
 
   it("marks a listed name and offers no Send", () => {
     const listed = { ...NAME, permawebName: { label: "zy", listed: true as const } };
-    render(<CollectibleDetailView collectible={listed} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
+    render(<CollectibleDetailView address={WALLET.address} collectible={listed} gatewayUrl="https://arweave.net" onBack={vi.fn()} onSend={vi.fn()} />);
     expect(screen.getByText("Name · Listed for sale")).toBeTruthy();
     expect(screen.queryByText("Points to")).toBeNull();
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();

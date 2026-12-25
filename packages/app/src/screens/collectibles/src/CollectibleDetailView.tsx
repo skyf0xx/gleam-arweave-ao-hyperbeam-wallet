@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { nameSiteUrl, type Collectible } from "@gleam/core";
-import { CollectibleThumbnail } from "@gleam/ui/src/components/wallet/index.ts";
+import type { Collectible } from "@gleam/core";
 import { useT } from "../../../i18n";
-import { tileKind, tileKindLabel } from "./CollectiblesGallery";
+import { CollectibleTile, SiteTitle } from "./CollectibleTile";
+import { siteUrlFor } from "./useSitePreview";
 import { Button } from "@gleam/ui/src/primitives/button.tsx";
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { ScreenFooter } from "@gleam/ui/src/primitives/screen-footer.tsx";
@@ -10,6 +10,8 @@ import { ChangeTargetSheet } from "./ChangeTargetSheet";
 
 export interface CollectibleDetailViewProps {
   collectible: Collectible;
+  /** The wallet whose preview cache is used. */
+  address: string;
   gatewayUrl?: string;
   onBack: () => void;
   onSend?: (collectible: Collectible) => void;
@@ -19,6 +21,7 @@ export interface CollectibleDetailViewProps {
 
 export function CollectibleDetailView({
   collectible,
+  address,
   gatewayUrl,
   onBack,
   onSend,
@@ -29,6 +32,7 @@ export function CollectibleDetailView({
   const [changingTarget, setChangingTarget] = useState(false);
   const name = collectible.permawebName;
   const reference = collectible.reference;
+  const source = { address, gatewayUrl };
   const siteUrl = siteUrlFor(collectible, gatewayUrl);
   const subtitle = subtitleFor(t, collectible);
   const send = name?.listed || reference ? undefined : onSend;
@@ -38,15 +42,7 @@ export function CollectibleDetailView({
       <ScreenHeader title={t("collectibles.detailTitle")} onBack={onBack} />
 
       <div className="flex flex-1 flex-col gap-4 px-6 phone:px-5 pb-6 phone:pb-0 pt-4">
-        <CollectibleThumbnail
-          name={collectible.name}
-          imageUrl={collectible.imageUrl}
-          videoUrl={collectible.videoUrl}
-          play
-          kind={tileKind(collectible)}
-          kindLabel={tileKindLabel(t, collectible)}
-          className="rounded-2xl"
-        />
+        <CollectibleTile item={collectible} source={source} loadPreview play className="rounded-2xl" />
 
         <div className="flex flex-col gap-0.5 text-center">
           <div className="line-clamp-2 break-words text-h3 font-semibold">
@@ -77,6 +73,7 @@ export function CollectibleDetailView({
               </>
             )}
           </div>
+          {name || reference ? <SiteTitle item={collectible} source={source} className="truncate text-label text-foreground empty:hidden" /> : null}
           {subtitle ? <p className="text-label text-muted">{subtitle}</p> : null}
         </div>
 
@@ -114,13 +111,6 @@ function subtitleFor(t: ReturnType<typeof useT>, collectible: Collectible): stri
   if (name) return name.listed ? `${t("collectibles.name")} · ${t("collectibles.listedForSale")}` : t("collectibles.name");
   if (reference) return reference.host ? t("collectibles.referenceLink") : t("collectibles.noReferenceName");
   return collectible.collectionName;
-}
-
-/** The page a name or reference opens. Its host comes from the name's label or the reference's byte offset, never from a tag. */
-function siteUrlFor(collectible: Collectible, gatewayUrl: string | undefined): string | undefined {
-  if (collectible.reference) return collectible.reference.host ? `https://${collectible.reference.host}/` : undefined;
-  const name = collectible.permawebName;
-  return name && gatewayUrl ? nameSiteUrl(name.label, gatewayUrl) : undefined;
 }
 
 function CollectibleDescription({ text }: { text: string }) {

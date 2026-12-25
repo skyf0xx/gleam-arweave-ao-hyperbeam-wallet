@@ -37,11 +37,12 @@ async function mount(client: QueryClient, cache: ReturnType<typeof memoryQueryCa
 }
 
 describe("shouldPersistQuery", () => {
-  it("keeps the active wallet's balances, activity, collectibles and chart, prices, display settings and every wallet's value snapshot", () => {
+  it("keeps the active wallet's balances, activity, collectibles, site previews and chart, prices, display settings and every wallet's value snapshot", () => {
     for (const key of [
       [ADDRESS_A, "balances"],
       [ADDRESS_A, "activity"],
       [ADDRESS_A, "collectibles"],
+      [ADDRESS_A, "sitePreviews", "id", "https://zy.arweave.net"],
       [ADDRESS_A, "portfolioHistory", "7D", "wallet", "USD"],
       ["tokenPrices", "USD"],
       ["displaySettings"],
@@ -81,6 +82,18 @@ describe("shouldPersistQuery", () => {
 });
 
 describe("QueryCachePersistence", () => {
+  it("marks a restored balance to be read again, but not a restored site preview", async () => {
+    const source = new QueryClient();
+    const previewKey = [ADDRESS_A, "sitePreviews", "id", "https://zy.arweave.net"];
+    source.setQueryData([ADDRESS_A, "balances"], BALANCES, { updatedAt: Date.now() - 60_000 });
+    source.setQueryData(previewKey, { title: "Site" }, { updatedAt: Date.now() - 60_000 });
+    const persisted: PersistedClient = { buster: "1.2.3", timestamp: Date.now(), clientState: dehydrate(source) };
+    const client = new QueryClient();
+    await mount(client, memoryQueryCache(new Map([["w1", JSON.stringify(persisted)]])), "w1", ADDRESS_A);
+    expect(client.getQueryState([ADDRESS_A, "balances"])?.isInvalidated).toBe(true);
+    expect(client.getQueryState(previewKey)).toMatchObject({ isInvalidated: false, data: { title: "Site" } });
+  });
+
   it("restores the wallet's own cache", async () => {
     const cache = memoryQueryCache(new Map([["w1", storedClient("1.2.3", ADDRESS_A)]]));
     const client = new QueryClient();

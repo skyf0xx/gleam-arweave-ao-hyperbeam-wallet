@@ -14,8 +14,11 @@ export const QUERY_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const SAVE_THROTTLE_MS = 1000;
 
+/** Each is a whole web page to read again, so a restored one is kept until its own `staleTime` runs out. */
+const SITE_PREVIEWS_KIND = "sitePreviews";
+
 /** Second key element of the active wallet's queries (`[address, kind, ...]`) that may be stored. */
-const WALLET_QUERY_KINDS: ReadonlySet<string> = new Set(["balances", "activity", "collectibles", "portfolioHistory"]);
+const WALLET_QUERY_KINDS: ReadonlySet<string> = new Set(["balances", "activity", "collectibles", "portfolioHistory", SITE_PREVIEWS_KIND]);
 
 /**
  * First key element of each wallet's last known value in the switcher
@@ -116,10 +119,13 @@ export function QueryCachePersistence({ client, port, walletId, address, buster,
       hydrateOptions: { defaultOptions: { queries: { gcTime: QUERY_CACHE_MAX_AGE_MS } } },
     })
       // A restored copy shows as cached until a live read replaces it. Every one is read again on
-      // open, even when its staleTime would still call it fresh.
+      // open, even when its staleTime would still call it fresh. Site previews are the exception.
       .then(() =>
         client.invalidateQueries({
-          predicate: (query) => shouldPersistQuery(query, address) && query.state.dataUpdatedAt < restoreStartedAt,
+          predicate: (query) =>
+            shouldPersistQuery(query, address) &&
+            query.queryKey[1] !== SITE_PREVIEWS_KIND &&
+            query.state.dataUpdatedAt < restoreStartedAt,
           refetchType: "none",
         }),
       )

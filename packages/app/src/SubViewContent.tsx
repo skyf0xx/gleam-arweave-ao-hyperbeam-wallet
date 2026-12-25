@@ -118,6 +118,7 @@ export function SubViewContent({
       <CollectibleDetailScreen
         runtime={runtime}
         collectible={subView.collectible}
+        address={wallet.address}
         onBack={() => setSubView({ kind: "home" })}
         onSend={(collectible) => setSubView({ kind: "send-collectible", collectible })}
         onChangeTarget={(target) => setSubView({ kind: "name-target", collectible: subView.collectible, target })}
