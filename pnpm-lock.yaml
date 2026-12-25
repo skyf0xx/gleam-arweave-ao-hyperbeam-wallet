@@ -319,8 +319,8 @@ importers:
   packages/app:
     dependencies:
       '@dicebear/core':
-        specifier: ^11.0.0
-        version: 11.2.0
+        specifier: ^11.2.1
+        version: 11.2.1
       '@dicebear/styles':
         specifier: ^11.0.0
         version: 11.2.0
@@ -335,10 +335,10 @@ importers:
         version: link:../ui
       '@tanstack/react-query':
         specifier: ^5.108.7
-        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
+        version: 5.108.8(@types/react@19.3.4)(react@19.3.1)
       '@tanstack/react-query-persist-client':
         specifier: 5.108.9
-        version: 5.108.9(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)
+        version: 5.108.9(@tanstack/react-query@5.108.8(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)
       flag-icons:
         specifier: ^7.8.0
         version: 7.9.0
@@ -911,8 +911,8 @@ packages:
     resolution: {integrity: sha512-WCfoXSmykg6Igja30P8ER78jU7Wm3reKDZYwWmV0mJRiWyY13CAUBp7YDdKJBEkyDBE9n4seumce5pDTJeXKWw==}
     engines: {node: '>=22'}
 
-  '@dicebear/core@11.2.0':
-    resolution: {integrity: sha512-OTZ6eDe+UZy1tK8D2a1vU+f2v4haua6hZ1NexDgBrVxSC6zsd17imnMKM8n05b90E2sXFW9WkqbSKV1Dmyx/aA==}
+  '@dicebear/core@11.2.1':
+    resolution: {integrity: sha512-1Y2stXecpOYSn1JwUDi/2RD6YvBF6w83LZlv9vGDNP989cRCCuKo3p8G9Nyn7QWfYfXF4H6BoRsqgdscZhTFOg==}
     engines: {node: '>=22.0.0'}
 
   '@dicebear/styles@11.2.0':
@@ -2386,6 +2386,9 @@ packages:
     peerDependencies:
       vite: ^8.3.3
 
+  '@tanstack/query-core@5.108.8':
+    resolution: {integrity: sha512-oApytzRNEEVTo+dA+a0vWyhFyQ5ohCo/4en6mSbm6pAdfB1jt2UAlIndfQXdaIyiup9RC8c5kd7UoRzQqQWUkQ==}
+
   '@tanstack/query-core@5.108.9':
     resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
 
@@ -2402,8 +2405,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@tanstack/react-query@5.108.9':
-    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
+  '@tanstack/react-query@5.108.8':
+    resolution: {integrity: sha512-SR6awJE2mGumbo3n2qRa77YNYkMAczyeuDPuHPhnXGZNb5V48zEz2w2i9Lk9vXFwqNU6IAuOnkSGC8ytft5erg==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -6680,7 +6683,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@dicebear/core@11.2.0': {}
+  '@dicebear/core@11.2.1': {}
 
   '@dicebear/styles@11.2.0': {}
 
@@ -8012,23 +8015,25 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
 
+  '@tanstack/query-core@5.108.8': {}
+
   '@tanstack/query-core@5.108.9': {}
 
   '@tanstack/query-persist-client-core@5.108.9':
     dependencies:
       '@tanstack/query-core': 5.108.9
 
-  '@tanstack/react-query-persist-client@5.108.9(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query-persist-client@5.108.9(@tanstack/react-query@5.108.8(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
       '@tanstack/query-persist-client-core': 5.108.9
-      '@tanstack/react-query': 5.108.9(@types/react@19.3.4)(react@19.3.1)
+      '@tanstack/react-query': 5.108.8(@types/react@19.3.4)(react@19.3.1)
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
 
-  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query@5.108.8(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.9
+      '@tanstack/query-core': 5.108.8
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
