@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Tag } from "../models/tag";
 import { readL1TokenTransfer } from "./l1-transfer";
 import { readAoTransferMessage } from "./transfer-message";
@@ -59,9 +59,9 @@ function expectCountsTheRest(list: readonly Tag[], other: Tag[]): void {
 const MIN_TRANSFERS = 20;
 
 describe("a transfer reading names exactly what the tags carry", () => {
-  it("readAoTransferMessage", () => {
+  it("readAoTransferMessage", async () => {
     let transfers = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(address, tags, (target, list) => {
         const reading = readAoTransferMessage({ target, tags: list });
         if (reading?.kind !== "transfer") return;
@@ -79,9 +79,9 @@ describe("a transfer reading names exactly what the tags carry", () => {
     expect(transfers).toBeGreaterThan(MIN_TRANSFERS);
   });
 
-  it("readL1TokenTransfer", () => {
+  it("readL1TokenTransfer", async () => {
     let transfers = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(address, tags, fc.constantFrom("0", "", "5"), fc.constantFrom("0", "12"), (target, list, quantity, dataSize) => {
         const reading = readL1TokenTransfer({ target, quantity, data_size: dataSize, tags: list });
         if (reading?.kind !== "transfer") return;

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { base64UrlToBytes, bytesToBase64Url, readDataItemFields, type SigningApprovalPreview, type UnsignedPayload } from "@gleam/core";
 import { InMemoryStorage } from "../../testing";
 import { PAGE_METHODS, parseParams } from "../dispatch/methods";
@@ -218,7 +218,7 @@ describe("a sign or dispatch preview names what the prepared bytes say", () => {
   it.each(["sign", "dispatch"] as const)("%s", async (method) => {
     const seen = new Map<string, number>();
     await fc.assert(
-      fc.asyncProperty(pageTransaction, tokenPreview, async (transaction, token) => {
+      fc.property(pageTransaction, tokenPreview, async (transaction, token) => {
         const input = await approvalInputFor(method, { transaction }, token);
         const preview = await buildSigningPreview(input);
         const payloads = await prepare(input);
@@ -248,7 +248,7 @@ describe("a data item preview names what each prepared item says", () => {
   it.each(["signDataItem", "batchSignDataItem"] as const)("%s", async (method) => {
     const seen = new Map<string, number>();
     await fc.assert(
-      fc.asyncProperty(fc.array(pageDataItem, { minLength: 1, maxLength: 3 }), tokenPreview, async (items, token) => {
+      fc.property(fc.array(pageDataItem, { minLength: 1, maxLength: 3 }), tokenPreview, async (items, token) => {
         const params = method === "signDataItem" ? { dataItem: items[0] } : { dataItems: items };
         const input = await approvalInputFor(method, params, token);
         const preview = await buildSigningPreview(input);

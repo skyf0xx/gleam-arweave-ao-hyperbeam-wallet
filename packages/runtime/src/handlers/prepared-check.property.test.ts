@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { bytesToBase64Url, type UnsignedPayload } from "@gleam/core";
 import { buildUnsignedDataItem, dataItemSignatureData } from "@gleam/core/src/arweave/data-item.ts";
 import { buildUnsignedTransaction, transactionSignatureData } from "@gleam/core/src/arweave/transaction.ts";
@@ -89,7 +89,7 @@ describe("checkTransaction passes exactly the payloads that sign the approved by
   it("for any approved transaction and any variant of it", async () => {
     let refused = 0;
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         transaction.chain((approved) => fc.tuple(fc.constant(approved), variantOf(approved))),
         async ([approved, variant]) => {
           const [mine, theirs] = await Promise.all([built(approved), built(variant)]);
@@ -149,7 +149,7 @@ describe("checkDataItem passes exactly the payloads that sign the approved bytes
   it("for any approved item and any variant of it", async () => {
     let refused = 0;
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         dataItem.chain((approved) => fc.tuple(fc.constant(approved), itemVariantOf(approved))),
         async ([approved, variant]) => {
           const [mine, theirs] = [builtItem(approved), builtOrRefused(variant)];
@@ -171,7 +171,7 @@ describe("checkDataItem passes exactly the payloads that sign the approved bytes
 
   it("refuses any one changed byte past the owner, unless the signature doesn't cover it", async () => {
     await fc.assert(
-      fc.asyncProperty(dataItem, fc.nat(), fc.integer({ min: 1, max: 255 }), async (approved, position, flip) => {
+      fc.property(dataItem, fc.nat(), fc.integer({ min: 1, max: 255 }), async (approved, position, flip) => {
         const raw = builtItem(approved).raw;
         const changed = raw.slice();
         const offset = AFTER_OWNER + (position % (raw.byteLength - AFTER_OWNER));
