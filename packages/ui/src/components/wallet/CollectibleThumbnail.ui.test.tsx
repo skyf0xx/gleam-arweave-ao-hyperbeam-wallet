@@ -17,6 +17,18 @@ describe("CollectibleThumbnail", () => {
     }
   });
 
+  it("shows a name's site preview, whole on a large tile, and ignores one for any other kind", () => {
+    const sitePreview = { imageUrl: "https://arweave.net/og" };
+    const { container, rerender } = render(<CollectibleThumbnail name="@zy" kind="name" sitePreview={sitePreview} />);
+    expect(container.querySelector("img")!.getAttribute("src")).toBe("https://arweave.net/og");
+    expect(container.querySelector("img")!.className).toContain("object-contain");
+    expect(container.querySelector("svg")!.getAttribute("data-kind")).toBe("name");
+    fireEvent.load(container.querySelector("img")!);
+    expect(container.querySelector("svg")).toBeNull();
+    rerender(<CollectibleThumbnail name="File" kind="file" sitePreview={sitePreview} />);
+    expect(container.querySelector("img")).toBeNull();
+  });
+
   it("hides a decorative icon tile from assistive tech", () => {
     const { container } = render(<CollectibleThumbnail name="@zy" kind="name" decorative />);
     expect(screen.queryByRole("img")).toBeNull();

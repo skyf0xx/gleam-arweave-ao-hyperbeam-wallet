@@ -9,6 +9,7 @@ import { useLocale, useT } from "../../../i18n";
 import { useDisplaySettings } from "../../../display-settings";
 import { useActivity } from "../../activity";
 import { useCollectibles, useReferences } from "../../activity";
+import { useNetworkSettings } from "./useNetworkSettings";
 import { CollectiblesGallery } from "../../collectibles/index.tsx";
 import { useBalances } from "../../activity";
 import { usePortfolioHistory } from "./usePortfolioHistory";
@@ -88,6 +89,7 @@ export function MainScreenView({
   const [collectiblesOpened, setCollectiblesOpened] = useState(initialTab === "collectibles");
   const collectiblesQuery = useCollectibles(runtime, wallet.address, { enabled: collectiblesOpened });
   const referencesQuery = useReferences(runtime, wallet.address, { enabled: collectiblesOpened });
+  const networkSettings = useNetworkSettings(runtime, collectiblesOpened);
   const [hiddenExpanded, setHiddenExpanded] = useState(initialTokenEditing);
   const {
     headerCollapsed,
@@ -405,6 +407,7 @@ export function MainScreenView({
                     items={collectiblesQuery.data}
                     references={referencesQuery.data}
                     loading={waiting(collectiblesQuery)}
+                    previewSource={{ address: wallet.address, gatewayUrl: networkSettings.data?.gatewayUrl }}
                     onOpen={onOpenCollectible}
                   />
                 </div>

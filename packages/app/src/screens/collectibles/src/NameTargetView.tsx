@@ -16,6 +16,7 @@ import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
 import { useT } from "../../../i18n";
 import { errorText } from "../../../i18n/errors";
 import { walletQueryKeys } from "../../activity";
+import { clearSitePreview } from "./useSitePreview";
 import { NameTargetReview, ReviewButtons } from "../../../transfer-review/TransferReview";
 
 export interface NameTargetViewProps {
@@ -48,6 +49,7 @@ export function NameTargetView({ runtime, wallet, collectible, target, onBack, o
           item.id === collectible.id && item.permawebName ? { ...item, permawebName: { ...item.permawebName, target } } : item,
         ),
       );
+      clearSitePreview(queryClient, wallet.address, collectible.id);
       void queryClient.invalidateQueries({ queryKey: walletQueryKeys.balances(wallet.address) });
     },
   });

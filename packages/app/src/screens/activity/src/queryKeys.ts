@@ -4,5 +4,6 @@ export const walletQueryKeys = {
   watchedTokens: (address: string) => [address, "watchedTokens"] as const,
   collectibles: (address: string) => [address, "collectibles"] as const,
   references: (address: string) => [address, "references"] as const,
+  sitePreviews: (address: string) => [address, "sitePreviews"] as const,
   contacts: () => ["contacts"] as const,
 };
