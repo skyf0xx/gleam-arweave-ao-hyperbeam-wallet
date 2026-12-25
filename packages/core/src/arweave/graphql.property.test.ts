@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { isArweaveId } from "../models/arweave-id";
 import { AO_MU_SIGNERS, queryActivityTransactions, queryAoTransferActivity, queryBlockHeights, queryL1TokenReceipts } from "./graphql";
 
@@ -98,7 +98,7 @@ const RUNS = 200;
 describe("the GraphQL readers on any gateway reply", () => {
   it("each resolves or refuses with a plain Error", async () => {
     await fc.assert(
-      fc.asyncProperty(reply, async (body) => {
+      fc.property(reply, async (body) => {
         const fetchImpl = gateway(body);
         await readsCleanly(() => queryActivityTransactions(SELF, GATEWAY, 10, fetchImpl));
         await readsCleanly(() => queryAoTransferActivity(SELF, GATEWAY, 10, fetchImpl));
@@ -112,7 +112,7 @@ describe("the GraphQL readers on any gateway reply", () => {
   it("AR activity is the wallet's own sends and real receives, never an AO message", async () => {
     let read = 0;
     await fc.assert(
-      fc.asyncProperty(wellFormed, async (body) => {
+      fc.property(wellFormed, async (body) => {
         const entries = (await readsCleanly(() => queryActivityTransactions(SELF, GATEWAY, 10, gateway(body)))) ?? [];
         if (entries.length > 0) read += 1;
         const nodes = nodesOf(body);
@@ -137,7 +137,7 @@ describe("the GraphQL readers on any gateway reply", () => {
   it("an AO receive comes only from a notice a messenger unit signed", async () => {
     let read = 0;
     await fc.assert(
-      fc.asyncProperty(wellFormed, async (body) => {
+      fc.property(wellFormed, async (body) => {
         const entries = (await readsCleanly(() => queryAoTransferActivity(SELF, GATEWAY, 10, gateway(body)))) ?? [];
         if (entries.some((entry) => entry.type === "receive")) read += 1;
         const nodes = nodesOf(body);
@@ -155,7 +155,7 @@ describe("the GraphQL readers on any gateway reply", () => {
   it("an L1 token receipt is an unverified claim of a whole amount, to this wallet, by someone else", async () => {
     let read = 0;
     await fc.assert(
-      fc.asyncProperty(wellFormed, async (body) => {
+      fc.property(wellFormed, async (body) => {
         const entries = (await readsCleanly(() => queryL1TokenReceipts(SELF, GATEWAY, 10, gateway(body)))) ?? [];
         if (entries.length > 0) read += 1;
         const nodes = nodesOf(body);
@@ -184,7 +184,7 @@ describe("the GraphQL readers on any gateway reply", () => {
   it("a block height is the one the reply gives the last mined copy of that id", async () => {
     let read = 0;
     await fc.assert(
-      fc.asyncProperty(wellFormed, fc.subarray(IDS, { minLength: 1 }), async (body, asked) => {
+      fc.property(wellFormed, fc.subarray(IDS, { minLength: 1 }), async (body, asked) => {
         const heights = await readsCleanly(() => queryBlockHeights(asked, GATEWAY, gateway(body)));
         if (heights === null) return;
         if (heights.size > 0) read += 1;

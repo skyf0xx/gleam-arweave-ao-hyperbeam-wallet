@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { getTransferOutcome } from "./result";
 
 /*
@@ -40,7 +40,7 @@ const mentionsTransferError = (body: unknown) => mentions(body, "Transfer-Error"
 describe("getTransferOutcome on any CU reply", () => {
   it("resolves to one of the three outcomes for any status and body", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.oneof(reply.map((body) => JSON.stringify(body)), fc.string()), fc.integer({ min: 200, max: 599 }), async (body, status) => {
+      fc.property(fc.oneof(reply.map((body) => JSON.stringify(body)), fc.string()), fc.integer({ min: 200, max: 599 }), async (body, status) => {
         const outcome = await read(respond(body, status));
         if (status >= 300) expect(outcome).toEqual({ status: "pending" });
         if (outcome.status === "failed") expect(typeof outcome.error).toBe("string");
@@ -52,7 +52,7 @@ describe("getTransferOutcome on any CU reply", () => {
 
   it("stays pending when the reply carries neither an error nor a Debit-Notice", async () => {
     await fc.assert(
-      fc.asyncProperty(errorFree, async (body) => {
+      fc.property(errorFree, async (body) => {
         fc.pre(!mentionsTransferError(body) && !mentions(body, "Debit-Notice"));
         expect(await read(respond(JSON.stringify(body)))).toEqual({ status: "pending" });
       }),
@@ -62,7 +62,7 @@ describe("getTransferOutcome on any CU reply", () => {
 
   it("is confirmed once a Debit-Notice is among error-free messages", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.array(message, { maxLength: 4 }), fc.nat(), async (others, position) => {
+      fc.property(fc.array(message, { maxLength: 4 }), fc.nat(), async (others, position) => {
         fc.pre(!mentionsTransferError(others));
         const list = [...others];
         list.splice(position % (list.length + 1), 0, { Tags: [{ name: "Action", value: "Debit-Notice" }] });
@@ -75,7 +75,7 @@ describe("getTransferOutcome on any CU reply", () => {
   it("is failed with the handler's error when the reply carries one", async () => {
     const thrown = fc.oneof(fc.string({ minLength: 1, maxLength: 20 }), fc.jsonValue({ maxDepth: 1 }).filter(Boolean));
     await fc.assert(
-      fc.asyncProperty(fc.constantFrom("Error", "error"), thrown, messages, async (field, value, list) => {
+      fc.property(fc.constantFrom("Error", "error"), thrown, messages, async (field, value, list) => {
         const error = typeof value === "string" ? value : JSON.stringify(value);
         expect(await read(respond(JSON.stringify({ [field]: value, Messages: list })))).toEqual({ status: "failed", error });
       }),
@@ -85,7 +85,7 @@ describe("getTransferOutcome on any CU reply", () => {
 
   it("is failed with the reason once a Transfer-Error reply is among the messages", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(message, { maxLength: 4 }),
         fc.nat(),
         fc.string({ minLength: 1, maxLength: 20 }),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   ACTIVE_WALLET_BACKUP_KEY,
   BACKUP_FORMAT_VERSION,
@@ -170,9 +170,9 @@ function expectOnlyGuardedValues(data: BackupData): void {
 }
 
 describe("a hostile body: what a restore writes and a sync pulls passes every guard", () => {
-  it("drops each value that fails its guard before anything merges it", () => {
+  it("drops each value that fails its guard before anything merges it", async () => {
     let accepted = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(
         body.chain((valid) => hostile(valid as unknown as Json)),
         (candidate) => {
@@ -198,8 +198,8 @@ describe("a hostile body: what a restore writes and a sync pulls passes every gu
     expect(accepted).toBeGreaterThan(40);
   });
 
-  it("reads back every body Gleam writes", () => {
-    fc.assert(
+  it("reads back every body Gleam writes", async () => {
+    await fc.assert(
       fc.property(body, (valid) => {
         expect(decodeBackupBody(encodeBackupBody(valid))).toEqual(valid);
       }),
@@ -207,8 +207,8 @@ describe("a hostile body: what a restore writes and a sync pulls passes every gu
     );
   });
 
-  it("returns null for any bytes that aren't a body", () => {
-    fc.assert(
+  it("returns null for any bytes that aren't a body", async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.uint8Array({ maxLength: 256 }), fc.jsonValue().map((value) => encodeJson(value as Json))), (bytes) => {
         const decoded = decodeBackupBody(bytes);
         if (decoded !== null) expect(isValidBackupBody(decoded)).toBe(true);
@@ -237,9 +237,9 @@ describe("planPull adds only what this install lacks and never removed", () => {
    * A pull adds something in about 220 of 300 runs; the floor sits far under
    * that, so a plan that adds nothing can't pass.
    */
-  it("never settings, never a changed copy of an item here, never an item removed here", () => {
+  it("never settings, never a changed copy of an item here, never an item removed here", async () => {
     let added = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(deviceData, ownDevice, fc.array(deviceData.map((data) => ({ updatedAt: 1, data })), { minLength: 1, maxLength: 3 }), (local, own, others) => {
         const { add } = planPull(local, own, others);
         if (Object.keys(add).length > 0) added += 1;
@@ -288,8 +288,8 @@ const header: fc.Arbitrary<BackupHeader> = fc.record({
 const HEADER_KEYS = ["v", "backupId", "updatedAt", "writer", "wrapped", "passkeys"];
 
 describe("decodeBackupFile refuses a hostile file or reads only its known header", () => {
-  it("for any edit to a file Gleam wrote", () => {
-    fc.assert(
+  it("for any edit to a file Gleam wrote", async () => {
+    await fc.assert(
       fc.property(
         fc.tuple(header, fc.uint8Array({ minLength: 28, maxLength: 64 })).chain(([valid, sealed]) =>
           hostile(JSON.parse(new TextDecoder().decode(encodeBackupFile({ header: valid, sealed }))) as Json),
@@ -311,8 +311,8 @@ describe("decodeBackupFile refuses a hostile file or reads only its known header
     );
   });
 
-  it("reads back every file Gleam writes", () => {
-    fc.assert(
+  it("reads back every file Gleam writes", async () => {
+    await fc.assert(
       fc.property(header, fc.uint8Array({ minLength: 28, maxLength: 64 }), (valid, sealed) => {
         const file = decodeBackupFile(encodeBackupFile({ header: valid, sealed }));
         expect(file).toEqual({ header: valid, sealed });
@@ -321,8 +321,8 @@ describe("decodeBackupFile refuses a hostile file or reads only its known header
     );
   });
 
-  it("returns null or a valid header for any bytes", () => {
-    fc.assert(
+  it("returns null or a valid header for any bytes", async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.uint8Array({ maxLength: 256 }), fc.jsonValue().map((value) => encodeJson(value as Json))), (bytes) => {
         const file = decodeBackupFile(bytes);
         if (file !== null) expect(isValidBackupHeader(file.header)).toBe(true);

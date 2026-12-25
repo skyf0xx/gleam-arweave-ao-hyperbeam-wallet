@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import * as hashWasm from "hash-wasm";
 import { VaultKdfError, VaultKeys, decryptFromEnvelope, encryptToEnvelope } from "./envelope";
 import { base64ToBytes, bytesToBase64 } from "../vault/base64";
@@ -123,7 +123,7 @@ describe("decryptFromEnvelope on a hostile envelope", () => {
 
   it("refuses it as a wrong password or a corrupted envelope, within the KDF caps", async () => {
     await fc.assert(
-      fc.asyncProperty(hostileEnvelope, async (envelope) => {
+      fc.property(hostileEnvelope, async (envelope) => {
         vi.mocked(hashWasm.argon2id).mockClear();
         const result = await outcome(envelope);
         expectKdfWithinCaps();
@@ -142,7 +142,7 @@ describe("decryptFromEnvelope on a hostile envelope", () => {
 
   it("opens the genuine envelope only under its own password, wallet id and address", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.record({ password: fc.oneof(fc.constant(PASSWORD), fc.string()), walletId: fc.oneof(fc.constant(WALLET_ID), fc.string()), address: fc.oneof(fc.constant(ADDRESS), fc.string()) }),
         async ({ password, walletId, address }) => {
           const result = await outcome(genuine, password, walletId, address);
@@ -164,7 +164,7 @@ describe("decryptFromEnvelope on a hostile envelope", () => {
     const iv = base64ToBytes(genuine.iv);
     const ciphertext = base64ToBytes(genuine.ciphertext);
     await fc.assert(
-      fc.asyncProperty(fc.boolean(), fc.nat(), fc.integer({ min: 0, max: 7 }), async (inIv, position, bit) => {
+      fc.property(fc.boolean(), fc.nat(), fc.integer({ min: 0, max: 7 }), async (inIv, position, bit) => {
         const bytes = (inIv ? iv : ciphertext).slice();
         bytes[position % bytes.length]! ^= 1 << bit;
         const field = inIv ? "iv" : "ciphertext";

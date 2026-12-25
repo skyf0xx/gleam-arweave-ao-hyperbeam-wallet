@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { generateJWK } from "../signer/keys";
 import type { JWKInterface } from "../models/wallet";
 import { bytesToBase64Url } from "../vault/base64";
@@ -31,7 +31,7 @@ const transaction = fc.record({
 describe("transactionSignatureData against arweave-js", () => {
   it("recomputes arweave-js's deep hash for any format-2 transaction", async () => {
     await fc.assert(
-      fc.asyncProperty(transaction, async ({ tags, ...attributes }) => {
+      fc.property(transaction, async ({ tags, ...attributes }) => {
         const reference = await arweave.createTransaction({ ...attributes }, jwk);
         for (const tag of tags) reference.addTag(tag.name, tag.value);
         const unsigned = await buildUnsignedTransaction(GATEWAY, jwk.n, { ...attributes }, tags);

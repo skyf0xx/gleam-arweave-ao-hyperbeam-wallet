@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { ArweaveSigner, createData } from "@dha-team/arbundles/web";
 import { generateJWK } from "../signer/keys";
 import type { JWKInterface } from "../models/wallet";
@@ -28,7 +28,7 @@ const fields: fc.Arbitrary<DataItemFields> = fc.record(
 describe("buildUnsignedDataItem against arbundles", () => {
   it("builds arbundles' bytes and deep hash for any fields, and reads them back", async () => {
     await fc.assert(
-      fc.asyncProperty(fields, async (input) => {
+      fc.property(fields, async (input) => {
         const reference = createData(input.data, new ArweaveSigner(jwk), {
           target: input.target,
           anchor: input.anchor,

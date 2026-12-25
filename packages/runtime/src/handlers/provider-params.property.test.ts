@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { base64UrlToBytes, isArweaveId } from "@gleam/core";
 import {
   decodeProviderParams,
@@ -44,12 +44,12 @@ function refusesCleanly(read: () => unknown): void {
 }
 
 describe("page parameter readers on arbitrary input", () => {
-  it("readTransaction returns or refuses with a plain Error", () => {
-    fc.assert(fc.property(pageValue, (value) => refusesCleanly(() => readTransaction(value, "sign"))), { numRuns: 500 });
+  it("readTransaction returns or refuses with a plain Error", async () => {
+    await fc.assert(fc.property(pageValue, (value) => refusesCleanly(() => readTransaction(value, "sign"))), { numRuns: 500 });
   });
 
-  it("readDataItem and readDataItems return or refuse with a plain Error", () => {
-    fc.assert(
+  it("readDataItem and readDataItems return or refuse with a plain Error", async () => {
+    await fc.assert(
       fc.property(pageValue, (value) => {
         refusesCleanly(() => readDataItem(value, "signDataItem"));
         refusesCleanly(() => readDataItems(value));
@@ -58,8 +58,8 @@ describe("page parameter readers on arbitrary input", () => {
     );
   });
 
-  it("readBytes returns or refuses with a plain Error in every string mode", () => {
-    fc.assert(
+  it("readBytes returns or refuses with a plain Error in every string mode", async () => {
+    await fc.assert(
       fc.property(field, fc.constantFrom("reject", "utf8", "base64url") as fc.Arbitrary<"reject" | "utf8" | "base64url">, (value, mode) =>
         refusesCleanly(() => readBytes(value, "data", mode)),
       ),
@@ -88,8 +88,8 @@ const options = fc.oneof(
 );
 
 describe("the other page parameter readers on arbitrary input", () => {
-  it("decodeProviderParams returns a plain object or refuses with a plain Error", () => {
-    fc.assert(
+  it("decodeProviderParams returns a plain object or refuses with a plain Error", async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.anything(), tagged, fc.dictionary(fc.string(), fc.oneof(tagged, fc.anything()))), (value) =>
         refusesCleanly(() => {
           const decoded = decodeProviderParams(value);
@@ -100,8 +100,8 @@ describe("the other page parameter readers on arbitrary input", () => {
     );
   });
 
-  it("readHashAlgorithm returns nothing or the one of the three hashes the page named", () => {
-    fc.assert(
+  it("readHashAlgorithm returns nothing or the one of the three hashes the page named", async () => {
+    await fc.assert(
       fc.property(options, (value) =>
         refusesCleanly(() => {
           const hash = readHashAlgorithm(value, "signMessage");
@@ -114,8 +114,8 @@ describe("the other page parameter readers on arbitrary input", () => {
     );
   });
 
-  it("readEncryptAlgorithm returns RSA-OAEP with at most a byte label", () => {
-    fc.assert(
+  it("readEncryptAlgorithm returns RSA-OAEP with at most a byte label", async () => {
+    await fc.assert(
       fc.property(options, fc.constantFrom("encrypt", "decrypt") as fc.Arbitrary<"encrypt" | "decrypt">, (value, method) =>
         refusesCleanly(() => {
           const algorithm = readEncryptAlgorithm(value, method);
@@ -128,9 +128,9 @@ describe("the other page parameter readers on arbitrary input", () => {
     );
   });
 
-  it("readProcessId returns only an Arweave id", () => {
+  it("readProcessId returns only an Arweave id", async () => {
     const nearId = fc.string({ unit: fc.constantFrom(..."AZaz09_-+/=. "), minLength: 42, maxLength: 44 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.oneof(fc.anything(), nearId), (value) =>
         refusesCleanly(() => {
           const processId = readProcessId(value, "tokenBalance");
@@ -188,9 +188,9 @@ const nearDataItem = fc.record(
 );
 
 describe("what the transaction and data item readers return", () => {
-  it("a transaction sends AR only to a real target, in whole Winston", () => {
+  it("a transaction sends AR only to a real target, in whole Winston", async () => {
     const counts = { accepted: 0, sendsAr: 0, rewarded: 0 };
-    fc.assert(
+    await fc.assert(
       fc.property(fc.oneof(pageValue, { weight: 3, arbitrary: nearTransaction }), (value) => {
         const transaction = readOrNull(() => readTransaction(value, "sign"));
         if (transaction === null) return;
@@ -216,9 +216,9 @@ describe("what the transaction and data item readers return", () => {
     expect(counts.rewarded).toBeGreaterThan(12);
   });
 
-  it("a data item has a real target and a 32-byte anchor, if any", () => {
+  it("a data item has a real target and a 32-byte anchor, if any", async () => {
     const counts = { accepted: 0, anchored: 0, targeted: 0 };
-    fc.assert(
+    await fc.assert(
       fc.property(fc.oneof(pageValue, { weight: 3, arbitrary: nearDataItem }), (value) => {
         const item = readOrNull(() => readDataItem(value, "signDataItem"));
         if (item === null) return;

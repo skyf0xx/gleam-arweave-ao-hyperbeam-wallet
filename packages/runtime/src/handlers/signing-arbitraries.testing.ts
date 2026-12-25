@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { bytesToBase64Url } from "@gleam/core";
 
 /** The arbitraries the signing property tests share: what a page can ask Gleam to sign. */
