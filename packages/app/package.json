@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@dicebear/core": "^11.2.1",
-    "@dicebear/styles": "^11.0.0",
+    "@dicebear/styles": "^11.2.1",
     "@gleam/core": "workspace:*",
     "@gleam/messaging": "workspace:*",
     "@gleam/ui": "workspace:*",
@@ -17,7 +17,7 @@
     "flag-icons": "^7.8.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tldts": "^7.6.8",
+    "tldts": "^7.6.10",
     "zod": "^4.6.7"
   },
   "devDependencies": {
