@@ -8,7 +8,7 @@ const BUILT_IN_NAMES: Readonly<Record<string, string>> = {
   "https://paralithmarkets.com/": "Paralith Markets",
   "https://www.permatell.xyz/": "PermaTell",
   "https://393345891870k.arweave.net/": "Gleam Build Factory",
-  "https://393451805910k.arweave.net/": "Gleam Uploader",
+  "https://393451805910k.arweave.net/": "Gleam Files",
 };
 
 function sortName(url: string): string {
