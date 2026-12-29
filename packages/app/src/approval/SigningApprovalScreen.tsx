@@ -7,6 +7,7 @@ import { formatWinstonAsAr } from "../screens/main-screen/src/formatWinston";
 import { errorText } from "../i18n/errors";
 import { SignedDataText } from "./SignedDataText";
 import { DataItemCard } from "../transfer-review/DataItemCard";
+import { DataSize } from "../transfer-review/DataSize";
 import { TagTiers } from "../transfer-review/TagTiers";
 import { RequestHeader } from "../transfer-review/RequestHeader";
 import { ArmingLabel } from "./ArmingLabel";
@@ -206,16 +207,17 @@ export function SigningApprovalScreen({
               </Field>
             ) : preview.decodedData === null && (preview.dataSize ?? 0) > 0 ? (
               <Field label={t("approval.data")}>
-                <span className="font-mono text-caption text-foreground">{t("approval.bytes", { size: String(preview.dataSize) })}</span>
+                <DataSize size={preview.dataSize ?? 0} tooLarge={preview.dataTooLarge} />
               </Field>
             ) : null}
 
-
-            <AddrBlock
-              label={t("approval.signingPayloadHash")}
-              copyLabel={t("approval.copySigningPayloadHash")}
-              value={preview.payloadHash}
-            />
+            {preview.payloadHash !== null ? (
+              <AddrBlock
+                label={t("approval.signingPayloadHash")}
+                copyLabel={t("approval.copySigningPayloadHash")}
+                value={preview.payloadHash}
+              />
+            ) : null}
           </>
         )}
 

@@ -149,6 +149,7 @@ export type {
 export { METHOD_PERMISSIONS, missingPermissions } from "./method-permissions";
 export type {
   SignTransactionInput,
+  ContentDigest,
   SignRequest,
   SignedTransaction,
   SignResult,

@@ -220,3 +220,50 @@ describe("request size", () => {
     expect(() => readDataItem({ data: "a", tags: [{ name: "N", value: "v".repeat(2 * MiB) }] }, "signDataItem")).toThrow(tooLarge);
   });
 });
+
+describe("data too large to send", () => {
+  const size = 5_000_000;
+  const sha384 = Buffer.alloc(48, 7).toString("base64url");
+  const data_root = Buffer.alloc(32, 7).toString("base64url");
+  const target = "vh-NTHVvlKZqRxc8LyyTNok65yQ55a_PJ1zWLb9G2JI";
+
+  it("takes a data item's SHA-384 and size in place of its data", () => {
+    const item = readDataItem({ dataDigest: { sha384, size }, tags: [{ name: "Type", value: "file" }] }, "signDataItem");
+    expect(item).toMatchObject({ digest: { hash: sha384, size }, tags: [{ name: "Type", value: "file" }] });
+    expect(item.data.byteLength).toBe(0);
+  });
+
+  it("takes a transaction's data root and size in place of its data", () => {
+    const transaction = readTransaction({ data: "", data_root, data_size: String(size), target: "", quantity: "0" }, "sign");
+    expect(transaction.digest).toEqual({ hash: data_root, size });
+  });
+
+  it("refuses to hide the data of anything with a recipient", () => {
+    expect(() => readDataItem({ dataDigest: { sha384, size }, target }, "signDataItem")).toThrow(/needs its data/);
+    expect(() => readTransaction({ data: "", data_root, data_size: String(size), target }, "sign")).toThrow(/needs the data/);
+  });
+
+  it("refuses to hide data small enough to show", () => {
+    const small = 512 * 1024;
+    expect(() => readDataItem({ dataDigest: { sha384, size: small } }, "signDataItem")).toThrow(/send the data itself/);
+    expect(() => readTransaction({ data: "", data_root, data_size: String(small) }, "sign")).toThrow(/send the data itself/);
+  });
+
+  it("counts a batch's size across its items", () => {
+    const part = { dataDigest: { sha384, size: 300 * 1024 } };
+    expect(readDataItems([part, part])).toHaveLength(2);
+    expect(() => readDataItems([part])).toThrow(/send the data itself/);
+  });
+
+  it("refuses dispatch without data, since the wallet has nothing to post", () => {
+    expect(() => readTransaction({ data: "", data_root, data_size: String(size) }, "dispatch")).toThrow(/needs the transaction's data/);
+  });
+
+  it("refuses a malformed hash or size, and data beside a hash", () => {
+    const read = (dataDigest: unknown, data?: unknown) => () => readDataItem({ data, dataDigest }, "signDataItem");
+    expect(read({ sha384: data_root, size })).toThrow(/48 bytes/);
+    for (const bad of [0, -1, 1.5, "5000000", 2 ** 53, undefined]) expect(read({ sha384, size: bad })).toThrow(/size/);
+    expect(read({ sha384, size }, "x")).toThrow(/not both/);
+    expect(() => readTransaction({ data: "", data_root: "AAAA", data_size: String(size) }, "sign")).toThrow(/32 bytes/);
+  });
+});

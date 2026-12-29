@@ -2,6 +2,7 @@ import {
   type CollectibleRef,
   type ApprovalKind,
   type ConnectAppInfo,
+  type ContentDigest,
   type DataItemInput,
   type EncryptAlgorithm,
   type NameTargetPreview,
@@ -31,6 +32,8 @@ export interface SigningRequestInput {
   unreadableNameTarget?: boolean;
   tokenImpersonating?: boolean;
   payload: Uint8Array;
+  /** A `sign` transaction's `data_root` and size, when its data was too large to send; `payload` is then empty. */
+  digest?: ContentDigest;
   tags?: Array<{ name: string; value: string }>;
   firstSeenOrHighRisk?: boolean;
   /** Resolved by the dispatcher via `ReadsHandler.getNetworkSettings()`; `ApprovalHandler` has no settings access of its own. */

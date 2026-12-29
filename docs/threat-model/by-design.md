@@ -40,6 +40,12 @@ changes the setting without users.
       signatures or decryptions users approved.
     - Pages get RSA-PSS signatures over bytes they chose without Gleam
       hashing or encoding them.
+- **Gleam signs files over 512 KB without seeing their contents.** The
+  site supplies the hash.
+  - _Still a finding if:_
+    - Requests signed this way name a recipient or move AR or tokens.
+    - Approvals omit that the contents are too large to display.
+    - Sites get a smaller request signed by its hash.
 - **A site's connection follows the active wallet.**
   - _Still a finding if:_
     - Sites with only "See your address" learn the addresses of wallets

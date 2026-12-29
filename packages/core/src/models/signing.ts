@@ -18,6 +18,16 @@ import type { Tag } from "./tag";
  */
 
 /**
+ * Stands in for data too large to send to the wallet. `hash` is what the
+ * signature commits to, base64url: a transaction's `data_root`, or the
+ * SHA-384 of a data item's data. `size` is the data's length in bytes.
+ */
+export interface ContentDigest {
+  hash: string;
+  size: number;
+}
+
+/**
  * A dApp's transaction, ready for `arweave-js`'s `createTransaction`. `data`
  * is standard base64 and `tags` are plain UTF-8 text; arweave-js base64url-
  * encodes the tags again when it builds the transaction. `reward` and
@@ -25,6 +35,8 @@ import type { Tag } from "./tag";
  */
 export interface SignTransactionInput {
   data?: string;
+  /** Set when the data was too large to send; `data` is then empty. */
+  digest?: ContentDigest;
   target?: string;
   quantity?: string;
   tags?: Tag[];
@@ -81,6 +93,8 @@ export interface DispatchResult {
 /** `data` is standard base64; tags are plain text. */
 export interface DataItemInput {
   data: string;
+  /** Set when the data was too large to send; `data` is then empty. */
+  digest?: ContentDigest;
   tags?: Tag[];
   target?: string;
   anchor?: string;

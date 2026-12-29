@@ -4,6 +4,7 @@ import {
   type ApprovalRequest,
   type ConnectAppInfo,
   type ConnectApprovalPreview,
+  type ContentDigest,
   type PermissionType,
   type ScanAttestationApprovalPreview,
   type SigningApprovalPreview,
@@ -50,6 +51,13 @@ function dataPreview(payload: Uint8Array): { decodedData: string | null; dataTru
   if (text.length <= DATA_PREVIEW_CHARS) return { decodedData: text };
   const cut = /[\uD800-\uDBFF]/.test(text[DATA_PREVIEW_CHARS - 1]!) ? DATA_PREVIEW_CHARS - 1 : DATA_PREVIEW_CHARS;
   return { decodedData: `${text.slice(0, cut)}…`, dataTruncated: true };
+}
+
+type ContentPreview = Pick<SigningApprovalPreview, "decodedData" | "dataTruncated" | "dataTooLarge" | "dataSize" | "payloadHash">;
+
+async function contentPreview(payload: Uint8Array, digest: ContentDigest | undefined): Promise<ContentPreview> {
+  if (digest) return { decodedData: null, dataTooLarge: true, dataSize: digest.size, payloadHash: null };
+  return { ...dataPreview(payload), dataSize: payload.byteLength, payloadHash: await sha256Hex(payload) };
 }
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
@@ -113,7 +121,6 @@ async function buildDataItemPreviews(
 ): Promise<SigningApprovalPreview["items"]> {
   return Promise.all(
     dataItems.map(async (item, index) => {
-      const bytes = base64ToBytes(item.data);
       const tags = item.tags ?? [];
       const transfer = readAoTransferMessage({ target: item.target, tags });
       const metadata = tokenMetadata?.[index] ?? null;
@@ -124,11 +131,9 @@ async function buildDataItemPreviews(
           ? { id: transfer.processId }
           : null;
       return {
-        ...dataPreview(bytes),
-        dataSize: bytes.byteLength,
+        ...(await contentPreview(base64ToBytes(item.data), item.digest)),
         tags,
         target: item.target ?? null,
-        payloadHash: await sha256Hex(bytes),
         transfer:
           transfer?.kind === "transfer"
             ? {
@@ -149,7 +154,6 @@ async function buildDataItemPreviews(
 
 export async function buildSigningPreview(input: SigningRequestInput): Promise<SigningApprovalPreview> {
   if (input.kind === "scanAttestation") throw new Error(dappError("A scan attestation has its own preview."));
-  const payloadHash = await sha256Hex(input.payload);
   const signedItems =
     input.kind === "signDataItem"
       ? input.dataItems?.slice(0, 1)
@@ -169,10 +173,8 @@ export async function buildSigningPreview(input: SigningRequestInput): Promise<S
     ...(input.unreadableTokenTransfer ? { unreadableTokenTransfer: true } : {}),
     ...(input.unreadableNameTarget ? { unreadableNameTarget: true } : {}),
     ...(input.tokenImpersonating ? { tokenImpersonating: true } : {}),
-    ...dataPreview(input.payload),
-    dataSize: input.payload.byteLength,
+    ...(await contentPreview(input.payload, input.digest)),
     tags: input.tags ?? [],
-    payloadHash,
     items: signedItems ? await buildDataItemPreviews(signedItems, input.itemTokenMetadata) : null,
   };
 }

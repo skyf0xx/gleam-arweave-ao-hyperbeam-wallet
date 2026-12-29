@@ -3,6 +3,8 @@ import {
   bytesToBase64Url,
   readDataItemFields,
   type CollectibleRef,
+  type CompletePayload,
+  type ContentDigest,
   type DeviceSigningSummary,
   type UnsignedPayload,
 } from "@gleam/core";
@@ -43,7 +45,7 @@ export function decodeTransactionTag(tag: { name: string; value: string }): { na
 }
 
 /** `collectibleId` is the collectible the approved preview named, if any. A transfer of 1 shows as a collectible only for that asset, never for a fungible token. */
-export function summarize(payload: UnsignedPayload, collectibleId?: string | null): DeviceSigningSummary {
+export function summarize(payload: CompletePayload, collectibleId?: string | null): DeviceSigningSummary {
   if (payload.kind === "message") {
     return { kind: "message", text: messageText(payload.data), size: payload.data.byteLength };
   }
@@ -109,21 +111,40 @@ export function mismatch(field: string): never {
   throw new Error(userErrorMessage("approvalMismatch", { field }));
 }
 
-export interface ExpectedTransaction {
+interface ExpectedTransactionHeader {
   target: string;
   quantity: string;
   tags: Array<{ name: string; value: string }>;
-  data: Uint8Array;
   reward: string;
+}
+
+export interface ExpectedTransaction extends ExpectedTransactionHeader {
+  data: Uint8Array;
+}
+
+function checkTransactionHeader(transaction: (CompletePayload & { kind: "transaction" })["transaction"], expected: ExpectedTransactionHeader): void {
+  if (transaction.target !== expected.target) mismatch("recipient");
+  if (normalizedQuantity(transaction.quantity) !== normalizedQuantity(expected.quantity)) mismatch("amount");
+  if (!sameTags(transaction.tags.map(decodeTransactionTag), expected.tags)) mismatch("tags");
+  if (transaction.reward !== expected.reward) mismatch("fee");
 }
 
 export function checkTransaction(payload: UnsignedPayload | undefined, expected: ExpectedTransaction): void {
   const transaction = transactionOf(payload).transaction;
-  if (transaction.target !== expected.target) mismatch("recipient");
-  if (normalizedQuantity(transaction.quantity) !== normalizedQuantity(expected.quantity)) mismatch("amount");
-  if (!sameTags(transaction.tags.map(decodeTransactionTag), expected.tags)) mismatch("tags");
+  checkTransactionHeader(transaction, expected);
   if (transaction.data !== bytesToBase64Url(expected.data)) mismatch("data");
-  if (transaction.reward !== expected.reward) mismatch("fee");
+}
+
+/** A transaction signed without its data. It moves nothing: no target and no AR. */
+export function checkHashedTransaction(
+  payload: UnsignedPayload | undefined,
+  expected: Pick<ExpectedTransaction, "tags" | "reward"> & { digest: ContentDigest },
+): void {
+  if (payload?.kind !== "hashedTransaction") mismatch("data");
+  const { transaction } = payload;
+  checkTransactionHeader(transaction, { ...expected, target: "", quantity: "0" });
+  const { hash, size } = expected.digest;
+  if (transaction.data !== "" || transaction.data_root !== hash || transaction.data_size !== String(size)) mismatch("data");
 }
 
 export interface ExpectedDataItem {
@@ -133,12 +154,27 @@ export interface ExpectedDataItem {
   anchor?: string;
 }
 
-export function checkDataItem(payload: UnsignedPayload | undefined, expected: ExpectedDataItem): void {
-  const fields = readDataItemFields(dataItemOf(payload));
+function checkDataItemFields(raw: Uint8Array, expected: ExpectedDataItem): void {
+  const fields = readDataItemFields(raw);
   if (fields.target !== expected.target) mismatch("target");
   if (!sameTags(fields.tags, expected.tags)) mismatch("tags");
   if (bytesToBase64Url(fields.data) !== bytesToBase64Url(expected.data)) mismatch("data");
   if (expected.anchor !== undefined && fields.anchor !== expected.anchor) mismatch("anchor");
+}
+
+export function checkDataItem(payload: UnsignedPayload | undefined, expected: ExpectedDataItem): void {
+  checkDataItemFields(dataItemOf(payload), expected);
+}
+
+/** A data item signed without its data. It names no target. */
+export function checkHashedDataItem(
+  payload: UnsignedPayload | undefined,
+  expected: Pick<ExpectedDataItem, "tags" | "anchor"> & { digest: ContentDigest },
+): void {
+  if (payload?.kind !== "hashedDataItem") mismatch("data");
+  const { hash, size } = expected.digest;
+  if (payload.digest.hash !== hash || payload.digest.size !== size) mismatch("data");
+  checkDataItemFields(payload.raw, { ...expected, target: "", data: new Uint8Array() });
 }
 
 export function transactionOf(payload: UnsignedPayload | undefined): UnsignedPayload & { kind: "transaction" } {

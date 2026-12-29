@@ -29,6 +29,7 @@ import {
 import type { PAGE_METHODS, PageParams } from "../dispatch/methods";
 import { dappError } from "../dapp-error";
 import type { ApprovalHandler } from "./approval";
+import { HARDWARE_FILE_TOO_LARGE } from "./approval-payloads";
 import type { ConnectedNotice } from "./connected-notice";
 import type { ProviderDataItem, ProviderTransaction } from "./provider-params";
 import type { ReadsHandler } from "./reads";
@@ -102,6 +103,11 @@ export interface ProviderDeps {
   connectedNotice: Pick<ConnectedNotice, "connectedSilently" | "disarm">;
   resolveTokenPreview(address: string, processId: string): Promise<TokenPreview>;
   quoteTokenTransferFee(processId: string): Promise<Winston | null>;
+}
+
+/** Before the window opens, so the user isn't asked to approve what the device then can't sign. */
+function refuseOnHardware(wallet: GrantedCall["wallet"]): void {
+  if (wallet && isHardwareWalletMethod(wallet.method)) throw new Error(HARDWARE_FILE_TOO_LARGE);
 }
 
 export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
@@ -295,14 +301,16 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     transaction: ProviderTransaction,
     { origin, wallet, activeWalletId, requestApproval }: GrantedCall & ApprovalCall,
   ): Promise<unknown> {
+    if (transaction.digest) refuseOnHardware(wallet);
     const settings = await reads.getNetworkSettings();
     const { gatewayUrl } = settings;
+    const dataSize = transaction.digest?.size ?? transaction.data.byteLength;
     // A token transfer moves no AR, so it's read from the transaction's own tags instead; unreadable ones show as plain, warned.
     const l1 = transaction.target
       ? {
           target: transaction.target,
           quantity: transaction.quantity ?? "0",
-          data_size: String(transaction.data.byteLength),
+          data_size: String(dataSize),
           tags: transaction.tags,
         }
       : null;
@@ -320,12 +328,12 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     // Without a reward, the previewed quote becomes it, so a gateway can't charge more than approved. A bundled dispatch has no fee.
     const bundled =
       kind === "dispatch" &&
-      dispatchesViaBundler(transaction, transaction.data.byteLength, {
+      dispatchesViaBundler(transaction, dataSize, {
         viaBundler: capabilitiesFor(wallet?.method ?? "jwk").dispatchViaBundler,
       });
     const fee = bundled
       ? null
-      : (transaction.reward ?? (await estimateFee(gatewayUrl, transaction.target, transaction.data.byteLength)).fee);
+      : (transaction.reward ?? (await estimateFee(gatewayUrl, transaction.target, dataSize)).fee);
     // The displayed fee folds in the winston a token transfer or a name change carries; the signed reward stays `fee`.
     const carried = name ? NAME_TARGET_WINSTON : (tokenTransfer?.value ?? "0");
     const shownFee = fee !== null && carried !== "0" ? (BigInt(fee) + BigInt(carried)).toString() : fee;
@@ -353,6 +361,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       ...(name ? { nameTarget: { ...name, label: nameLabel } } : {}),
       fee: shownFee,
       payload: transaction.data,
+      ...(transaction.digest ? { digest: transaction.digest } : {}),
       tags: transaction.tags,
       gatewayUrl,
       ...(bundled ? { bundlerUrl: bundlerUrlOf(settings) } : {}),
@@ -368,6 +377,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
     items: ProviderDataItem[],
     { origin, wallet, activeWalletId, requestApproval }: GrantedCall & ApprovalCall,
   ): Promise<unknown> {
+    if (items.some((item) => item.digest)) refuseOnHardware(wallet);
     const [first] = items;
     const signed = kind === "signDataItem" ? items.slice(0, 1) : items;
     const itemTokenMetadata = await Promise.all(
@@ -384,6 +394,7 @@ export function createProviderHandlers(deps: ProviderDeps): ProviderHandlers {
       tags: first!.tags,
       dataItems: items.map((item) => ({
         data: bytesToBase64(item.data),
+        ...(item.digest ? { digest: item.digest } : {}),
         tags: item.tags,
         target: item.target,
         anchor: item.anchor,

@@ -5,6 +5,7 @@ import {
   encodeTaggedBinary,
   type ProviderSurfaceMethod,
 } from "@gleam/messaging/src/page-protocol.ts";
+import { digestItems, mayNeedDigests, transactionWithoutData } from "./content-digest";
 import type { ProviderTransport } from "./transport";
 
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -26,6 +27,12 @@ function serializeTransaction(transaction: unknown): unknown {
     return (candidate as { toJSON: () => unknown }).toJSON();
   }
   return transaction;
+}
+
+function serializeForSigning(transaction: unknown): unknown {
+  const candidate = transaction as Parameters<typeof transactionWithoutData>[0] | null | undefined;
+  const header = typeof candidate?.toJSON === "function" ? transactionWithoutData(candidate) : null;
+  return header ?? serializeTransaction(transaction);
 }
 
 /**
@@ -175,7 +182,7 @@ export class GleamProvider {
   }
 
   async sign(transaction?: unknown, options?: unknown): Promise<unknown> {
-    const signed = await this.callWithOptions("sign", { transaction: serializeTransaction(transaction) }, options);
+    const signed = await this.callWithOptions("sign", { transaction: serializeForSigning(transaction) }, options);
     return keepCallerTags(transaction, signed);
   }
 
@@ -208,8 +215,12 @@ export class GleamProvider {
   }
 
   /** Resolves to the raw signed item as an `ArrayBuffer`, as Wander does. */
-  signDataItem(dataItem?: unknown, options?: unknown): Promise<unknown> {
-    return this.callWithOptions("signDataItem", { dataItem }, options);
+  async signDataItem(dataItem?: unknown, options?: unknown): Promise<unknown> {
+    const items = [dataItem];
+    if (!mayNeedDigests(items)) return this.callWithOptions("signDataItem", { dataItem }, options);
+    const digested = await digestItems(items);
+    const signed = await this.callWithOptions("signDataItem", { dataItem: digested.items[0] }, options);
+    return (digested.join([signed]) as unknown[])[0];
   }
 
   /** Not part of ArConnect's own surface, so no `options`/`signal` parameter. */
@@ -242,7 +253,9 @@ export class GleamProvider {
   }
 
   /** Resolves to one `ArrayBuffer` per item, in order. */
-  batchSignDataItem(dataItems?: unknown, options?: unknown): Promise<unknown> {
-    return this.callWithOptions("batchSignDataItem", { dataItems }, options);
+  async batchSignDataItem(dataItems?: unknown, options?: unknown): Promise<unknown> {
+    if (!mayNeedDigests(dataItems)) return this.callWithOptions("batchSignDataItem", { dataItems }, options);
+    const digested = await digestItems(dataItems);
+    return digested.join(await this.callWithOptions("batchSignDataItem", { dataItems: digested.items }, options));
   }
 }

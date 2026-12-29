@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as fc from "fast-check";
-import { base64UrlToBytes, bytesToBase64Url, readDataItemFields, type SigningApprovalPreview, type UnsignedPayload } from "@gleam/core";
-import { InMemoryStorage } from "../../testing";
+import { base64UrlToBytes, bytesToBase64Url, readDataItemFields, type SigningApprovalPreview, type CompletePayload } from "@gleam/core";
 import { PAGE_METHODS, parseParams } from "../dispatch/methods";
-import { ApprovalHandler } from "./approval";
+import { isCompletePayload, prepareDappPayloads } from "./approval-payloads";
 import { assertPreparedMatches } from "./approval-prepared";
 import { buildSigningPreview, previewCollectibleId } from "./approval-preview";
 import type { SigningRequestInput } from "./approval-types";
@@ -96,15 +95,9 @@ async function approvalInputFor(
   return captured!;
 }
 
-const approvals = new ApprovalHandler(
-  new InMemoryStorage(),
-  {} as ConstructorParameters<typeof ApprovalHandler>[1],
-  { present: async () => {}, focus: async () => {}, dismiss: async () => {}, onDismissed: () => () => {} },
-);
-
-/** What the approval handler prepares for a keyfile wallet: its own private `prepareDappPayloads`, called as signing calls it. */
-function prepare(input: SigningRequestInput): Promise<UnsignedPayload[]> {
-  return approvals["prepareDappPayloads"](OWNER, "jwk", input);
+/** What the approval handler prepares for a keyfile wallet. */
+async function prepare(input: SigningRequestInput): Promise<CompletePayload[]> {
+  return (await prepareDappPayloads(OWNER, "jwk", input)).filter(isCompletePayload);
 }
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
@@ -152,7 +145,7 @@ const pageDataItem = fc.record(
 );
 
 /** The device step reads the same recipient, amount and fee out of the bytes as the preview shows. */
-function expectTransactionAgrees(preview: SigningApprovalPreview, payload: UnsignedPayload): string {
+function expectTransactionAgrees(preview: SigningApprovalPreview, payload: CompletePayload): string {
   const summary = summarize(payload, previewCollectibleId(preview));
   expectSummaryAgrees(preview, summary);
   return summary.kind;
@@ -231,7 +224,7 @@ describe("a sign or dispatch preview names what the prepared bytes say", () => {
           expect(await sha256Hex(base64UrlToBytes(signed.data))).toBe(preview.payloadHash);
           expect(signed.data_size).toBe(String(preview.dataSize));
         } else {
-          const fields = readDataItemFields((payload as UnsignedPayload & { kind: "dataItem" }).raw);
+          const fields = readDataItemFields((payload as CompletePayload & { kind: "dataItem" }).raw);
           expect(fields.tags).toEqual(preview.tags);
           expect(await sha256Hex(fields.data)).toBe(preview.payloadHash);
         }
@@ -267,7 +260,7 @@ describe("a data item preview names what each prepared item says", () => {
         expect(preview.items).toHaveLength(payloads.length);
         for (const [index, shown] of preview.items!.entries()) {
           const payload = payloads[index]!;
-          const fields = readDataItemFields((payload as UnsignedPayload & { kind: "dataItem" }).raw);
+          const fields = readDataItemFields((payload as CompletePayload & { kind: "dataItem" }).raw);
           expect(shown.target).toBe(fields.target || null);
           expect(shown.tags).toEqual(fields.tags);
           expect(shown.dataSize).toBe(fields.data.byteLength);

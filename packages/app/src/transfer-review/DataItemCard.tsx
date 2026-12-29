@@ -2,6 +2,7 @@ import { useT } from "../i18n";
 import { SignedDataText } from "../approval/SignedDataText";
 import { TagTiers } from "./TagTiers";
 import type { OtherItem } from "./model";
+import { DataSize } from "./DataSize";
 import { Field } from "./FieldLabel";
 
 export function DataItemCard({
@@ -42,13 +43,15 @@ export function DataItemCard({
         </Field>
       ) : item.decodedData === null && (item.dataSize ?? 0) > 0 ? (
         <Field label={t("approval.data")} className="gap-1">
-          <span className="font-mono text-caption text-foreground">{t("approval.bytes", { size: String(item.dataSize) })}</span>
+          <DataSize size={item.dataSize ?? 0} tooLarge={item.dataTooLarge} />
         </Field>
       ) : null}
 
-      <Field label={t("approval.payloadHash")} className="gap-1">
-        <span className="break-all font-mono text-caption text-foreground">{item.payloadHash}</span>
-      </Field>
+      {item.payloadHash !== null ? (
+        <Field label={t("approval.payloadHash")} className="gap-1">
+          <span className="break-all font-mono text-caption text-foreground">{item.payloadHash}</span>
+        </Field>
+      ) : null}
     </div>
   );
 }

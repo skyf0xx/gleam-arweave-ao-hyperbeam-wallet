@@ -2,6 +2,7 @@ import {
   base64ToBytes,
   bytesToBase64,
   bytesToBase64Url,
+  type CompletePayload,
   type DeviceSigningPayload,
   type SignTransactionInput,
   type UnsignedPayload,
@@ -12,6 +13,8 @@ import {
   assertNameTargetMatches,
   assertTransferMatches,
   checkDataItem,
+  checkHashedDataItem,
+  checkHashedTransaction,
   checkTransaction,
   mismatch,
 } from "./prepared-check";
@@ -35,6 +38,11 @@ export function assertPreparedMatches(input: SigningRequestInput, payloads: Unsi
     case "sign":
     case "dispatch": {
       const [payload] = payloads;
+      if (input.digest) {
+        if (input.kind !== "sign" || input.target || input.reward === undefined) mismatch("data");
+        checkHashedTransaction(payload, { tags: plainTags(input.tags), reward: input.reward, digest: input.digest });
+        return;
+      }
       // The approval chose the kind, so the builder can't: a dispatch it
       // bundled carries no reward, and everything else is an L1
       // transaction with the reward the preview showed.
@@ -56,14 +64,16 @@ export function assertPreparedMatches(input: SigningRequestInput, payloads: Unsi
     case "batchSignDataItem": {
       const items = input.kind === "signDataItem" ? (input.dataItems ?? []).slice(0, 1) : (input.dataItems ?? []);
       if (payloads.length !== items.length) mismatch("item count");
-      items.forEach((item, index) =>
-        checkDataItem(payloads[index], {
-          target: item.target ?? "",
-          tags: plainTags(item.tags),
-          data: base64ToBytes(item.data),
-          anchor: item.anchor ?? "",
-        }),
-      );
+      items.forEach((item, index) => {
+        const tags = plainTags(item.tags);
+        const anchor = item.anchor ?? "";
+        if (item.digest) {
+          if (item.target) mismatch("target");
+          checkHashedDataItem(payloads[index], { tags, anchor, digest: item.digest });
+        } else {
+          checkDataItem(payloads[index], { target: item.target ?? "", tags, data: base64ToBytes(item.data), anchor });
+        }
+      });
       return;
     }
     case "transferAoTokens":
@@ -117,7 +127,7 @@ export function assertPreparedMatches(input: SigningRequestInput, payloads: Unsi
   }
 }
 
-export function toWirePayload(payload: UnsignedPayload): DeviceSigningPayload {
+export function toWirePayload(payload: CompletePayload): DeviceSigningPayload {
   switch (payload.kind) {
     case "transaction":
       return { kind: "transaction", transaction: payload.transaction };
@@ -131,6 +141,7 @@ export function toWirePayload(payload: UnsignedPayload): DeviceSigningPayload {
 export function transactionInputOf(input: SigningRequestInput): SignTransactionInput {
   return {
     data: bytesToBase64(input.payload),
+    digest: input.digest,
     target: input.target,
     quantity: input.quantity,
     tags: input.tags,

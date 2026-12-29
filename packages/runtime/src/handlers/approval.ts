@@ -3,19 +3,10 @@ import {
   base64ToBytes,
   base64UrlToBytes,
   bytesToBase64Url,
-  capabilitiesFor,
   decrypt,
   DEFAULT_BUNDLER_URL,
   encrypt,
-  finishDataItem,
-  finishDataItems,
-  finishDispatch,
-  finishSignTransaction,
   isHardwareWalletMethod,
-  prepareDataItem,
-  prepareDataItems,
-  prepareDispatch,
-  prepareSignTransaction,
   HARDWARE_MESSAGE_HASH,
   signMessage as vaultSignMessage,
   signPayloadWithSigner,
@@ -24,11 +15,11 @@ import {
   type ApprovalPresenterPort,
   type ApprovalPreview,
   type ApprovalRequest,
+  type CompletePayload,
   type Grant,
   type HardwareDevice,
   type HardwareWalletMethod,
   type NameTargetRequest,
-  type WalletMethod,
   type PermissionType,
   type StoragePort,
   type UnsignedPayload,
@@ -47,7 +38,7 @@ import type { SubmitTransferRequest } from "./transfer";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
 import { safeSiteIconUrl } from "./site-wallet";
 import { dappError } from "../dapp-error";
-import { dataItemOf, summarize, transactionOf } from "./prepared-check";
+import { summarize } from "./prepared-check";
 import { GrantStore } from "./approval-grants";
 import {
   ApprovalDeclinedError,
@@ -93,8 +84,8 @@ import {
   textDecoder,
   toArrayBuffer,
   toWirePayload,
-  transactionInputOf,
 } from "./approval-prepared";
+import { finishDappPayloads, HARDWARE_FILE_TOO_LARGE, isCompletePayload, prepareDappPayloads } from "./approval-payloads";
 import {
   buildAddTokenPreview,
   buildConnectPreview,
@@ -396,7 +387,7 @@ export class ApprovalHandler {
     const view = source ? { ...request, signingWallet: { id: source.id, address: source.address } } : request;
     if (!entry.device || !entry.walletId) return view;
     const wallet = await this.hardwareWallet(entry.walletId);
-    const payloads = fromStored(entry.device.payloads) as UnsignedPayload[];
+    const payloads = fromStored(entry.device.payloads) as CompletePayload[];
     return {
       ...view,
       device: {
@@ -513,6 +504,7 @@ export class ApprovalHandler {
     const wallet = await this.hardwareWallet(walletId);
     const payloads = await this.prepareDevicePayloads(walletId, wallet, input);
     assertPreparedMatches(input, payloads, wallet.address);
+    if (!payloads.every(isCompletePayload)) throw new Error(HARDWARE_FILE_TOO_LARGE);
     const device: PendingDeviceSigning = {
       payloads: toStored(payloads),
       deadline: this.deviceDeadline(entry.request),
@@ -635,61 +627,6 @@ export class ApprovalHandler {
     return { method: wallet.method, device: wallet.device ?? null, address: wallet.address, publicKey: wallet.publicKey };
   }
 
-  private async prepareDappPayloads(
-    owner: string,
-    method: WalletMethod,
-    input: SigningRequestInput,
-  ): Promise<UnsignedPayload[]> {
-    switch (input.kind) {
-      case "sign":
-        return [
-          {
-            kind: "transaction",
-            transaction: await prepareSignTransaction(this.requireGatewayUrl(input), owner, transactionInputOf(input)),
-          },
-        ];
-      case "dispatch": {
-        const { dispatchViaBundler: viaBundler } = capabilitiesFor(method);
-        return [await prepareDispatch(this.requireGatewayUrl(input), owner, transactionInputOf(input), { viaBundler })];
-      }
-      case "signDataItem": {
-        const [dataItem] = input.dataItems ?? [];
-        if (!dataItem) throw new Error(dappError("signDataItem requires a data item."));
-        return [{ kind: "dataItem", raw: prepareDataItem(owner, dataItem) }];
-      }
-      case "batchSignDataItem": {
-        const items = input.dataItems ?? [];
-        if (items.length === 0) throw new Error(dappError("batchSignDataItem requires at least one data item."));
-        return prepareDataItems(owner, items).map((raw) => ({ kind: "dataItem", raw }));
-      }
-      default:
-        throw new Error(dappError(`"${input.kind}" isn't a dApp signing request.`));
-    }
-  }
-
-  private async finishDappPayloads(
-    owner: string,
-    input: SigningRequestInput,
-    payloads: UnsignedPayload[],
-    signatures: Uint8Array[],
-  ): Promise<unknown> {
-    const [payload] = payloads;
-    const [signature] = signatures;
-    switch (input.kind) {
-      case "sign":
-        return finishSignTransaction(transactionOf(payload).transaction, signature!, owner);
-      case "dispatch":
-        return finishDispatch(this.requireGatewayUrl(input), input.bundlerUrl ?? this.bundlerUrl, payload!, signature!, owner);
-      case "signDataItem":
-        // Matches Wander: aoconnect's createDataItemSigner expects the raw signed item as an ArrayBuffer.
-        return toArrayBuffer(await finishDataItem(dataItemOf(payload), signature!, owner));
-      case "batchSignDataItem":
-        return (await finishDataItems(payloads.map(dataItemOf), signatures, owner)).map(toArrayBuffer);
-      default:
-        throw new Error(dappError(`"${input.kind}" isn't a dApp signing request.`));
-    }
-  }
-
   private async prepareDevicePayloads(
     walletId: string,
     wallet: HardwareWalletInfo,
@@ -701,7 +638,7 @@ export class ApprovalHandler {
       case "dispatch":
       case "signDataItem":
       case "batchSignDataItem":
-        return this.prepareDappPayloads(owner, wallet.method, input);
+        return prepareDappPayloads(owner, wallet.method, input);
       case "transferAoTokens":
       case "transfer":
         return [await this.deviceTransfers().prepareDeviceTransfer(this.transferRequestOf(walletId, input), owner)];
@@ -737,7 +674,7 @@ export class ApprovalHandler {
       case "dispatch":
       case "signDataItem":
       case "batchSignDataItem":
-        return this.finishDappPayloads(owner, input, payloads, signatures);
+        return finishDappPayloads(this.bundlerUrl, owner, input, payloads, signatures);
       case "transferAoTokens":
       case "transfer": {
         const { txId } = await this.deviceTransfers().finishDeviceTransfer(
@@ -952,11 +889,11 @@ export class ApprovalHandler {
       case "signDataItem":
       case "batchSignDataItem": {
         const method = (await this.keySession.getWalletMethod(walletId)) ?? "jwk";
-        const payloads = await this.prepareDappPayloads(signer.owner, method, input);
+        const payloads = await prepareDappPayloads(signer.owner, method, input);
         assertPreparedMatches(input, payloads, signer.address);
         const signatures: Uint8Array[] = [];
         for (const payload of payloads) signatures.push(await signPayloadWithSigner(payload, signer));
-        return this.finishDappPayloads(signer.owner, input, payloads, signatures);
+        return finishDappPayloads(this.bundlerUrl, signer.owner, input, payloads, signatures);
       }
 
       case "decrypt": {
@@ -986,13 +923,6 @@ export class ApprovalHandler {
         throw new Error(dappError(`Unhandled signing kind "${String(exhaustiveCheck)}".`));
       }
     }
-  }
-
-  private requireGatewayUrl(input: SigningRequestInput): string {
-    if (!input.gatewayUrl) {
-      throw new Error(dappError(`"${input.kind}" requires a gateway URL to construct the transaction.`));
-    }
-    return input.gatewayUrl;
   }
 
   /** Mirrors `submitTransfer`'s `{ txId }`, under the field name a dApp's ArConnect-compatible `dispatch()` expects. */

@@ -4,6 +4,7 @@ import { signRsaPss, verifyRsaPss } from "./rsa-pss";
 import { userErrorMessage } from "../models/user-errors";
 import { isArweaveId } from "../models/arweave-id";
 import { concatBytes, sha256 } from "../models/bytes";
+import type { ContentDigest } from "../models/signing";
 
 /**
  * ANS-104 data items using RSA-PSS signatures, built from plain byte
@@ -47,6 +48,7 @@ const OWNER_LENGTH = 512;
 const TARGET_LENGTH = 32;
 const ANCHOR_LENGTH = 32;
 const MAX_TAG_BYTES = 4096;
+const SHA384_LENGTH = 48;
 
 const encoder = new TextEncoder();
 
@@ -102,10 +104,19 @@ async function sha384(data: Bytes): Promise<Bytes> {
   return new Uint8Array(await crypto.subtle.digest("SHA-384", data));
 }
 
-async function deepHash(chunks: Bytes[]): Promise<Bytes> {
-  let accumulator = await sha384(encoder.encode(`list${chunks.length}`));
-  for (const chunk of chunks) {
-    const blobHash = await sha384(concatBytes(await sha384(encoder.encode(`blob${chunk.byteLength}`)), await sha384(chunk)));
+interface BlobDigest {
+  size: number;
+  sha384: Bytes;
+}
+
+async function blobDigest(data: Bytes): Promise<BlobDigest> {
+  return { size: data.byteLength, sha384: await sha384(data) };
+}
+
+async function deepHash(blobs: BlobDigest[]): Promise<Bytes> {
+  let accumulator = await sha384(encoder.encode(`list${blobs.length}`));
+  for (const blob of blobs) {
+    const blobHash = await sha384(concatBytes(await sha384(encoder.encode(`blob${blob.size}`)), blob.sha384));
     accumulator = await sha384(concatBytes(accumulator, blobHash));
   }
   return accumulator;
@@ -242,18 +253,23 @@ export function readDataItemFields(raw: Uint8Array): { target: string; anchor: s
   };
 }
 
-export async function dataItemSignatureData(raw: Uint8Array): Promise<Bytes> {
+function digestOf({ hash, size }: ContentDigest): BlobDigest {
+  const digest = base64UrlToBytes(hash);
+  if (digest.byteLength !== SHA384_LENGTH || !Number.isSafeInteger(size) || size <= 0) {
+    throw new Error("Not a valid data item digest.");
+  }
+  return { size, sha384: digest };
+}
+
+/**
+ * The hash a signer signs. With `digest`, `raw` is the item up to its
+ * data, and the digest stands in for the data that follows it.
+ */
+export async function dataItemSignatureData(raw: Uint8Array, digest?: ContentDigest): Promise<Bytes> {
   const { owner, target, anchor, tags, data } = parseDataItem(raw);
-  return deepHash([
-    encoder.encode("dataitem"),
-    encoder.encode("1"),
-    encoder.encode(String(SIGNATURE_TYPE)),
-    owner,
-    target,
-    anchor,
-    tags,
-    data,
-  ]);
+  if (digest && data.byteLength > 0) throw new Error("A data item signed by its digest can't also carry data.");
+  const header = [encoder.encode("dataitem"), encoder.encode("1"), encoder.encode(String(SIGNATURE_TYPE)), owner, target, anchor, tags];
+  return deepHash([...(await Promise.all(header.map(blobDigest))), digest ? digestOf(digest) : await blobDigest(data)]);
 }
 
 function sameOwner(a: string, b: string): boolean {
@@ -272,13 +288,14 @@ export async function verifyDataItemSignature(
   unsigned: Uint8Array,
   signature: Uint8Array,
   ownerB64Url: string,
+  digest?: ContentDigest,
 ): Promise<boolean> {
   if (signature.byteLength !== SIGNATURE_LENGTH) return false;
   let owner: string;
   let message: Bytes;
   try {
     owner = dataItemOwner(unsigned);
-    message = await dataItemSignatureData(unsigned);
+    message = await dataItemSignatureData(unsigned, digest);
   } catch {
     return false;
   }
@@ -290,8 +307,9 @@ export async function applyDataItemSignature(
   unsigned: Uint8Array,
   signature: Uint8Array,
   expectedOwner: string,
+  digest?: ContentDigest,
 ): Promise<SignedDataItem> {
-  if (!(await verifyDataItemSignature(unsigned, signature, expectedOwner))) {
+  if (!(await verifyDataItemSignature(unsigned, signature, expectedOwner, digest))) {
     throw new Error(userErrorMessage("dataItemSignatureMismatch"));
   }
   const raw = new Uint8Array(unsigned);
@@ -299,11 +317,11 @@ export async function applyDataItemSignature(
   return { id: bytesToBase64Url(await sha256(new Uint8Array(signature))), raw };
 }
 
-export async function signDataItemWithSigner(unsigned: Uint8Array, signer: Signer): Promise<Bytes> {
+export async function signDataItemWithSigner(unsigned: Uint8Array, signer: Signer, digest?: ContentDigest): Promise<Bytes> {
   if (!sameOwner(dataItemOwner(unsigned), signer.owner)) {
     throw new Error(userErrorMessage("dataItemOwnerMismatch"));
   }
-  const signature = await signRsaPss(signer, await dataItemSignatureData(unsigned));
+  const signature = await signRsaPss(signer, await dataItemSignatureData(unsigned, digest));
   if (signature.byteLength !== SIGNATURE_LENGTH) {
     throw new Error(`Expected a ${SIGNATURE_LENGTH}-byte RSA-PSS signature, got ${signature.byteLength} bytes.`);
   }

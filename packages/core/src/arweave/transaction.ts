@@ -7,6 +7,8 @@ import { signRsaPss, verifyRsaPss } from "./rsa-pss";
 import { userErrorMessage } from "../models/user-errors";
 import { isRecord } from "../models/guards";
 import { sha256 } from "../models/bytes";
+import { isArweaveId } from "../models/arweave-id";
+import type { ContentDigest } from "../models/signing";
 import { isSuccessStatus } from "../models/http";
 
 /**
@@ -102,6 +104,26 @@ export async function buildUnsignedTransaction(
   return toJson(transaction);
 }
 
+/** An unsigned transaction for data only the caller holds: `digest` names it, and `data` stays empty. */
+export async function buildHashedTransaction(
+  gatewayUrl: string,
+  ownerB64Url: string,
+  attributes: TransactionAttributes & { reward: string },
+  digest: ContentDigest,
+  tags: Tag[] = [],
+): Promise<ArweaveTransactionJson> {
+  const header = await buildUnsignedTransaction(gatewayUrl, ownerB64Url, { ...attributes, data: new Uint8Array(0) }, tags);
+  return { ...header, data_root: digest.hash, data_size: String(digest.size) };
+}
+
+/** As `transactionSignatureData`, for a transaction whose data isn't here to check its root against. */
+export async function hashedTransactionSignatureData(unsigned: ArweaveTransactionJson): Promise<Bytes> {
+  if (unsigned.format !== 2 || unsigned.data !== "" || !isArweaveId(unsigned.data_root) || !/^[1-9]\d*$/.test(unsigned.data_size)) {
+    throw new Error(userErrorMessage("transactionDataMismatch"));
+  }
+  return new Uint8Array(await fromJson(unsigned).getSignatureData());
+}
+
 /**
  * The hash a signer signs, recomputed from the transaction's fields.
  * The data root is also recomputed from the data itself. A header that
@@ -131,11 +153,12 @@ export async function verifyTransactionSignature(
   unsigned: ArweaveTransactionJson,
   signature: Uint8Array,
   ownerB64Url: string,
+  signatureData = transactionSignatureData,
 ): Promise<boolean> {
   if (signature.byteLength !== SIGNATURE_LENGTH || !sameOwner(unsigned.owner, ownerB64Url)) return false;
   let message: Bytes;
   try {
-    message = await transactionSignatureData(unsigned);
+    message = await signatureData(unsigned);
   } catch {
     return false;
   }
@@ -146,19 +169,24 @@ export async function applyTransactionSignature(
   unsigned: ArweaveTransactionJson,
   signature: Uint8Array,
   expectedOwner: string,
+  signatureData = transactionSignatureData,
 ): Promise<SignedArweaveTransaction> {
-  if (!(await verifyTransactionSignature(unsigned, signature, expectedOwner))) {
+  if (!(await verifyTransactionSignature(unsigned, signature, expectedOwner, signatureData))) {
     throw new Error(userErrorMessage("transactionSignatureMismatch"));
   }
   const id = bytesToBase64Url(await sha256(new Uint8Array(signature)));
   return { id, transaction: { ...unsigned, id, signature: bytesToBase64Url(signature) } };
 }
 
-export async function signTransactionWithSigner(unsigned: ArweaveTransactionJson, signer: Signer): Promise<Bytes> {
+export async function signTransactionWithSigner(
+  unsigned: ArweaveTransactionJson,
+  signer: Signer,
+  signatureData = transactionSignatureData,
+): Promise<Bytes> {
   if (!sameOwner(unsigned.owner, signer.owner)) {
     throw new Error(userErrorMessage("transactionOwnerMismatch"));
   }
-  return signRsaPss(signer, await transactionSignatureData(unsigned));
+  return signRsaPss(signer, await signatureData(unsigned));
 }
 
 export async function postTransaction(gatewayUrl: string, signed: ArweaveTransactionJson): Promise<{ status: number; statusText: string }> {

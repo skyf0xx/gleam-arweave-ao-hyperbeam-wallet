@@ -1,5 +1,5 @@
-import { base64UrlToBytes, normalizeEncryptAlgorithm, type EncryptAlgorithm, errorMessage, isArweaveId } from "@gleam/core";
-import { decodeTaggedBinary, encodeTaggedBinary, isArrayBuffer } from "@gleam/messaging/src/page-protocol.ts";
+import { base64UrlToBytes, type ContentDigest, normalizeEncryptAlgorithm, type EncryptAlgorithm, errorMessage, isArweaveId } from "@gleam/core";
+import { decodeTaggedBinary, DIGEST_REQUEST_BYTES, encodeTaggedBinary, isArrayBuffer } from "@gleam/messaging/src/page-protocol.ts";
 import { dappError } from "../dapp-error";
 
 export type HashAlgorithm = "SHA-256" | "SHA-384" | "SHA-512";
@@ -96,6 +96,8 @@ export function readEncryptAlgorithm(options: unknown, method: "encrypt" | "decr
 
 export interface ProviderTransaction {
   data: Uint8Array<ArrayBuffer>;
+  /** Set when the page kept the data and sent its `data_root` and size; `data` is then empty. */
+  digest?: ContentDigest;
   /** Decoded to UTF-8 text. */
   tags: Array<{ name: string; value: string }>;
   target?: string;
@@ -117,6 +119,26 @@ function requestBudget(): SpendBytes {
       throw new Error(dappError("Gleam refused this request because it is too large to hold for approval."));
     }
   };
+}
+
+const SHA384_BYTES = 48;
+const DATA_ROOT_BYTES = 32;
+
+function readDigest(hash: unknown, size: unknown, hashBytes: number, method: string): ContentDigest {
+  if (typeof hash !== "string" || decodeBase64Url(hash, "the data's hash", method).byteLength !== hashBytes) {
+    throw new Error(dappError(`${method}: the data's hash must be ${hashBytes} bytes of base64url.`));
+  }
+  if (typeof size !== "number" || !Number.isSafeInteger(size) || size <= 0) {
+    throw new Error(dappError(`${method}: the data's size must be a whole number of bytes.`));
+  }
+  return { hash, size };
+}
+
+/** Gleam can show a smaller request's contents, so it has to be sent them. */
+function requireDigestSize(total: number, method: string): void {
+  if (total <= DIGEST_REQUEST_BYTES) {
+    throw new Error(dappError(`${method}: send the data itself unless the request holds over ${DIGEST_REQUEST_BYTES} bytes.`));
+  }
 }
 
 const ATOMIC_AMOUNT_PATTERN = /^\d+$/;
@@ -216,8 +238,19 @@ export function readTransaction(value: unknown, method: "sign" | "dispatch"): Pr
     throw new Error(dappError(`${method}: a transaction with a quantity needs a target.`));
   }
 
+  // Signing these without the data would sign an empty upload.
+  let digest: ContentDigest | undefined;
+  const dataSize = readAtomicAmount(transaction.data_size, "data_size", method);
+  if (data.byteLength === 0 && dataSize !== undefined && BigInt(dataSize) > 0n) {
+    if (method === "dispatch") throw new Error(dappError("dispatch needs the transaction's data."));
+    if (target !== undefined) throw new Error(dappError("sign needs the data of a transaction with a target."));
+    digest = readDigest(transaction.data_root, Number(dataSize), DATA_ROOT_BYTES, method);
+    requireDigestSize(digest.size, method);
+  }
+
   return {
     data,
+    ...(digest ? { digest } : {}),
     tags,
     target,
     quantity,
@@ -228,6 +261,8 @@ export function readTransaction(value: unknown, method: "sign" | "dispatch"): Pr
 
 export interface ProviderDataItem {
   data: Uint8Array<ArrayBuffer>;
+  /** Set when the page kept the data and sent its SHA-384 and size as `dataDigest`; `data` is then empty. */
+  digest?: ContentDigest;
   /** Plain UTF-8 text, as Wander takes them. */
   tags: Array<{ name: string; value: string }>;
   target?: string;
@@ -237,22 +272,44 @@ export interface ProviderDataItem {
 /** ANS-104 stores the anchor as its raw 32 bytes, and arbundles encodes the string as UTF-8. */
 const ANCHOR_BYTES = 32;
 
+function readItemDigest(item: Record<string, unknown>, method: string): ContentDigest | undefined {
+  if (item.dataDigest === undefined || item.dataDigest === null) return undefined;
+  if (item.data !== undefined && item.data !== null) {
+    throw new Error(dappError(`${method}: a data item takes data or dataDigest, not both.`));
+  }
+  if (typeof item.dataDigest !== "object") throw new Error(dappError(`${method}: dataDigest must be an object.`));
+  const { sha384, size } = item.dataDigest as { sha384?: unknown; size?: unknown };
+  return readDigest(sha384, size, SHA384_BYTES, method);
+}
+
+function checkDigestTotal(items: ProviderDataItem[], method: string): void {
+  if (!items.some((item) => item.digest)) return;
+  requireDigestSize(items.reduce((total, item) => total + (item.digest?.size ?? item.data.byteLength), 0), method);
+}
+
+export function readDataItem(value: unknown, method: "signDataItem" | "batchSignDataItem"): ProviderDataItem {
+  const item = readItem(value, method, requestBudget());
+  checkDigestTotal([item], method);
+  return item;
+}
+
 /** `data` is UTF-8 text or bytes; tags are plain `{ name, value }` text, not base64url like a transaction's. */
-export function readDataItem(
-  value: unknown,
-  method: "signDataItem" | "batchSignDataItem",
-  spend: SpendBytes = requestBudget(),
-): ProviderDataItem {
+function readItem(value: unknown, method: "signDataItem" | "batchSignDataItem", spend: SpendBytes): ProviderDataItem {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(dappError(`${method} requires a data item object.`));
   }
   const item = value as Record<string, unknown>;
 
-  if (item.data === undefined || item.data === null) {
+  const digest = readItemDigest(item, method);
+  if (!digest && (item.data === undefined || item.data === null)) {
     throw new Error(dappError(`${method}: the data item needs data.`));
   }
   if (typeof item.data === "string") spend(item.data.length);
-  const data = typeof item.data === "string" ? new TextEncoder().encode(item.data) : readBytes(item.data, "data");
+  const data = digest
+    ? new Uint8Array(0)
+    : typeof item.data === "string"
+      ? new TextEncoder().encode(item.data)
+      : readBytes(item.data, "data");
   if (typeof item.data !== "string") spend(data.byteLength);
 
   if (item.tags !== undefined && item.tags !== null && !Array.isArray(item.tags)) {
@@ -273,13 +330,15 @@ export function readDataItem(
   if (target !== undefined && !isArweaveId(target)) {
     throw new Error(dappError(`${method}: data item target must be an Arweave address.`));
   }
+  // A message to a process can act on its data, so the approval has to be able to show it.
+  if (target !== undefined && digest) throw new Error(dappError(`${method}: a data item with a target needs its data.`));
 
   const anchor = readOptionalString(item.anchor, "anchor", method, "data item");
   if (anchor !== undefined && new TextEncoder().encode(anchor).byteLength !== ANCHOR_BYTES) {
     throw new Error(dappError(`${method}: data item anchor must be ${ANCHOR_BYTES} bytes.`));
   }
 
-  return { data, tags, target, anchor };
+  return { data, ...(digest ? { digest } : {}), tags, target, anchor };
 }
 
 export function readDataItems(value: unknown): ProviderDataItem[] {
@@ -288,5 +347,7 @@ export function readDataItems(value: unknown): ProviderDataItem[] {
   }
   const spend = requestBudget();
   spend(value.length);
-  return value.map((item) => readDataItem(item, "batchSignDataItem", spend));
+  const items = value.map((item) => readItem(item, "batchSignDataItem", spend));
+  checkDigestTotal(items, "batchSignDataItem");
+  return items;
 }

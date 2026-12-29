@@ -85,6 +85,7 @@
 2 packages/core/src/arweave/transaction.ts
 2 packages/core/src/arweave/transfer.ts
 2 packages/runtime/src/handlers/transfer.ts
+2 packages/runtime/src/handlers/approval-payloads.ts
 2 packages/runtime/src/handlers/prepared-check.ts
 2 packages/core/src/hardware/
 2 packages/keystone/src/
