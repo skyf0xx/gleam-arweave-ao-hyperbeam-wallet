@@ -70,3 +70,8 @@ changes the setting without users.
     - `.output/chrome-mv3` or `apps/mobile/dist` contains code from them.
     - Shipped code signs or verifies with ECDSA or PKCS#1 v1.5.
     - A patched version that the dependent accepts exists.
+- **Advisories in the certificate, TLS, HTTP and base64 decoding code of `node-forge` 1.4.5.** Gleam derives a recovery phrase's RSA key with forge and calls only its key generation, HMAC and raw byte encoding.
+  `osv-scanner.toml` lists them until 2027-01-05. A fixed release must be three days old before Gleam takes it.
+  - _Still a finding if:_
+    - Gleam runs forge code that one of the advisories names.
+    - A release after 2027-01-05 ships `node-forge` 1.4.5.
