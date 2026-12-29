@@ -11,12 +11,15 @@ import { createImageCache } from "./image-cache";
 const CACHED_TYPES: ReadonlySet<string> = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"]);
 
 const collectibleImages = createImageCache({
-  name: "collectible-images",
+  name: "collectible-images-v2",
   keyHost: "collectible-image.invalid",
   maxEntries: 300,
   accepts: (type) => CACHED_TYPES.has(type),
   maxBytes: 5 * 1024 * 1024,
 });
+
+// The first version also stored site images. It is dropped whole.
+if (typeof caches !== "undefined") void caches.delete("collectible-images").catch(() => undefined);
 
 export const resetCollectibleImageCacheForTests = collectibleImages.resetForTests;
 
@@ -73,8 +76,9 @@ export function CollectibleThumbnail({
   const mediaUrl = imageUrl ?? videoUrl;
   const [stored, setStored] = useState<LoadState>(() => fresh(mediaUrl));
   const load = stored.url === mediaUrl ? stored : fresh(mediaUrl);
-  const cachedImage = collectibleImages.useCachedImage(imageUrl, load.tries);
-  const src = imageUrl !== undefined ? cachedImage : videoUrl;
+  // The cache is keyed by tx id. A site's image has a URL and no tx id, so it is drawn from that URL.
+  const cachedImage = collectibleImages.useCachedImage(isSite ? undefined : imageUrl, load.tries);
+  const src = imageUrl === undefined ? videoUrl : isSite ? imageUrl : cachedImage;
   const update = (change: (current: LoadState) => LoadState) =>
     setStored((previous) => change(previous.url === mediaUrl ? previous : fresh(mediaUrl)));
 
