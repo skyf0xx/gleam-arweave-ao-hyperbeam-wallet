@@ -4,7 +4,7 @@ import { aoTransferTags, prepareTransfer } from "@gleam/core/src/ao/transfer.ts"
 import { buildUnsignedDataItem } from "@gleam/core/src/arweave/data-item.ts";
 import type { ArweaveTransactionJson } from "@gleam/core/src/arweave/transaction.ts";
 import { bytesToBase64Url } from "@gleam/core/src/vault/base64.ts";
-import type { UnsignedPayload } from "@gleam/core/src/vault/signing.ts";
+import type { CompletePayload } from "@gleam/core/src/vault/signing.ts";
 import { nameTargetTags } from "@gleam/core/src/ao/name-target.ts";
 import { assertNameTargetMatches, assertTransferMatches, checkDataItem, checkTransaction, summarize } from "./prepared-check";
 
@@ -32,7 +32,7 @@ function encodeTags(tags: Array<{ name: string; value: string }>): Array<{ name:
   return tags.map((entry) => tag(entry.name, entry.value));
 }
 
-function tx(overrides: Partial<ArweaveTransactionJson> = {}): UnsignedPayload {
+function tx(overrides: Partial<ArweaveTransactionJson> = {}): CompletePayload {
   return {
     kind: "transaction",
     transaction: {
@@ -53,7 +53,7 @@ function tx(overrides: Partial<ArweaveTransactionJson> = {}): UnsignedPayload {
   };
 }
 
-function l1TokenTx(overrides: Partial<ArweaveTransactionJson> = {}): UnsignedPayload {
+function l1TokenTx(overrides: Partial<ArweaveTransactionJson> = {}): CompletePayload {
   return tx({
     target: PROCESS_ID,
     quantity: "0",
@@ -63,7 +63,7 @@ function l1TokenTx(overrides: Partial<ArweaveTransactionJson> = {}): UnsignedPay
   });
 }
 
-function aoItem(recipient: string, quantity: string, processId: string = PROCESS_ID): UnsignedPayload {
+function aoItem(recipient: string, quantity: string, processId: string = PROCESS_ID): CompletePayload {
   return { kind: "dataItem", raw: prepareTransfer(OWNER, processId, recipient, quantity) };
 }
 
@@ -272,7 +272,7 @@ describe("checkTransaction", () => {
     reward: FEE,
   };
 
-  function matching(): UnsignedPayload {
+  function matching(): CompletePayload {
     return tx({
       target: RECIPIENT,
       quantity: "10",
@@ -343,7 +343,7 @@ describe("checkDataItem", () => {
     anchor,
   };
 
-  function matching(): UnsignedPayload {
+  function matching(): CompletePayload {
     return {
       kind: "dataItem",
       raw: buildUnsignedDataItem(OWNER, {
@@ -360,7 +360,7 @@ describe("checkDataItem", () => {
   });
 
   it("refuses a different anchor", () => {
-    const payload: UnsignedPayload = {
+    const payload: CompletePayload = {
       kind: "dataItem",
       raw: buildUnsignedDataItem(OWNER, {
         data: encoder.encode("ping"),
@@ -373,7 +373,7 @@ describe("checkDataItem", () => {
   });
 
   it("refuses a different target", () => {
-    const payload: UnsignedPayload = {
+    const payload: CompletePayload = {
       kind: "dataItem",
       raw: buildUnsignedDataItem(OWNER, {
         data: encoder.encode("ping"),

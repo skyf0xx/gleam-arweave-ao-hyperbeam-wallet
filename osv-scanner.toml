@@ -1,5 +1,6 @@
-# Known advisories with no patched release, or with a fix only in a major
-# version their dependents don't accept. Each is listed with its reason in
+# Known advisories with no patched release, with a fix only in a major
+# version their dependents don't accept, or with a fix still inside
+# pnpm-workspace.yaml's minimumReleaseAge. Each is listed with its reason in
 # docs/threat-model/by-design.md. Remove an entry once a fix its
 # dependents accept exists. ignoreUntil makes the scan fail again so the
 # entry is re-checked rather than forgotten.
@@ -63,3 +64,38 @@ reason = "domutils is fixed only in 4.x, and cheerio 1.2.0, css-select 5 and htm
 id = "GHSA-qx47-vpjg-465w"
 ignoreUntil = 2027-04-24
 reason = "domutils is fixed only in 4.x, and cheerio 1.2.0, css-select 5 and htmlparser2 10 ask for ^3. It arrives through wxt and web-ext's addons-linter, dev tools outside the shipped bundle."
+
+[[IgnoredVulns]]
+id = "GHSA-9qhm-wq3j-j774"
+ignoreUntil = 2027-01-05
+reason = "The fixed node-forge is younger than minimumReleaseAge. Gleam calls only forge's RSA key generation, HMAC and raw byte encoding, not its certificate, TLS, HTTP or base64 decoding code."
+
+[[IgnoredVulns]]
+id = "GHSA-q5xr-2c22-5qfr"
+ignoreUntil = 2027-01-05
+reason = "The fixed node-forge is younger than minimumReleaseAge. Gleam calls only forge's RSA key generation, HMAC and raw byte encoding, not its certificate, TLS, HTTP or base64 decoding code."
+
+[[IgnoredVulns]]
+id = "GHSA-j9p8-jr9h-jf4f"
+ignoreUntil = 2027-01-05
+reason = "The fixed node-forge is younger than minimumReleaseAge. Gleam calls only forge's RSA key generation, HMAC and raw byte encoding, not its certificate, TLS, HTTP or base64 decoding code."
+
+[[IgnoredVulns]]
+id = "GHSA-v27q-xm59-5w47"
+ignoreUntil = 2027-01-05
+reason = "The fixed node-forge is younger than minimumReleaseAge. Gleam calls only forge's RSA key generation, HMAC and raw byte encoding, not its certificate, TLS, HTTP or base64 decoding code."
+
+[[IgnoredVulns]]
+id = "GHSA-4f24-j528-49r3"
+ignoreUntil = 2027-01-05
+reason = "The fixed node-forge is younger than minimumReleaseAge. Gleam calls only forge's RSA key generation, HMAC and raw byte encoding, not its certificate, TLS, HTTP or base64 decoding code."
+
+[[IgnoredVulns]]
+id = "GHSA-8vcw-c7rf-mfwq"
+ignoreUntil = 2027-01-05
+reason = "The fixed node-forge is younger than minimumReleaseAge. Gleam calls only forge's RSA key generation, HMAC and raw byte encoding, not its certificate, TLS, HTTP or base64 decoding code."
+
+[[IgnoredVulns]]
+id = "GHSA-cr65-7wx4-q5vw"
+ignoreUntil = 2027-01-05
+reason = "The fixed node-forge is younger than minimumReleaseAge. Gleam calls only forge's RSA key generation, HMAC and raw byte encoding, not its certificate, TLS, HTTP or base64 decoding code."

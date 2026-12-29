@@ -95,8 +95,10 @@ export interface SigningApprovalPreview {
   dataSize?: number;
   /** Set when `decodedData` holds only the start of longer text. `getApprovalData` returns the rest. */
   dataTruncated?: true;
+  /** Set when the data was too large to send to the wallet, which then signs the hash the site gave. `decodedData` and `payloadHash` are null. */
+  dataTooLarge?: true;
   tags: Tag[];
-  payloadHash: string;
+  payloadHash: string | null;
   /**
    * Every item `signDataItem` or `batchSignDataItem` will sign, in
    * order. A batch approval isn't just the first item's data and tags.
@@ -106,9 +108,11 @@ export interface SigningApprovalPreview {
     decodedData: string | null;
     dataSize?: number;
     dataTruncated?: true;
+    /** As the preview's own `dataTooLarge`. */
+    dataTooLarge?: true;
     tags: Tag[];
     target: string | null;
-    payloadHash: string;
+    payloadHash: string | null;
     /** Set when the item is an AO `Transfer` message, read from its own target and tags. */
     transfer: DataItemTransferPreview | null;
     /**

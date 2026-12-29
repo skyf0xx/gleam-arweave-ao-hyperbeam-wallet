@@ -9,8 +9,8 @@ import {
   finishDispatch,
   prepareDataItem,
   finishDataItem,
-  prepareDataItems,
-  finishDataItems,
+  prepareHashedDataItem,
+  prepareHashedTransaction,
   applySignature,
   verifyDeviceSignature,
   signPayloadWithSigner,
@@ -19,7 +19,7 @@ import {
 import { signRsaPss } from "../arweave/rsa-pss";
 import { signTransactionWithSigner, transactionSignatureData } from "../arweave/transaction";
 import { dataItemSignatureData, signDataItemWithSigner } from "../arweave/data-item";
-import { bytesToBase64 } from "./base64";
+import { bytesToBase64, bytesToBase64Url } from "./base64";
 import type { JWKInterface } from "../models/wallet";
 import type { Signer } from "./signer";
 import type { DataItemInput, SignTransactionInput } from "../models";
@@ -48,10 +48,9 @@ async function signDataItem(signer: Signer, input: DataItemInput) {
 }
 
 async function batchSignDataItem(signer: Signer, inputs: DataItemInput[]) {
-  const unsigned = prepareDataItems(signer.owner, inputs);
-  const signatures = [];
-  for (const item of unsigned) signatures.push(await signDataItemWithSigner(item, signer));
-  return finishDataItems(unsigned, signatures, signer.owner);
+  const signed = [];
+  for (const input of inputs) signed.push(await signDataItem(signer, input));
+  return signed;
 }
 
 /**
@@ -411,6 +410,61 @@ describe("vault/signing", () => {
     });
   });
 
+  describe("data signed by its hash", () => {
+    const data = Uint8Array.from({ length: 700_000 }, (_, index) => index % 251);
+    const tags = [{ name: "Content-Type", value: "video/mp4" }];
+    const lastTx = "b".repeat(64);
+
+    async function itemDigest() {
+      return { hash: bytesToBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-384", data))), size: data.byteLength };
+    }
+
+    it("a data item verifies in arbundles once the page appends its data", async () => {
+      const signer = signerFromJwk(jwk, "");
+      const unsigned = prepareHashedDataItem(jwk.n, { data: "", digest: await itemDigest(), tags });
+      const signed = await applySignature(unsigned, await signPayloadWithSigner(unsigned, signer), jwk.n);
+      if (signed.kind !== "dataItem") throw new Error("expected a data item");
+
+      const item = new DataItem(Buffer.concat([signed.raw, data]));
+      expect(await verifies(item)).toBe(true);
+      expect(item.id).toBe(signed.id);
+      expect(item.tags).toEqual(tags);
+      expect(Buffer.from(item.rawData).equals(Buffer.from(data))).toBe(true);
+    });
+
+    it("a data item fails to verify with other data", async () => {
+      const unsigned = prepareHashedDataItem(jwk.n, { data: "", digest: await itemDigest(), tags });
+      const signed = await applySignature(unsigned, await signPayloadWithSigner(unsigned, signerFromJwk(jwk, "")), jwk.n);
+      if (signed.kind !== "dataItem") throw new Error("expected a data item");
+      expect(await verifies(new DataItem(Buffer.concat([signed.raw, data.slice(1), new Uint8Array(1)])))).toBe(false);
+    });
+
+    it("a transaction verifies in arweave-js against the page's own data root", async () => {
+      const arweave = Arweave.init({ host: "arweave.net", port: 443, protocol: "https" });
+      const pageTx = await arweave.createTransaction({ data, reward: "5000", last_tx: lastTx });
+      pageTx.addTag("Content-Type", "video/mp4");
+
+      const digest = { hash: pageTx.data_root, size: Number(pageTx.data_size) };
+      const unsigned = await prepareHashedTransaction("https://arweave.net", jwk.n, { digest, reward: "5000", last_tx: lastTx, tags });
+      const signed = await applySignature(unsigned, await signPayloadWithSigner(unsigned, signerFromJwk(jwk, "")), jwk.n);
+      if (signed.kind !== "transaction") throw new Error("expected a transaction");
+
+      const { id, owner, reward, signature } = signed.transaction;
+      pageTx.setSignature({ id, owner, reward, signature });
+      await expect(arweave.transactions.verify(pageTx)).resolves.toBe(true);
+    });
+
+    it("refuses a hash of the wrong length, and data beside a hash", async () => {
+      const signer = signerFromJwk(jwk, "");
+      const digest = await itemDigest();
+      const short = prepareHashedDataItem(jwk.n, { data: "", digest: { ...digest, hash: digest.hash.slice(0, 43) } });
+      await expect(signPayloadWithSigner(short, signer)).rejects.toThrow(/digest/);
+
+      const raw = prepareDataItem(jwk.n, { data: bytesToBase64(new Uint8Array([1])) });
+      await expect(signPayloadWithSigner({ kind: "hashedDataItem", raw, digest }, signer)).rejects.toThrow(/can't also carry data/);
+    });
+  });
+
   /**
    * What the approval window will do for a hardware wallet: build from
    * the stored owner, have the device sign the deep hash, then finish.
@@ -455,7 +509,7 @@ describe("vault/signing", () => {
 
   describe("device signing pipeline", () => {
     async function deviceSign(unsigned: UnsignedPayload, key: JWKInterface) {
-      if (unsigned.kind === "message") throw new Error("Not a deep-hash payload.");
+      if (unsigned.kind !== "transaction" && unsigned.kind !== "dataItem") throw new Error("Not a payload a device hashes.");
       const message =
         unsigned.kind === "transaction"
           ? await transactionSignatureData(unsigned.transaction)
@@ -503,18 +557,10 @@ describe("vault/signing", () => {
       expect(plan.kind).toBe("transaction");
     });
 
-    it("signDataItem and batchSignDataItem: finish items arbundles parses and verifies", async () => {
+    it("signDataItem: finishes an item arbundles parses and verifies", async () => {
       const one = prepareDataItem(jwk.n, { data: bytesToBase64(new TextEncoder().encode("one")), target: "vh-NTHVvlKZqRxc8LyyTNok65yQ55a_PJ1zWLb9G2JI" });
       const raw = await finishDataItem(one, await deviceSign({ kind: "dataItem", raw: one }, jwk), jwk.n);
       expect(await verifies(new DataItem(Buffer.from(raw)))).toBe(true);
-
-      const batch = prepareDataItems(jwk.n, [{ data: bytesToBase64(new Uint8Array([1])) }, { data: bytesToBase64(new Uint8Array([2])) }]);
-      const signatures = await Promise.all(batch.map((item) => deviceSign({ kind: "dataItem", raw: item }, jwk)));
-      const signed = await finishDataItems(batch, signatures, jwk.n);
-      for (const item of signed) expect(await verifies(new DataItem(Buffer.from(item)))).toBe(true);
-
-      await expect(finishDataItems(batch, [...signatures].reverse(), jwk.n)).rejects.toThrow(/doesn't match/);
-      await expect(finishDataItems(batch, signatures.slice(1), jwk.n)).rejects.toThrow(/Expected 2 signatures/);
     });
 
     it("verifyDeviceSignature checks the stored owner, and applySignature refuses a mismatched signature", async () => {
@@ -530,7 +576,6 @@ describe("vault/signing", () => {
       const forB = prepareDataItem(other.n, { data: bytesToBase64(new Uint8Array([1])) });
       const signedByB = await deviceSign({ kind: "dataItem", raw: forB }, other);
       await expect(finishDataItem(forB, signedByB, jwk.n)).rejects.toThrow(/doesn't match/);
-      await expect(finishDataItems([forB], [signedByB], jwk.n)).rejects.toThrow(/doesn't match/);
       const txForB = await prepareSignTransaction("https://arweave.net", other.n, { data: "AQ==", reward: "1", last_tx: "b".repeat(64) });
       const txSignedByB = await deviceSign({ kind: "transaction", transaction: txForB }, other);
       await expect(finishSignTransaction(txForB, txSignedByB, jwk.n)).rejects.toThrow(/doesn't match/);

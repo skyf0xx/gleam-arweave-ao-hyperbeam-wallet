@@ -108,7 +108,11 @@ tests check Gleam's ANS-104 bytes against it.
 - **Signing** decodes the exact bytes it is about to sign and checks them
   against the approved request (`handlers/prepared-check.ts`) before any
   signer runs, for keyfile and hardware wallets alike, and for the
-  wallet's own sends as for a dApp's. There is no one-step
+  wallet's own sends as for a dApp's. The one exception is a file: past
+  `DIGEST_REQUEST_BYTES` (`page-protocol.ts`), the provider sends the
+  data's hash and size, the `hashed*` payload kinds sign that, and the
+  approval says the contents are too large to display. Anything with a
+  target or an AR amount always sends its data. There is no one-step
   build-and-sign function. A preview headline names only what its reader
   consumed; every other tag is counted beside it
   (`core/ao/other-tags.ts`), never only under Details. In

@@ -3,6 +3,20 @@
 What changed in each Gleam release, newest first. One release covers the
 Chrome extension and the iOS and Android apps.
 
+## v2.8.0 (2026-12-29)
+
+### Added
+
+- Sites can ask you to sign files of any size your browser can hold. Ledger and Keystone still sign small files only.
+
+### Changed
+
+- Gleam Uploader is now called Gleam Files in the dApp list.
+
+### Security
+
+- Security fixes.
+
 ## v2.7.0 (2026-12-26)
 
 ### Added

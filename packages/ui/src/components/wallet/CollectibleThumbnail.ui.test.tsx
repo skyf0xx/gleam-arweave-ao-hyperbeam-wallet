@@ -241,4 +241,29 @@ describe("CollectibleThumbnail image cache", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(entries.size).toBe(1);
   });
+
+  it("draws a site's image from its own URL, and leaves the stored collectible images alone", async () => {
+    const { entries, storage } = fakeCaches();
+    vi.stubGlobal("caches", storage);
+    const fetchImpl = respond("image/png");
+    vi.stubGlobal("fetch", fetchImpl);
+    const siteImage = `https://site.example/${TX}`;
+    for (const kind of ["name", "reference"] as const) {
+      const { container } = render(<CollectibleThumbnail name="Site" kind={kind} sitePreview={{ imageUrl: siteImage }} />);
+      expect(container.querySelector("img")!.getAttribute("src")).toBe(siteImage);
+      cleanup();
+    }
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(entries.size).toBe(0);
+
+    render(<CollectibleThumbnail name="Frog" imageUrl={`https://arweave.net/raw/${TX}`} />);
+    await waitFor(() => expect(screen.getByAltText("Frog").getAttribute("src")).toBe("blob:nft-1"));
+    expect(fetchImpl).toHaveBeenCalledWith(`https://arweave.net/raw/${TX}`, expect.anything());
+    cleanup();
+
+    const { container } = render(<CollectibleThumbnail name="Site" kind="name" sitePreview={{ imageUrl: siteImage }} />);
+    expect(container.querySelector("img")!.getAttribute("src")).toBe(siteImage);
+    fireEvent.error(container.querySelector("img")!);
+    expect(entries.size).toBe(1);
+  });
 });

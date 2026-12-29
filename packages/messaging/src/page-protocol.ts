@@ -86,6 +86,14 @@ export const APPROVAL_GATED_METHODS: readonly ProviderSurfaceMethod[] = [
   "addToken",
 ];
 
+/**
+ * A request whose data totals more than this may send digests in place
+ * of the data, for items that name no recipient. The provider then sends
+ * them on its own, and the wallet refuses a digest in a smaller request,
+ * whose contents it can show.
+ */
+export const DIGEST_REQUEST_BYTES = 512 * 1024;
+
 export interface TaggedArrayBuffer {
   __gleamType: "ArrayBuffer";
   data: number[];

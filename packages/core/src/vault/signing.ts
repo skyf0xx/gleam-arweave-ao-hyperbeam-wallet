@@ -2,6 +2,7 @@ import type { Signer } from "./signer";
 import type {
   SignTransactionInput,
   SignedTransaction,
+  ContentDigest,
   DataItemInput,
   DispatchResult,
 } from "../models/signing";
@@ -9,7 +10,9 @@ import { postDataItemToBundler } from "../arweave/bundler";
 import { readL1TokenTransfer } from "../ao/l1-transfer";
 import {
   applyTransactionSignature,
+  buildHashedTransaction,
   buildUnsignedTransaction,
+  hashedTransactionSignatureData,
   broadcastTransaction,
   signTransactionWithSigner,
   verifyTransactionSignature,
@@ -48,11 +51,21 @@ type Bytes = Uint8Array<ArrayBuffer>;
  * What a signer signs: an unsigned format-2 transaction, the raw bytes of
  * an unsigned ANS-104 item, or a `signMessage` message (SHA-256 only,
  * the one hash a Keystone signs messages with).
+ *
+ * The hashed kinds are for data too large to send to the wallet: the
+ * transaction's `data` is empty, and a data item's `raw` stops where its
+ * data starts. No hardware wallet can sign them, since the devices hash
+ * the data themselves.
  */
 export type UnsignedPayload =
   | { kind: "transaction"; transaction: ArweaveTransactionJson }
   | { kind: "dataItem"; raw: Bytes }
+  | { kind: "hashedTransaction"; transaction: ArweaveTransactionJson }
+  | { kind: "hashedDataItem"; raw: Bytes; digest: ContentDigest }
   | { kind: "message"; data: Bytes };
+
+/** A payload with its data in it, the only kind a device or an Airgap review can take. */
+export type CompletePayload = Exclude<UnsignedPayload, { kind: "hashedTransaction" | "hashedDataItem" }>;
 
 export type SignedPayload =
   | { kind: "transaction"; id: string; transaction: ArweaveTransactionJson }
@@ -74,6 +87,10 @@ export async function verifyDeviceSignature(
       return verifyTransactionSignature(unsigned.transaction, signature, ownerB64Url);
     case "dataItem":
       return verifyDataItemSignature(unsigned.raw, signature, ownerB64Url);
+    case "hashedTransaction":
+      return verifyTransactionSignature(unsigned.transaction, signature, ownerB64Url, hashedTransactionSignatureData);
+    case "hashedDataItem":
+      return verifyDataItemSignature(unsigned.raw, signature, ownerB64Url, unsigned.digest);
     case "message":
       return verifyMessage(ownerB64Url, unsigned.data.slice().buffer, new Uint8Array(signature).buffer, "SHA-256");
   }
@@ -82,19 +99,22 @@ export async function verifyDeviceSignature(
 /**
  * Applies a raw 512-byte signature. Throws unless the payload names
  * `expectedOwner` (the wallet's stored public key) and the signature
- * verifies against it.
+ * verifies against it. A hashed data item comes back without its data,
+ * which the caller appends.
  */
 export async function applySignature(
   unsigned: UnsignedPayload,
   signature: Uint8Array,
   expectedOwner: string,
 ): Promise<SignedPayload> {
-  if (unsigned.kind === "transaction") {
-    const { id, transaction } = await applyTransactionSignature(unsigned.transaction, signature, expectedOwner);
+  if (unsigned.kind === "transaction" || unsigned.kind === "hashedTransaction") {
+    const signatureData = unsigned.kind === "hashedTransaction" ? hashedTransactionSignatureData : undefined;
+    const { id, transaction } = await applyTransactionSignature(unsigned.transaction, signature, expectedOwner, signatureData);
     return { kind: "transaction", id, transaction };
   }
   if (unsigned.kind === "message") throw new Error("A message signature is returned as is, not applied to a payload.");
-  const { id, raw } = await applyDataItemSignature(unsigned.raw, signature, expectedOwner);
+  const digest = unsigned.kind === "hashedDataItem" ? unsigned.digest : undefined;
+  const { id, raw } = await applyDataItemSignature(unsigned.raw, signature, expectedOwner, digest);
   return { kind: "dataItem", id, raw };
 }
 
@@ -105,6 +125,10 @@ export async function signPayloadWithSigner(unsigned: UnsignedPayload, signer: S
       return signTransactionWithSigner(unsigned.transaction, signer);
     case "dataItem":
       return signDataItemWithSigner(unsigned.raw, signer);
+    case "hashedTransaction":
+      return signTransactionWithSigner(unsigned.transaction, signer, hashedTransactionSignatureData);
+    case "hashedDataItem":
+      return signDataItemWithSigner(unsigned.raw, signer, unsigned.digest);
     case "message":
       return new Uint8Array(await signMessage(signer, unsigned.data.slice().buffer, "SHA-256"));
   }
@@ -140,6 +164,17 @@ export async function prepareSignTransaction(
 ): Promise<ArweaveTransactionJson> {
   const data = input.data ? base64ToBytes(input.data) : new Uint8Array(0);
   return buildUnsignedTransaction(gatewayUrl, ownerB64Url, transactionAttributes(input, data), input.tags);
+}
+
+/** As `prepareSignTransaction`, for an input that carries a `digest` in place of its data. */
+export async function prepareHashedTransaction(
+  gatewayUrl: string,
+  ownerB64Url: string,
+  input: SignTransactionInput & { digest: ContentDigest; reward: string },
+): Promise<UnsignedPayload> {
+  const attributes = { ...transactionAttributes(input, new Uint8Array(0)), reward: input.reward };
+  const transaction = await buildHashedTransaction(gatewayUrl, ownerB64Url, attributes, input.digest, input.tags);
+  return { kind: "hashedTransaction", transaction };
 }
 
 /** Applies the signature to a `prepareSignTransaction` result, without posting it. */
@@ -260,27 +295,12 @@ export function prepareDataItem(ownerB64Url: string, input: DataItemInput): Byte
   });
 }
 
+/** As `prepareDataItem`, for an input that carries a `digest` in place of its data. */
+export function prepareHashedDataItem(ownerB64Url: string, input: DataItemInput & { digest: ContentDigest }): UnsignedPayload {
+  return { kind: "hashedDataItem", raw: prepareDataItem(ownerB64Url, { ...input, data: "" }), digest: input.digest };
+}
+
 /** Applies the signature to a `prepareDataItem` result and returns the raw signed item. */
 export async function finishDataItem(unsigned: Uint8Array, signature: Uint8Array, expectedOwner: string): Promise<Bytes> {
   return (await applyDataItemSignature(unsigned, signature, expectedOwner)).raw;
-}
-
-export function prepareDataItems(ownerB64Url: string, inputs: DataItemInput[]): Bytes[] {
-  return inputs.map((input) => prepareDataItem(ownerB64Url, input));
-}
-
-/** One signature per unsigned item, in the same order. */
-export async function finishDataItems(
-  unsigned: Uint8Array[],
-  signatures: Uint8Array[],
-  expectedOwner: string,
-): Promise<Bytes[]> {
-  if (unsigned.length !== signatures.length) {
-    throw new Error(`Expected ${unsigned.length} signatures, got ${signatures.length}.`);
-  }
-  const results: Bytes[] = [];
-  for (const [index, item] of unsigned.entries()) {
-    results.push(await finishDataItem(item, signatures[index]!, expectedOwner));
-  }
-  return results;
 }

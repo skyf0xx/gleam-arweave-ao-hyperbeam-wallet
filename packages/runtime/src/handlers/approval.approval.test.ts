@@ -1427,7 +1427,7 @@ describe("ApprovalHandler: signing approval preview + unlocked-session gate", ()
         target: "b".repeat(43),
       });
       expect(items?.[2]).toMatchObject({ decodedData: "third", tags: [], target: null });
-      expect(items?.every((item) => /^[0-9a-f]{64}$/.test(item.payloadHash))).toBe(true);
+      expect(items?.every((item) => /^[0-9a-f]{64}$/.test(item.payloadHash ?? ""))).toBe(true);
 
       await handler.resolveApproval({ requestId, approved: false });
       await expect(pending).rejects.toThrow();

@@ -44,13 +44,13 @@ export interface SignedPart {
   decodedData: string | null;
   dataSize?: number;
   dataTruncated?: true;
+  dataTooLarge?: true;
   dataIndex?: number;
   payloadHash: string | null;
 }
 
 export interface OtherItem extends SignedPart {
   target: string | null;
-  payloadHash: string;
   unreadableTokenTransfer?: boolean;
 }
 
@@ -112,6 +112,7 @@ export function transferRequestFromPreview(preview: SigningApprovalPreview): Tra
         decodedData: item.decodedData,
         dataSize: item.dataSize,
         ...(item.dataTruncated ? { dataTruncated: true as const } : {}),
+        ...(item.dataTooLarge ? { dataTooLarge: true as const } : {}),
         dataIndex: index,
         payloadHash: item.payloadHash,
       };
@@ -135,7 +136,6 @@ export function transferRequestFromPreview(preview: SigningApprovalPreview): Tra
         others.push({
           ...part,
           target: item.target,
-          payloadHash: item.payloadHash,
           index,
           ...(item.unreadableTokenTransfer ? { unreadableTokenTransfer: true } : {}),
         });

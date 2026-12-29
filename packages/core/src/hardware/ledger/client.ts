@@ -200,6 +200,9 @@ export class LedgerArweaveClient {
         return this.signTransaction(payload.transaction, options);
       case "dataItem":
         return this.signDataItem(payload.raw, options);
+      case "hashedTransaction":
+      case "hashedDataItem":
+        throw new LedgerError("payload-too-large", userErrorMessage("ledgerDataItemTooLarge"));
       case "message":
         throw new LedgerError("unsupported-payload", LEDGER_MESSAGE_UNSUPPORTED);
     }

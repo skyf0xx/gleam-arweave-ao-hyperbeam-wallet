@@ -34,10 +34,6 @@ vi.mock("@gleam/core", async (importOriginal) => {
       const raw = actual.prepareDataItem(...args);
       return tamper.dataItem ? tamper.dataItem(raw) : raw;
     },
-    prepareDataItems: (...args: Parameters<typeof actual.prepareDataItems>) => {
-      const raws = actual.prepareDataItems(...args);
-      return tamper.dataItem ? raws.map((raw) => tamper.dataItem!(raw)) : raws;
-    },
   };
 });
 

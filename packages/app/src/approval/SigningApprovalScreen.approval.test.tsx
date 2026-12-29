@@ -170,7 +170,7 @@ describe("SigningApprovalScreen transfer layout: AO token", () => {
     expect(screen.queryByText("Transfer")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "View all 2 tags" }));
     expect(screen.getByText("Transfer")).toBeTruthy();
-    expect(screen.getByText(AO_PREVIEW.payloadHash)).toBeTruthy();
+    expect(screen.getByText(AO_PREVIEW.payloadHash!)).toBeTruthy();
     expect(screen.getByRole("button", { name: /copy signing payload/i })).toBeTruthy();
   });
 
@@ -248,7 +248,7 @@ describe("SigningApprovalScreen transfer layout: AR", () => {
     renderScreen({ preview: AR_PREVIEW });
     openDetails();
     expect(screen.getByText("dispatch")).toBeTruthy();
-    expect(screen.getByText(AR_PREVIEW.payloadHash)).toBeTruthy();
+    expect(screen.getByText(AR_PREVIEW.payloadHash!)).toBeTruthy();
   });
 });
 
@@ -409,7 +409,7 @@ describe("SigningApprovalScreen transfer layout: data items", () => {
     expect(screen.getByText("None")).toBeTruthy();
     openDetails();
     expect(screen.getByText("signDataItem")).toBeTruthy();
-    expect(screen.getByText(ITEM_TRANSFER.payloadHash)).toBeTruthy();
+    expect(screen.getByText(ITEM_TRANSFER.payloadHash!)).toBeTruthy();
     expect(primary("Sign")).toBeTruthy();
   });
 
@@ -496,7 +496,7 @@ describe("SigningApprovalScreen: requests that move nothing", () => {
     expect(screen.getAllByText("Sign message").length).toBe(2);
     expect(screen.getByText(/"Action":"Eval"/)).toBeTruthy();
     expect(screen.getByText("Eval")).toBeTruthy();
-    expect(screen.getByText(MESSAGE_PREVIEW.payloadHash)).toBeTruthy();
+    expect(screen.getByText(MESSAGE_PREVIEW.payloadHash!)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("button", { name: "Sign message" }).className).not.toContain("bg-warning");
     expect(screen.queryByText("Network fee")).toBeNull();
@@ -677,5 +677,31 @@ describe("a site's name change", () => {
     show({ unreadableNameTarget: true, tags: [{ name: "Action", value: "Set" }, { name: "Reference-Value", value: TARGET }] });
     expect(screen.getByText("This may change where a name points. Check the tags.")).toBeTruthy();
     expect(screen.getByText(TARGET)).toBeTruthy();
+  });
+});
+
+describe("SigningApprovalScreen data too large to display", () => {
+  const TOO_LARGE = "File contents are too large to display.";
+  const hidden = { decodedData: null, dataSize: 5_000_000, dataTooLarge: true as const, payloadHash: null };
+
+  it("says so for a data item, beside its size and tags, with no payload hash", () => {
+    const item = { ...hidden, tags: [{ name: "App-Name", value: "Gleam Files" }], target: null, transfer: null };
+    renderScreen({ preview: { ...MESSAGE_PREVIEW, items: [item] } });
+    expect(screen.getByText(TOO_LARGE)).toBeTruthy();
+    expect(screen.getByText("5000000 bytes")).toBeTruthy();
+    expect(screen.getByText("Gleam Files")).toBeTruthy();
+    expect(screen.queryByText("Payload (SHA-256)")).toBeNull();
+  });
+
+  it("says so for a transaction, beside its fee", () => {
+    renderScreen({ preview: { ...MESSAGE_PREVIEW, ...hidden, kind: "sign", fee: "3000000000" } });
+    expect(screen.getByText(TOO_LARGE)).toBeTruthy();
+    expect(screen.getByText("0.003 AR")).toBeTruthy();
+    expect(screen.queryByText("Signing payload (SHA-256)")).toBeNull();
+  });
+
+  it("doesn't say so for data that just isn't text", () => {
+    renderScreen({ preview: { ...MESSAGE_PREVIEW, decodedData: null, dataSize: 12 } });
+    expect(screen.queryByText(TOO_LARGE)).toBeNull();
   });
 });

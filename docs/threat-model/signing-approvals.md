@@ -7,6 +7,12 @@
 - **The runtime signs its stored copy of the request.** The preview and
   the signed bytes come from the same object. A check compares them before
   any signer runs (`packages/runtime/src/handlers/prepared-check.ts`).
+- **Gleam signs large files by their hash.** Past 512 KB of data in a
+  request, the page keeps the file and sends its hash and size. The
+  approval shows the size, tags and fee, and says that the file contents
+  are too large to display. Requests with a recipient or an AR amount
+  send all their data. Ledger and Keystone hash the data on the device
+  and can't sign these requests.
 - **A security phrase marks Gleam's screens.** Pages can't read Gleam's
   storage, so fake approvals drawn in a page can't show it.
 - **On Android, Gleam guards the approval sheet from other apps'

@@ -10,7 +10,7 @@ import {
   type AirgapSignReview,
   type StoragePort,
   type Tag,
-  type UnsignedPayload,
+  type CompletePayload,
 } from "@gleam/core";
 import { dataItemOwner } from "@gleam/core/src/arweave/data-item.ts";
 import { userErrorMessage } from "@gleam/core/src/models/user-errors.ts";
@@ -59,7 +59,7 @@ export class AirgapRequestError extends Error {
 interface Pending {
   id: string;
   walletId: string;
-  payload: UnsignedPayload;
+  payload: CompletePayload;
 }
 
 function sameKey(a: string, b: string): boolean {
@@ -71,7 +71,7 @@ function toHex(bytes: Uint8Array): string {
 }
 
 /** Refused unless the payload names `owner`. */
-function readPayload(kind: AirgapSignRequest["kind"], bytes: Uint8Array<ArrayBuffer>, owner: string): UnsignedPayload {
+function readPayload(kind: AirgapSignRequest["kind"], bytes: Uint8Array<ArrayBuffer>, owner: string): CompletePayload {
   if (kind === "message") return { kind: "message", data: bytes };
   if (kind === "dataItem") {
     readDataItemFields(bytes);
@@ -99,7 +99,7 @@ function messageReview(data: Uint8Array): Pick<AirgapSignReview, "messageHex" | 
 }
 
 /** Shown the same way a message is. The phone is the only review on the offline device, and it must sign only what it showed. */
-function dataReview(payload: UnsignedPayload): Pick<AirgapSignReview, "dataPreview" | "dataFull"> {
+function dataReview(payload: CompletePayload): Pick<AirgapSignReview, "dataPreview" | "dataFull"> {
   if (payload.kind === "message") return {};
   const data = payload.kind === "dataItem" ? readDataItemFields(payload.raw).data : base64UrlToBytes(payload.transaction.data);
   if (data.byteLength === 0) return {};
@@ -112,7 +112,7 @@ function dataReview(payload: UnsignedPayload): Pick<AirgapSignReview, "dataPrevi
   return { dataPreview: toHex(data.slice(0, MESSAGE_HEX_BYTES)) + (cut ? "…" : ""), ...(cut ? { dataFull: toHex(data) } : {}) };
 }
 
-function payloadTags(payload: UnsignedPayload): Tag[] {
+function payloadTags(payload: CompletePayload): Tag[] {
   if (payload.kind === "transaction") return payload.transaction.tags.map(decodeTransactionTag);
   if (payload.kind === "dataItem") return readDataItemFields(payload.raw).tags;
   return [];
@@ -137,7 +137,7 @@ export class AirgapSignHandler {
     }
     if (req.saltLength !== SALT_LENGTH) throw new AirgapRequestError("unsupported", "The request asks for another salt length.");
 
-    let payload: UnsignedPayload;
+    let payload: CompletePayload;
     let review: Omit<AirgapSignReview, "id">;
     try {
       payload = readPayload(req.kind, base64UrlToBytes(req.data), wallet.publicKey);
