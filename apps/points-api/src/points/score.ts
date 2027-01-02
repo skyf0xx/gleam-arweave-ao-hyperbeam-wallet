@@ -101,7 +101,7 @@ async function recentForWallets(db: Queryable, addresses: string[], since: Date)
   const byAddress = new Map<string, PointsRecentEntry[]>(addresses.map((address) => [address, []]));
   if (addresses.length === 0) return byAddress;
 
-  const [daily, scans, friends] = await Promise.all([
+  const [daily, scans, earlyMember, friends] = await Promise.all([
     db.query<{ address: string; at: Date; holding: string; referee_bonus: string; founder_bonus: string; referrer_bonus: string }>(
       `SELECT p.address, r.completed_at AS at, p.holding_atomic::text AS holding, p.referee_bonus_atomic::text AS referee_bonus,
               p.founder_bonus_atomic::text AS founder_bonus, p.referrer_bonus_atomic::text AS referrer_bonus
@@ -113,6 +113,11 @@ async function recentForWallets(db: Queryable, addresses: string[], since: Date)
       `SELECT s.address, s.created_at AS at, s.kind, s.amount_atomic::text AS amount, a.release, s.ref
          FROM scan_points s JOIN attestations a ON a.id = s.attestation_id
         WHERE s.address = ANY($1) AND s.created_at >= $2 AND s.amount_atomic > 0`,
+      [addresses, since],
+    ),
+    db.query<{ address: string; at: Date; amount: string }>(
+      `SELECT address, created_at AS at, amount_atomic::text AS amount FROM bonus_points
+        WHERE address = ANY($1) AND created_at >= $2 AND reason = 'early member'`,
       [addresses, since],
     ),
     db.query<{ address: string; at: Date }>(
@@ -143,6 +148,9 @@ async function recentForWallets(db: Queryable, addresses: string[], since: Date)
         : { kind: "finding", amountAtomic: row.amount, at, release: row.release, ref: row.ref },
     );
   }
+  // Released apps crash on a kind they don't know, and "founder" is the
+  // nearest one they can label.
+  for (const row of earlyMember.rows) push(row.address, { kind: "founder", amountAtomic: row.amount, at: row.at.toISOString() });
   for (const row of friends.rows) push(row.address, { kind: "friendJoined", at: row.at.toISOString() });
 
   for (const entries of byAddress.values()) entries.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));

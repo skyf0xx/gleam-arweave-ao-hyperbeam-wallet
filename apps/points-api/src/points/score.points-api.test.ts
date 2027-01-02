@@ -193,6 +193,21 @@ describe("POST /me", () => {
     ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)));
   });
 
+  it("lists the early-member points as a founder credit for two days, and no other bonus", async () => {
+    const { db, devices, me } = await setup();
+    await db.query(
+      `INSERT INTO bonus_points (address, amount_atomic, reason, created_at) VALUES
+         ($1, 1000, 'early member', $2), ($1, 1000, 'early member', $3), ($1, 100, 'promo', $2)`,
+      [alice.address, new Date(NOW.getTime() - 3_600_000), new Date(NOW.getTime() - 3 * 86_400_000)],
+    );
+
+    const { recent } = (await me(devices.alice)).json.wallets[0];
+
+    expect(recent.filter((entry: { kind: string }) => entry.kind !== "friendJoined")).toEqual([
+      { kind: "founder", amountAtomic: "1000", at: "2026-10-08T11:00:00.000Z" },
+    ]);
+  });
+
   it("lists a wallet on every install it is registered on", async () => {
     const { db, devices, me } = await setup();
     const phone = await createTestDevice();
