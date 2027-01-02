@@ -3,7 +3,7 @@ import { runScript } from "./cli";
 
 let options: DropCodeOptions;
 await runScript(
-  'Usage: drop-code --label "<text>" (--seats <n> | --unlimited) [--prefix <A-Z>] [--until <ISO date>]',
+  'Usage: drop-code --label "<text>" (--seats <n> | --unlimited) [--points <n>] [--prefix <A-Z>] [--until <ISO date>]',
   (argv) => {
     options = parseDropCodeArgs(argv);
   },
