@@ -109,6 +109,8 @@ async function seatsForCode(
   );
   if (!drop.rows[0]) return null;
   const seats = drop.rows[0].seats;
+  // An ended code, closed in either phase.
+  if (seats === 0) return { kind: "drop", seatsLeft: 0 };
   if (pointsPhase !== 1 || seats === null) return { kind: "drop", seatsLeft: null };
   const used = await queryNumber(db, "SELECT count(*)::text AS n FROM invite_redemptions WHERE code = $1", [code], "n");
   return { kind: "drop", seatsLeft: Math.max(0, seats - used) };

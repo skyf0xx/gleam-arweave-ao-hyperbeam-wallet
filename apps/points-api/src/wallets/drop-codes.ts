@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { isValidInviteCode } from "@gleam/core/src/points/index.ts";
+import { isValidInviteCode, normalizeInviteCode } from "@gleam/core/src/points/index.ts";
 import type { Db } from "../db";
 import { randomCodeSuffix } from "./invite-code";
 
@@ -7,11 +7,14 @@ export const DEFAULT_DROP_PREFIX = "GLEAM";
 export const DROP_SUFFIX_LENGTH = 8;
 const MAX_PREFIX_LENGTH = 16 - DROP_SUFFIX_LENGTH;
 const MAX_ATTEMPTS = 5;
+const ATOMIC_PER_POINT = 10n ** 12n;
 export const DEFAULT_SITE_URL = "https://gleamwallet.app/";
 
 export interface DropCodeOptions {
   label: string;
   seats: number | null;
+  /** Given to the first wallet an install joins Points with. */
+  points: number | null;
   prefix: string;
   until: Date | null;
 }
@@ -19,6 +22,7 @@ export interface DropCodeOptions {
 export interface DropCode {
   code: string;
   seats: number | null;
+  points: number | null;
   label: string;
 }
 
@@ -29,6 +33,7 @@ export function parseDropCodeArgs(argv: string[]): DropCodeOptions {
       label: { type: "string" },
       seats: { type: "string" },
       unlimited: { type: "boolean" },
+      points: { type: "string" },
       prefix: { type: "string" },
       until: { type: "string" },
     },
@@ -41,11 +46,8 @@ export function parseDropCodeArgs(argv: string[]): DropCodeOptions {
   if (Boolean(values.unlimited) === (values.seats !== undefined)) {
     throw new Error("Pass exactly one of --seats <n> or --unlimited.");
   }
-  let seats: number | null = null;
-  if (values.seats !== undefined) {
-    if (!/^[1-9]\d{0,8}$/.test(values.seats)) throw new Error("--seats must be a positive integer.");
-    seats = Number(values.seats);
-  }
+  const seats = positiveInteger("--seats", values.seats);
+  const points = positiveInteger("--points", values.points);
 
   const prefix = (values.prefix ?? DEFAULT_DROP_PREFIX).toUpperCase();
   if (!new RegExp(`^[A-Z]{1,${MAX_PREFIX_LENGTH}}$`).test(prefix)) {
@@ -57,7 +59,13 @@ export function parseDropCodeArgs(argv: string[]): DropCodeOptions {
     until = new Date(values.until);
     if (Number.isNaN(until.getTime())) throw new Error("--until must be a date, e.g. 2026-10-20T18:00:00Z.");
   }
-  return { label, seats, prefix, until };
+  return { label, seats, points, prefix, until };
+}
+
+function positiveInteger(flag: string, raw: string | undefined): number | null {
+  if (raw === undefined) return null;
+  if (!/^[1-9]\d{0,8}$/.test(raw)) throw new Error(`${flag} must be a positive integer.`);
+  return Number(raw);
 }
 
 export async function createDropCode(
@@ -74,15 +82,24 @@ export async function createDropCode(
         [code],
       );
       if (taken.rows.length > 0) continue;
-      await tx.query("INSERT INTO drop_codes (code, seats, label) VALUES ($1, $2, $3)", [
+      await tx.query("INSERT INTO drop_codes (code, seats, label, points_atomic) VALUES ($1, $2, $3, $4)", [
         code,
         options.seats,
         options.label,
+        options.points === null ? null : (BigInt(options.points) * ATOMIC_PER_POINT).toString(),
       ]);
-      return { code, seats: options.seats, label: options.label };
+      return { code, seats: options.seats, points: options.points, label: options.label };
     }
     throw new Error("Couldn't find an unused code. Try again.");
   });
+}
+
+/** Closes a code for good: it admits no more installs and pays no more points. Points already paid stay. */
+export async function endDropCode(db: Db, rawCode: string): Promise<string> {
+  const code = normalizeInviteCode(rawCode);
+  const { rows } = await db.query<{ label: string }>("UPDATE drop_codes SET seats = 0 WHERE code = $1 RETURNING label", [code]);
+  if (!rows[0]) throw new Error(`No drop code "${code}".`);
+  return `${code}  ended  ${rows[0].label}`;
 }
 
 export function dropLink(code: string, until: Date | null, siteUrl: string = DEFAULT_SITE_URL): string {
@@ -93,10 +110,10 @@ export function dropLink(code: string, until: Date | null, siteUrl: string = DEF
 }
 
 export function formatDropCode(
-  { code, seats, label }: DropCode,
+  { code, seats, points, label }: DropCode,
   until: Date | null = null,
   siteUrl: string = DEFAULT_SITE_URL,
 ): string {
-  const summary = `${code}  ${seats === null ? "unlimited seats" : `${seats} seats`}  ${label}`;
+  const summary = `${code}  ${seats === null ? "unlimited seats" : `${seats} seats`}${points === null ? "" : `  ${points} points`}  ${label}`;
   return `${summary}\n${dropLink(code, until, siteUrl)}`;
 }

@@ -78,6 +78,7 @@ export async function register(
     if (inviteCode === null) {
       return { ok: false, status: 409, error: "This wallet is being registered elsewhere. Try again." };
     }
+    await creditDropCode(tx, address, deviceId, now);
     await addInstall(tx, address, deviceId);
     return { ok: true, result: { address, inviteCode, referred: referredBy !== null } };
   });
@@ -88,6 +89,18 @@ async function addInstall(tx: Queryable, address: string, deviceId: string): Pro
     address,
     deviceId,
   ]);
+}
+
+// Pays an install's first wallet, and only a wallet new to Points: one member could otherwise collect again from every new install.
+async function creditDropCode(tx: Queryable, address: string, deviceId: string, now: Date): Promise<void> {
+  await tx.query(
+    `INSERT INTO bonus_points (address, amount_atomic, reason, created_at)
+     SELECT $1, dc.points_atomic, dc.code, $3
+       FROM invite_redemptions ir JOIN drop_codes dc ON dc.code = ir.code
+      WHERE ir.device_id = $2 AND dc.points_atomic IS NOT NULL AND dc.seats IS DISTINCT FROM 0
+        AND NOT EXISTS (SELECT 1 FROM wallet_devices WHERE device_id = $2)`,
+    [address, deviceId, now],
+  );
 }
 
 async function installMayAddWallet(tx: Queryable, deviceId: string): Promise<boolean> {

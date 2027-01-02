@@ -4,7 +4,7 @@ import { isValidInviteCode } from "@gleam/core/src/points/index.ts";
 import { createDropCode, dropLink, formatDropCode, parseDropCodeArgs } from "./drop-codes";
 import { createTestDb } from "../testing/test-db";
 
-const options = { label: "X launch", seats: 50, prefix: "GLEAM", until: null };
+const options = { label: "X launch", seats: 50, points: null, prefix: "GLEAM", until: null };
 const suffixes = (...list: string[]) => () => list.shift()!;
 
 describe("createDropCode", () => {
@@ -44,10 +44,11 @@ describe("createDropCode", () => {
 
 describe("parseDropCodeArgs", () => {
   it("parses seats, unlimited and prefix", () => {
-    expect(parseDropCodeArgs(["--label", "X", "--seats", "50"])).toEqual({ label: "X", seats: 50, prefix: "GLEAM", until: null });
+    expect(parseDropCodeArgs(["--label", "X", "--seats", "50"])).toEqual({ label: "X", seats: 50, points: null, prefix: "GLEAM", until: null });
     expect(parseDropCodeArgs(["--label", "R", "--unlimited", "--prefix", "rev"])).toEqual({
       label: "R",
       seats: null,
+      points: null,
       prefix: "REV",
       until: null,
     });
@@ -67,6 +68,8 @@ describe("parseDropCodeArgs", () => {
     [["--label", "X", "--seats", "1.5"]],
     [["--label", "X", "--seats", "5", "--prefix", "AB1"]],
     [["--label", "X", "--seats", "5", "--prefix", "ABCDEFGHI"]],
+    [["--label", "X", "--seats", "5", "--points", "0"]],
+    [["--label", "X", "--seats", "5", "--points", "1.5"]],
     [["--label", "X", "--seats", "5", "--bogus"]],
   ])("rejects %j", (argv) => {
     expect(() => parseDropCodeArgs(argv)).toThrow();
@@ -74,7 +77,7 @@ describe("parseDropCodeArgs", () => {
 });
 
 describe("formatDropCode", () => {
-  const drop = { code: "GLEAMABCDEFGH", seats: 5, label: "X" };
+  const drop = { code: "GLEAMABCDEFGH", seats: 5, points: null, label: "X" };
 
   it("prints an invite link with the close time", () => {
     const until = new Date("2026-10-20T18:00:00Z");

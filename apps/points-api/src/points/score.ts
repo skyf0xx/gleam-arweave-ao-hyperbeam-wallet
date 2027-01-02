@@ -39,6 +39,8 @@ export async function scoresForDevice(db: Queryable, deviceId: string, pointsPha
          SELECT address, holding_atomic + referee_bonus_atomic + founder_bonus_atomic + referrer_bonus_atomic AS amount FROM points
          UNION ALL
          SELECT address, amount_atomic FROM scan_points
+         UNION ALL
+         SELECT address, amount_atomic FROM bonus_points
        ) credits GROUP BY address
      ),
      ranked AS (

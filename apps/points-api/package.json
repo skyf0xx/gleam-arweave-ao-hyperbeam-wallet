@@ -6,6 +6,7 @@
   "scripts": {
     "start": "tsx src/server.ts",
     "drop-code": "tsx scripts/drop-code.ts",
+    "end-drop-code": "tsx scripts/end-drop-code.ts",
     "funnel": "tsx scripts/funnel.ts",
     "scan-award": "tsx scripts/scan-award.ts",
     "scan-backfill": "tsx scripts/scan-backfill.ts",
