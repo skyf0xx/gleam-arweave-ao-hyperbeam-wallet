@@ -1,17 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_SITES, knownSite, matchSites, pageTrail, parseAddress, resolveInput, siteHost, type KnownSite } from "./address";
+import { knownSite, matchSites, pageTrail, parseAddress, resolveInput, siteHost, type KnownSite } from "./address";
+import { LISTED_APPS } from "./listed-apps.testing";
 
 const SITES = [
   "https://my.example/",
-  ...BUILT_IN_SITES,
+  ...LISTED_APPS.map((app) => app.url),
   "https://recent.example",
-].map((url) => knownSite(url) as KnownSite);
-
-describe("BUILT_IN_SITES", () => {
-  it("lists the built-in dApps in alphabetical order, ignoring www.", () => {
-    expect(BUILT_IN_SITES).toEqual(["https://ao.arweave.net/", "https://bazar.arweave.net/", "https://393345891870k.arweave.net/", "https://393451805910k.arweave.net/", "https://iwashere.ar.io/", "https://paralithmarkets.com/", "https://www.permatell.xyz/"]);
-  });
-});
+].map((url) => knownSite(url, LISTED_APPS) as KnownSite);
 
 describe("parseAddress", () => {
   it("keeps an http(s) URL as typed", () => {
@@ -64,11 +59,11 @@ describe("siteHost", () => {
 
 describe("matchSites", () => {
   it("matches a part of the host, in the order given, ignoring case and scheme", () => {
-    expect(matchSites("ARWEAVE", SITES).map((site) => site.host)).toEqual(["ao.arweave.net", "bazar.arweave.net", "393345891870k.arweave.net", "393451805910k.arweave.net"]);
+    expect(matchSites("ARWEAVE", SITES).map((site) => site.host)).toEqual(["bazar.arweave.net", "ao.arweave.net", "393345891870k.arweave.net"]);
     expect(matchSites("https://my.", SITES).map((site) => site.host)).toEqual(["my.example"]);
   });
 
-  it("matches a built-in by its name", () => {
+  it("matches a listed dApp by its name", () => {
     expect(matchSites("build fact", SITES).map((site) => site.name)).toEqual(["Gleam Build Factory"]);
   });
 

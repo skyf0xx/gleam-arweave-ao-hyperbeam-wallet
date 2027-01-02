@@ -363,6 +363,7 @@ export const BACKGROUND_MESSAGES = {
   getPointsSeatsSeen: EXTENSION,
   markPointsSeatsSeen: EXTENSION,
   getAnnouncements: EXTENSION,
+  getAppList: EXTENSION,
   getAvailableUpdate: EXTENSION,
   getScanStats: EXTENSION,
   getDismissedAnnouncements: EXTENSION,

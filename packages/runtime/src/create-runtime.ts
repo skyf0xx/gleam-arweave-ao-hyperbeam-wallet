@@ -15,6 +15,7 @@ import { ContactsHandler } from "./handlers/contacts";
 import { TransferHandler } from "./handlers/transfer";
 import { ApprovalHandler } from "./handlers/approval";
 import { AnnouncementsHandler } from "./handlers/announcements";
+import { AppListHandler } from "./handlers/app-list";
 import { ReviewPromptHandler } from "./handlers/review-prompt";
 import { TermsHandler } from "./handlers/terms";
 import { ScansHandler } from "./handlers/scans";
@@ -140,6 +141,7 @@ export function createRuntime(platform: Platform): Runtime {
   registerPointsHeartbeatAlarm(points, platform.timer);
 
   const announcements = new AnnouncementsHandler({ storage, target: () => ({ shell: platform.shell, version: platform.version() }) });
+  const appList = new AppListHandler({ storage });
   const reviewPrompt = new ReviewPromptHandler({ storage });
   const terms = new TermsHandler({ storage });
   const scans = new ScansHandler({ apiUrl: POINTS_API_URL, version: () => platform.version() });
@@ -388,6 +390,7 @@ export function createRuntime(platform: Platform): Runtime {
     getPointsSeatsSeen: () => points.getSeatsSeen(),
     markPointsSeatsSeen: (data) => points.markSeatsSeen(data),
     getAnnouncements: () => announcements.fetchAnnouncements(),
+    getAppList: () => appList.getAppList(),
     getAvailableUpdate: () => announcements.fetchAvailableUpdate(),
     getScanStats: () => scans.stats(),
     getDismissedAnnouncements: () => announcements.getDismissed(),

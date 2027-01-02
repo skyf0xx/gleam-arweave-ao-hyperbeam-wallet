@@ -1,33 +1,5 @@
+import type { ListedApp } from "@gleam/core";
 import { shownHost } from "../../../hostname";
-
-/** The built-ins' names, shown in place of their hosts. Keyed by the entry in `BUILT_IN_SITES`. */
-const BUILT_IN_NAMES: Readonly<Record<string, string>> = {
-  "https://ao.arweave.net/": "AO",
-  "https://bazar.arweave.net/": "Bazar",
-  "https://iwashere.ar.io/": "I Was Here",
-  "https://paralithmarkets.com/": "Paralith Markets",
-  "https://www.permatell.xyz/": "PermaTell",
-  "https://393345891870k.arweave.net/": "Gleam Build Factory",
-  "https://393451805910k.arweave.net/": "Gleam Files",
-};
-
-function sortName(url: string): string {
-  return BUILT_IN_NAMES[url] ?? shownHost(new URL(url).host);
-}
-
-/**
- * The built-in dApps, hardcoded so no server can change the list, and
- * sorted here so an entry can be added anywhere.
- */
-export const BUILT_IN_SITES: readonly string[] = [
-  "https://bazar.arweave.net/",
-  "https://ao.arweave.net/",
-  "https://www.permatell.xyz/",
-  "https://iwashere.ar.io/",
-  "https://393345891870k.arweave.net/",
-  "https://393451805910k.arweave.net/",
-  "https://paralithmarkets.com/",
-].sort((a, b) => sortName(a).localeCompare(sortName(b)));
 
 export interface SiteHost {
   /** `URL.host`, which is the punycode form for an internationalised name. */
@@ -128,17 +100,18 @@ export function parseAddress(input: string): string | null {
 }
 
 export interface KnownSite {
-  /** What opens: an origin or the built-in's URL. */
+  /** What opens: an origin or a listed dApp's URL. */
   url: string;
   host: string;
-  /** A built-in's name, shown in place of its host. */
+  /** A listed dApp's name, shown in place of its host. */
   name?: string;
 }
 
-export function knownSite(url: string): KnownSite | null {
+/** `url` as a row, named when `apps` lists it. */
+export function knownSite(url: string, apps: readonly ListedApp[] = []): KnownSite | null {
   const host = siteHost(url);
   if (!host) return null;
-  const name = BUILT_IN_NAMES[url];
+  const name = apps.find((app) => app.url === url)?.name;
   return name ? { url, host: host.host, name } : { url, host: host.host };
 }
 
@@ -147,7 +120,7 @@ export function siteLabel(site: KnownSite): string {
   return site.name ?? shownHost(site.host);
 }
 
-/** Saved, built-in and recent sites whose host or name contains `query`, in the order given. */
+/** Saved, listed and recent sites whose host or name contains `query`, in the order given. */
 export function matchSites(query: string, sites: readonly KnownSite[]): KnownSite[] {
   const needle = query.trim().toLowerCase().replace(HTTP_SCHEME, "");
   if (needle === "") return [];
@@ -157,7 +130,7 @@ export function matchSites(query: string, sites: readonly KnownSite[]): KnownSit
 /**
  * What submitting `input` opens. Text that parses as an address opens
  * exactly as typed, so `arweave.net` never lands on a similar known site.
- * Only text that doesn't parse (`bazar`) opens the first saved, built-in
+ * Only text that doesn't parse (`bazar`) opens the first saved, listed
  * or recent site it matches, and otherwise nothing. Matches while typing
  * are suggestions to tap, not a rewrite of what was written.
  */

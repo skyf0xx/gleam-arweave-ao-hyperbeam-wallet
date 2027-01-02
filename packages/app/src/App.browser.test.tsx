@@ -1,3 +1,4 @@
+import { LISTED_APPS } from "./screens/browser/src/listed-apps.testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import type { RuntimePort, WalletState, WalletSummary } from "@gleam/core";
@@ -50,6 +51,7 @@ function setup(dappBrowser: boolean, { startLocked = false } = {}) {
       if (type === "getPasskeyStatus") return { enrolled: false };
       if (type === "getBalance") return "0";
       if (type === "getTokenBalances" || type === "getConnectedApps") return [];
+      if (type === "getAppList") return LISTED_APPS;
       return null;
     }) as unknown as RuntimePort["send"],
     onMessage: () => () => {},
