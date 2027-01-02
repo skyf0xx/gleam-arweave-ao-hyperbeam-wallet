@@ -68,6 +68,7 @@ packages/core/src/index.ts A barrel: re-exports only.
 packages/core/src/models/activity.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/airgap.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/announcement.ts A data shape or display helper; the code that acts on it is listed.
+packages/core/src/models/app-list.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/balance.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/collectible.ts A data shape or display helper; the code that acts on it is listed.
 packages/core/src/models/reference.ts A data shape or display helper; the code that acts on it is listed.
@@ -149,16 +150,9 @@ packages/app/src/App.tsx The shared shell; mounts the listed approval, onboardin
 packages/app/src/pointer-focus.ts Focus-ring styling; decides nothing.
 packages/app/src/theme.tsx Theme context and document attribute; display only.
 packages/app/src/screens/browser/index.tsx A screen outside the key, signing and approval paths.
-packages/app/src/screens/browser/icons/ao.svg A bundled image the start screen draws; no script.
-packages/app/src/screens/browser/icons/bazar.svg A bundled image the start screen draws; no script.
-packages/app/src/screens/browser/icons/build-factory.svg A bundled image the start screen draws; no script.
-packages/app/src/screens/browser/icons/uploader.svg A bundled image the start screen draws; no script.
-packages/app/src/screens/browser/icons/iwashere.svg A bundled image the start screen draws; no script.
-packages/app/src/screens/browser/icons/paralith.svg A bundled image the start screen draws; no script.
-packages/app/src/screens/browser/icons/permatell.svg A bundled image the start screen draws; no script.
-packages/app/src/screens/browser/src/built-in-icons.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/browser/src/HistoryScreen.tsx A screen outside the key, signing and approval paths.
 packages/app/src/screens/browser/src/StartScreen.tsx A screen outside the key, signing and approval paths.
+packages/app/src/screens/browser/src/useAppList.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/browser/src/history.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/browser/src/useBrowserSites.ts A screen outside the key, signing and approval paths.
 packages/app/src/screens/browser/src/useVisitTime.ts A screen outside the key, signing and approval paths.

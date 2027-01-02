@@ -36,6 +36,11 @@ and `apps/site-open` link to them. Asset paths in a page are root-absolute
   Points pages and the extension's welcome, goodbye and feedback pages.
 - **`announcements.json`**: the notices that appear on the wallet's main
   screen.
+- **`apps.json`**: the dApps the wallet lists, as `[{ "url", "name", "icon",
+  "mono" }]`. `url` must be `https`, and `icon` an image in `app-icons/`
+  under about 64 KB. `mono` marks a single-colour icon, drawn in the
+  theme's colour. Wallets read it at most once a day, so a change reaches
+  them within a day of the site deploying.
 - **`latest.json`**: the newest release per shell that doesn't update
   itself (`{ "android": "1.54.0" }`). An older install shows an update
   notice. `scripts/publish-latest.sh` sets it once the build is

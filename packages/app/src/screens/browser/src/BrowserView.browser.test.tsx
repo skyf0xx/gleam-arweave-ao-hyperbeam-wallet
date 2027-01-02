@@ -7,6 +7,7 @@ import { fakeAppPlatform, renderWithPlatform as render } from "../../../app-plat
 import { PlatformProvider } from "../../../app-platform/context";
 import type { DappBrowserEvent, DappBrowserPort } from "../../../app-platform/types";
 import { BrowserView } from "./BrowserView";
+import { LISTED_APPS } from "./listed-apps.testing";
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -55,6 +56,7 @@ function fakeRuntime(
   const send = vi.fn(async ({ type }: { type: string }) => {
     if (type === "listBrowserSites") return { icons: {}, history: [], ...sites };
     if (type === "getConnectedApps") return grants;
+    if (type === "getAppList") return LISTED_APPS;
     return undefined;
   });
   return { runtime: { send, onMessage: () => () => {} } as unknown as RuntimePort, send };
@@ -119,11 +121,12 @@ describe("BrowserView start screen", () => {
     expect(screen.queryByRole("button", { name: "Clear recent sites" })).toBeNull();
   });
 
-  it("lists saved sites, then the built-in dApps, then recent ones, and opens no page", async () => {
+  it("lists saved sites, then the listed dApps, then recent ones, and opens no page", async () => {
     const browser = fakeBrowser();
     const { runtime } = fakeRuntime({ saved: ["https://mine.example"], recent: ["https://recent.example", "https://mine.example"] });
     mount({ browser: browser.port, runtime });
 
+    await screen.findByText("Bazar");
     await screen.findByText("mine.example");
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
     expect(headings).toEqual(["Saved", "dApps", "Recent"]);
@@ -134,20 +137,17 @@ describe("BrowserView start screen", () => {
     expect(browser.port.open).not.toHaveBeenCalled();
   });
 
-  it("lists the built-in dApps alphabetically, and draws stored and bundled icons", async () => {
+  it("lists the dApps alphabetically, and draws stored icons", async () => {
     const PNG = "data:image/png;base64,iVBORw0KGgo=";
     const { runtime } = fakeRuntime({ saved: ["https://mine.example"], recent: ["https://recent.example"], icons: { "https://mine.example": PNG } });
     mount({ runtime });
 
+    await screen.findByText("Bazar");
     const dapps = await screen.findByRole("region", { name: "dApps" });
     expect(within(dapps).getAllByRole("button").map((row) => row.textContent)).toEqual([
-      "AO",
-      "Bazar",
-      "Gleam Build Factory",
-      "Gleam Files",
-      "I Was Here",
-      "Paralith Markets",
-      "PermaTell",
+      "AAO",
+      "BBazar",
+      "3Gleam Build Factory",
     ]);
     const saved = screen.getByRole("region", { name: "Saved" });
     expect(saved.querySelector("img")?.getAttribute("src")).toBe(PNG);

@@ -5,7 +5,7 @@ import { useBackHandler } from "@gleam/ui/src/primitives/back-stack.tsx";
 import { InlineError } from "@gleam/ui/src/primitives/inline-error.tsx";
 import { usePlatform } from "../../../app-platform/context";
 import type { DappBrowserFrame } from "../../../app-platform/types";
-import { resolveInput, knownSite, BUILT_IN_SITES, pageTrail, siteHost } from "./address";
+import { resolveInput, knownSite, pageTrail, siteHost } from "./address";
 import { shownHost } from "../../../hostname";
 import { useT } from "../../../i18n";
 import { useConnectedApps } from "../../connected-apps/src/useConnectedApps";
@@ -16,6 +16,7 @@ import { AddressSheet } from "./AddressSheet";
 import { BackIcon, CloseIcon, IconButton, ReloadIcon, StarIcon } from "./toolbar";
 import { addressParts } from "./address-parts";
 import { useBrowserSites } from "./useBrowserSites";
+import { useAppList } from "./useAppList";
 
 export interface BrowserViewProps {
   runtime: RuntimePort;
@@ -66,6 +67,7 @@ export function BrowserView({ runtime, onBack, initialUrl, onOpenConnectedApp, s
   const platform = usePlatform();
   const browser = platform.dappBrowser;
   const sites = useBrowserSites(runtime);
+  const apps = useAppList();
   const [page, setPage] = useState<{ url: string; id: number } | null>(initialUrl ? { url: initialUrl, id: 0 } : null);
   const [nav, setNav] = useState<Navigation | null>(null);
   const [editing, setEditing] = useState(false);
@@ -229,7 +231,7 @@ export function BrowserView({ runtime, onBack, initialUrl, onOpenConnectedApp, s
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const known = [...sites.saved, ...BUILT_IN_SITES, ...sites.recent].flatMap((url) => knownSite(url) ?? []);
+    const known = [...sites.saved, ...apps.map((app) => app.url), ...sites.recent].flatMap((url) => knownSite(url, apps) ?? []);
     const url = resolveInput(text, known);
     if (url) open(url);
     else setRejected(true);

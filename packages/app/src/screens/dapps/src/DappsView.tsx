@@ -1,6 +1,6 @@
 import { ScreenHeader } from "@gleam/ui/src/primitives/screen-header.tsx";
 import { useT } from "../../../i18n";
-import { BUILT_IN_ICONS, BUILT_IN_SITES, knownSite, SiteAvatar, siteLabel } from "../../browser";
+import { knownSite, SiteAvatar, siteLabel, useAppList } from "../../browser";
 
 export interface DappsViewProps {
   onBack: () => void;
@@ -8,7 +8,11 @@ export interface DappsViewProps {
 
 export function DappsView({ onBack }: DappsViewProps) {
   const t = useT();
-  const sites = BUILT_IN_SITES.flatMap((url) => knownSite(url) ?? []);
+  const apps = useAppList();
+  const sites = apps.flatMap((app) => {
+    const site = knownSite(app.url, apps);
+    return site ? [{ ...site, icon: app.icon, mono: app.mono }] : [];
+  });
 
   return (
     <div className="flex min-h-full flex-col">
@@ -22,7 +26,7 @@ export function DappsView({ onBack }: DappsViewProps) {
               rel="noreferrer"
               className="flex min-h-14 items-center gap-3 rounded-xl py-2 hover:bg-hover active:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground"
             >
-              <SiteAvatar host={site.host} icon={BUILT_IN_ICONS[site.url]} />
+              <SiteAvatar host={site.host} icon={site.icon} mono={site.mono} />
               <span className="min-w-0 flex-1 truncate text-body font-semibold text-foreground">{siteLabel(site)}</span>
             </a>
           </li>

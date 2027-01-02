@@ -1,0 +1,10 @@
+[
+  {"url": "https://ao.arweave.net/", "name": "AO", "icon": "app-icons/ao.svg", "mono": true},
+  {"url": "https://bazar.arweave.net/", "name": "Bazar", "icon": "app-icons/bazar.svg", "mono": true},
+  {"url": "https://393345891870k.arweave.net/", "name": "Gleam Build Factory", "icon": "app-icons/build-factory.svg"},
+  {"url": "https://393451805910k.arweave.net/", "name": "Gleam Files", "icon": "app-icons/uploader.svg"},
+  {"url": "https://iwashere.ar.io/", "name": "I Was Here", "icon": "app-icons/iwashere.svg"},
+  {"url": "https://lldex.com/", "name": "lldex", "icon": "app-icons/lldex.png"},
+  {"url": "https://paralithmarkets.com/", "name": "Paralith Markets", "icon": "app-icons/paralith.svg"},
+  {"url": "https://www.permatell.xyz/", "name": "PermaTell", "icon": "app-icons/permatell.svg"}
+]

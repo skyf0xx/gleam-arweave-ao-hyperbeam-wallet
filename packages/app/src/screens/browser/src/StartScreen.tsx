@@ -2,9 +2,9 @@ import { useRef, useState } from "react";
 import { cn } from "@gleam/ui/src/primitives/cn.ts";
 import { SettingsSectionTitle } from "@gleam/ui/src/primitives/setting-rows.tsx";
 import { useT, type TFunction } from "../../../i18n";
-import { BUILT_IN_SITES, knownSite, matchSites, siteLabel, pageTrail, parseAddress, siteHost, type KnownSite } from "./address";
+import { knownSite, matchSites, siteLabel, pageTrail, parseAddress, siteHost } from "./address";
 import { shownHost } from "../../../hostname";
-import { BUILT_IN_ICONS, isMonoIcon } from "./built-in-icons";
+import { useAppList } from "./useAppList";
 import { originOf, trailText, type BrowserVisit } from "./history";
 import { useVisitTime } from "./useVisitTime";
 import { useDappsShown } from "../../../dapps-shown";
@@ -27,15 +27,11 @@ export interface StartScreenProps {
   onOpenHistory: () => void;
 }
 
-function sitesOf(urls: readonly string[]): KnownSite[] {
-  return urls.flatMap((url) => knownSite(url) ?? []);
-}
-
 /**
- * Where a page starts: saved sites, then the built-in dApps, then recent
- * ones. Typing narrows the same lists. An icon is bundled (built-ins) or
- * stored when the site was saved, and every other row carries a letter, so
- * showing this screen makes no network request.
+ * Where a page starts: saved sites, then the listed dApps, then recent
+ * ones. Typing narrows the same lists. An icon comes with the dApp list or
+ * was stored when the site was saved, and every other row carries a letter,
+ * so no site is asked for anything.
  */
 export function StartScreen({
   query,
@@ -57,21 +53,26 @@ export function StartScreen({
     const visit = history.find((entry) => originOf(entry.url) === origin);
     return visit ? [trailText(visit.url), visitTime(visit.at)].filter(Boolean).join(" · ") : undefined;
   };
-  const iconOf = (url: string): string | undefined => icons[url] ?? BUILT_IN_ICONS[url];
+  const apps = useAppList();
+  const iconOf = (url: string) => {
+    const app = apps.find((listed) => listed.url === url);
+    return { icon: icons[url] ?? app?.icon, mono: !icons[url] && app?.mono };
+  };
+  const sitesOf = (urls: readonly string[]) => urls.flatMap((url) => knownSite(url, apps) ?? []);
   const savedSites = sitesOf(saved);
-  // Turned off in Display settings, the built-ins leave the list and the address bar's matches.
-  const builtIn = sitesOf(dappsShown ? BUILT_IN_SITES : []);
-  const shown = new Set([...savedSites, ...builtIn].map((site) => site.host));
+  // Turned off in Display settings, the listed dApps leave the list and the address bar's matches.
+  const listed = sitesOf(dappsShown ? apps.map((app) => app.url) : []);
+  const shown = new Set([...savedSites, ...listed].map((site) => site.host));
   const recentSites = sitesOf(recent).filter((site) => !shown.has(site.host));
 
   if (query.trim() !== "") {
-    const matches = matchSites(query, [...savedSites, ...builtIn, ...recentSites]);
+    const matches = matchSites(query, [...savedSites, ...listed, ...recentSites]);
     const address = parseAddress(query);
     const typed = address ? siteHost(address) : null;
     return (
       <div className="flex flex-col gap-1 px-5 pb-6">
         {matches.map((site) => (
-          <SiteRow key={site.url} host={site.host} label={siteLabel(site)} icon={iconOf(site.url)} onOpen={() => onOpen(site.url)} />
+          <SiteRow key={site.url} host={site.host} label={siteLabel(site)} {...iconOf(site.url)} onOpen={() => onOpen(site.url)} />
         ))}
         {address && typed ? (
           <SiteRow
@@ -100,17 +101,17 @@ export function StartScreen({
               key={site.url}
               host={site.host}
               label={siteLabel(site)}
-              icon={iconOf(site.url)}
+              {...iconOf(site.url)}
               onOpen={() => onOpen(site.url)}
               onRemove={() => onRemoveSaved(site.url)}
             />
           ))}
         </Section>
       ) : null}
-      {builtIn.length > 0 ? (
+      {listed.length > 0 ? (
         <Section title={t("browser.dapps")}>
-          {builtIn.map((site) => (
-            <SiteRow key={site.url} host={site.host} label={siteLabel(site)} icon={iconOf(site.url)} onOpen={() => onOpen(site.url)} />
+          {listed.map((site) => (
+            <SiteRow key={site.url} host={site.host} label={siteLabel(site)} {...iconOf(site.url)} onOpen={() => onOpen(site.url)} />
           ))}
         </Section>
       ) : null}
@@ -244,8 +245,9 @@ interface SiteRowProps {
   host: string;
   /** Shown in place of the host. */
   label?: string;
-  /** A bundled or stored image URL, never one that asks the site. */
+  /** A data URL, never one that asks the site. */
   icon?: string;
+  mono?: boolean;
   insecure?: boolean;
   caption?: string;
   /** Ends the row with an arrow: it opens what was typed. */
@@ -255,7 +257,7 @@ interface SiteRowProps {
   onRemove?: () => void;
 }
 
-function SiteRow({ host, label, icon, insecure = false, caption, go = false, onOpen, onRemove }: SiteRowProps) {
+function SiteRow({ host, label, icon, mono, insecure = false, caption, go = false, onOpen, onRemove }: SiteRowProps) {
   const t = useT();
   const [removing, setRemoving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -296,7 +298,7 @@ function SiteRow({ host, label, icon, insecure = false, caption, go = false, onO
         }}
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl py-2 text-left active:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground"
       >
-        <SiteAvatar host={host} icon={icon} />
+        <SiteAvatar host={host} icon={icon} mono={mono} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-body font-semibold text-foreground">{label ?? shownHost(host)}</span>
           {caption || insecure ? (
@@ -333,11 +335,15 @@ function SiteRow({ host, label, icon, insecure = false, caption, go = false, onO
   );
 }
 
-/** The site's bundled or stored icon, or a letter when it has none or it fails to draw. */
-export function SiteAvatar({ host, icon }: { host: string; icon?: string }) {
+/**
+ * The site's icon, or a letter when it has none or it fails to draw. A
+ * `mono` icon is drawn as a mask in the theme's foreground: an `<img>`
+ * follows the device's colour scheme even when the app's theme differs.
+ */
+export function SiteAvatar({ host, icon, mono }: { host: string; icon?: string; mono?: boolean }) {
   const [failed, setFailed] = useState(false);
   const letter = shownHost(host).charAt(0).toUpperCase();
-  if (icon && isMonoIcon(icon)) {
+  if (icon && mono) {
     const mask = `url("${icon}") center / contain no-repeat`;
     return (
       <span aria-hidden="true" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-mist">

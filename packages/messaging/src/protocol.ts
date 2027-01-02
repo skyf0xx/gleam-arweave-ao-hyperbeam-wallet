@@ -6,6 +6,7 @@ import type {
   AirgapSignReview,
   ActivityPage,
   Announcement,
+  ListedApp,
   ReviewMoment,
   Collectible,
   CollectibleSendDraft,
@@ -290,6 +291,8 @@ export interface ProtocolMap {
 
   /** Drops malformed entries and links off the host allowlist. Any failure yields an empty list. */
   getAnnouncements(): Announcement[];
+  /** The site's dApp list, cached for a day. Empty when none has been read yet. */
+  getAppList(): ListedApp[];
   /**
    * The newer release this install should move to, from the site's
    * `latest.json`. Null when it is current, its shell isn't listed, or

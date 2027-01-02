@@ -44,6 +44,7 @@ export type {
 } from "./points";
 export { INVITE_REQUIRED_MESSAGE } from "./points";
 export type { Announcement } from "./announcement";
+export type { ListedApp } from "./app-list";
 export type { ReviewMoment } from "./review-prompt";
 export { isValidArweaveAddress, isValidContact } from "./contact";
 export type { Winston, Balance, PendingAmounts, PendingTransfer, TokenBalance } from "./balance";
